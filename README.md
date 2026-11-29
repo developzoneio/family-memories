@@ -96,6 +96,17 @@ Added with Slice 5 (`scripts/verify.sh` and CI, issue #15).
 - **`dotnet --version` is not 10.0.1xx:** another SDK is installed or selected; `global.json` requires the
   10.0.1xx band.
 
+## Implementing a slice with Claude Code
+
+The project skill [`implement-slice`](.claude/skills/implement-slice/SKILL.md) runs one Gate D issue task by task
+from [`tasks.md`](docs/specs/001-project-foundation/tasks.md): it checks the environment, writes tests first, proves
+each **Done when**, and stops for the maintainer's review before it commits. Start Claude Code in the repository root
+inside Ubuntu and run, for example:
+
+```text
+/implement-slice 12
+```
+
 ## Current Milestone 1 state (2026-11-29)
 
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
