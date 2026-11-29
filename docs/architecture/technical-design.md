@@ -1,8 +1,9 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session)  
+> **Version:** 1.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
+> synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#5](https://github.com/developzoneio/family-memories/issues/5) (DES-004, DOC-04, GAP-05;
@@ -88,7 +89,7 @@ From Milestone 4: Azure Blob Storage for photo files (CTX-05)
 | OWN-01d | Frontend stack, layout, visual language, Milestone 1 shell, frontend testing and structure | DES-003 Frontend Design | Confirmed | DES-003 §1 |
 | OWN-01e | Approved mockup images and their provenance | DES-005 UI/UX reference (`docs/design/`) | Confirmed | DES-005 |
 | OWN-01f | Hosting services and provisioning method | ADR-001; environment detail in SPEC-002 and its plan and runbook | Confirmed | ADR-001 |
-| OWN-01g | Development OS, local infrastructure and CI provider | SPEC-001 `plan.md`, decided under issue [#6](https://github.com/developzoneio/family-memories/issues/6) | Open | SPEC-001 OQ-003 … OQ-005 |
+| OWN-01g | Development OS, local infrastructure and CI provider | SPEC-001 `plan.md`, decided under issue [#6](https://github.com/developzoneio/family-memories/issues/6) | Confirmed | SPEC-001 OQ-003 … OQ-005 (resolved 2026-11-29); PLAN-001 §2 |
 | OWN-01h | System context, decision ownership, milestone map, Milestone 1 boundary, cross-cutting rules | This document | Confirmed | M |
 | OWN-01i | Document inventory and status of every document | [SDD Document Register](../SDD-DOCUMENT-REGISTER.md) | Confirmed | SDD-REG-001 §1 |
 | OWN-02 | **Precedence.** This document links and summarizes; it never overrides the owning document. If a summary here disagrees with its owner, the owner wins and this document is corrected. A decision that changes an owner's content is made in the owner (or in an ADR that supersedes it), not here. | Confirmed | M; SPEC-001 §10, §13 |
@@ -120,12 +121,12 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | SPEC-001 §8 included item | Agreeing design statements | Label |
 |---|---|---|
 | Project bootstrap, pinned toolchains, operational setup documentation | DES-002 STK-01; DES-003 FTC-12, FTC-24; QA-06 | Confirmed |
-| Local development | ENV-01 (container use Open, issue #6) | Confirmed / Open |
+| Local development | ENV-01, ENV-06 | Confirmed |
 | API health and readiness | DES-002 API-02, API-03 | Confirmed |
 | Database initialization and migrations, with no product tables | DES-002 STK-06, DAT-05, DAT-06 | Confirmed (explicit command) / Proposal (no product tables) |
 | Responsive shell with honest placeholders | DES-003 §10, NAV-06, TST-01 … TST-03 | Confirmed |
 | Configuration safety | DES-002 CFG-01 … CFG-03; SEC-03 | Confirmed / Proposal |
-| Minimal test harness and CI verification | DES-002 STK-07; DES-003 FTC-09 … FTC-11; QA-01 … QA-05 (CI provider Open, issue #6) | Confirmed / Proposal / Open |
+| Minimal test harness and CI verification | DES-002 STK-07; DES-003 FTC-09 … FTC-11; QA-01 … QA-05; ENV-02 | Confirmed / Proposal |
 
 ### 6.2 Excluded from Milestone 1, and where each item goes
 
@@ -161,12 +162,12 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| ENV-01 | **Local** (SPEC-001): the frontend runs on the Vite dev server and the API with the .NET SDK on the developer machine; PostgreSQL 18 runs in a container with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed (no exposure) / Proposal (container) | SPEC-001 NFR-002; DES-002 STK-08; PLAN-001 §3; OQ-T02 |
-| ENV-02 | **CI**: every pull request runs the baseline checks on a clean runner with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. The provider is proposed as GitHub Actions. | Confirmed (checks on pull requests) / Proposal (provider) | SPEC-001 FR-013; PLAN-001 §9; OQ-T02 |
+| ENV-01 | **Local** (SPEC-001): inside WSL2 (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3 |
+| ENV-02 | **CI**: every pull request runs the baseline checks on **GitHub Actions** Ubuntu runners with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. | Confirmed | SPEC-001 FR-013; SPEC-001 OQ-005 (resolved); PLAN-001 §2, §9 |
 | ENV-03 | **Azure** (SPEC-002): one environment only, with no staging, created manually in the Portal from a runbook. | Confirmed (manual Portal) / Proposal (single environment) | ADR-001; SPEC-002 §6 |
 | ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Proposal | DES-002 CFG-01; PLAN-001 R-005 |
 | ENV-05 | Local development and CI never need an Azure account. | Confirmed | SPEC-002 NFR-206; SPEC-001 FR-002 |
-| ENV-06 | The supported development OS. | Open | OQ-T02 |
+| ENV-06 | The supported development environment is **Windows 11 with WSL2, Ubuntu 24.04 LTS**, with the repository inside the WSL file system. It matches the Linux CI runner and App Service; other environments are not verified. | Confirmed | SPEC-001 OQ-003 (resolved); PLAN-001 §2, §7 |
 
 ## 8. Cross-cutting rules
 
@@ -217,7 +218,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | ID | Question | Decide in |
 |---|---|---|
 | OQ-T01 | **Partly resolved 2026-11-29:** existing family photos must be imported (BND-06), in their own milestone after M7 (MIL-10). Still open: from which sources, roughly how many photos, and how imported photos get their date on the timeline, given that reading capture dates from photo metadata is out of scope for now (DES-001 OUT-06). | Maintainer, before the import milestone's specification |
-| OQ-T02 | Supported development OS, local infrastructure (containers or native) and CI provider (SPEC-001 OQ-003 … OQ-005). | Issue [#6](https://github.com/developzoneio/family-memories/issues/6) |
+| OQ-T02 | **Resolved 2026-11-29 (issue [#6](https://github.com/developzoneio/family-memories/issues/6)):** Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions (ENV-01, ENV-02, ENV-06). | — |
 | OQ-T03 | Where notifications, search and filter, and a possible video capability fit in the milestones. | DES-001 MS-06 (OQ-P17) |
 | OQ-T04 | Data residency, encryption, deletion and retention, and Azure subscription administration. | DES-001 OQ-P15; SPEC-002 OQ-201 |
 
@@ -227,3 +228,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 |---|---|---|
 | 2026-11-29 | 0.1.0 | First draft, written from scratch at the maintainer's request because the original Technical Design Document was not supplied or recovered (M). Overview document that links to the owning documents: system context, decision ownership, milestone map, the Milestone 1 boundary agreement that resolves SPEC-001 OQ-001 (GAP-05), environments and cross-cutting rules. Open questions OQ-T01 … OQ-T04; OQ-T01 partly resolved in session (importing existing family photos is required, BND-06, in its own milestone after M7, MIL-10). Pending maintainer review. |
 | 2026-11-29 | 1.0.0 | Approved by the maintainer in session ("duyệt"). No content change from the reviewed draft. The Milestone 1 boundary agreement (Section 6.3) resolves SPEC-001 OQ-001 and closes GAP-05. Open questions OQ-T01 … OQ-T04 move to the milestone, issue or document named in Section 10. |
+| 2026-11-29 | 1.1.0 | Synchronized with the maintainer decisions of issue #6, recorded in their owner `plan.md` (OWN-01g, OWN-02): ENV-01, ENV-02 and ENV-06 now Confirmed (Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions); OWN-01g Confirmed; Section 6.1 rows updated; OQ-T02 resolved. No new decision. |
