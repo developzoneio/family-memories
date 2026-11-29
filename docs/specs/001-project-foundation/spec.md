@@ -179,9 +179,9 @@ The exclusion of media and authorization features does **not** weaken the projec
 |---|---|---|---|
 | OQ-001 | What is the exact Milestone 1 scope in the existing Technical Design Document? Does it include authentication or family management? | If yes, split into additional focused specs rather than expanding this foundation spec indiscriminately. | Project maintainer |
 | OQ-002 | What .NET version, database engine, and migration strategy were already approved in Backend Design? | Technical plan must conform instead of introducing a conflicting stack. | Project maintainer |
-| OQ-003 | Which primary development environment (Windows/WSL2, macOS, Linux) is supported first? | Quick-start validation environment. | Project maintainer |
-| OQ-004 | Will local infrastructure run using containers or native dependencies? | Determines repeatable commands, ports, and data lifecycle. | Technical plan |
-| OQ-005 | Which CI provider will run the pull-request quality gate? | Defines pipeline implementation. | Technical plan |
+| OQ-003 | **Resolved 2026-11-29 (issue #6):** Windows 11 with WSL2, Ubuntu 24.04 LTS; recorded in `plan.md` section 2. Original question: Which primary development environment (Windows/WSL2, macOS, Linux) is supported first? | Quick-start validation environment. | Project maintainer |
+| OQ-004 | **Resolved 2026-11-29 (issue #6):** the database runs in a container (Docker Compose, named volume); the API and frontend run with the native toolchains; recorded in `plan.md` section 2. Original question: Will local infrastructure run using containers or native dependencies? | Determines repeatable commands, ports, and data lifecycle. | Technical plan |
+| OQ-005 | **Resolved 2026-11-29 (issue #6):** GitHub Actions; recorded in `plan.md` section 2. Original question: Which CI provider will run the pull-request quality gate? | Defines pipeline implementation. | Technical plan |
 
 These questions do not prevent reviewing the behavioral acceptance criteria. They MUST be resolved or documented as approved assumptions before `plan.md` is finalized.
 
@@ -214,3 +214,4 @@ SPEC-001 is complete only when:
 | 2026-11-26 | 1.0.0 | Administrative fix: feature branch name, Definition of Done approval checkbox (issue #1). |
 | 2026-11-27 | 1.1.0 | Deployment target changed from home self-hosting to Azure per ADR-001: §2 context, FR-014, §8 exclusions, AT-011. NFR-002 (local-only development) unchanged. Azure work moved to SPEC-002. |
 | 2026-11-27 | 1.2.0 | Health routes moved from `/health/live` and `/health/ready` to `/api/health/live` and `/api/health/ready` (US-002 scenarios, FR-003, FR-004, §7), because Azure Static Web Apps forwards only `/api/*` to the API. Resolves SPEC-002 OQ-209 and GAP-12. Status semantics unchanged. Maintainer decision in session (issue #3); approved 2026-11-27, confirmed by merging PR #35. |
+| 2026-11-29 | 1.2.0 | Administrative: OQ-003, OQ-004 and OQ-005 in §11 marked resolved with the maintainer decisions recorded in `plan.md` (issue #6). No requirement change, so the version is unchanged. |

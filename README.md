@@ -59,7 +59,8 @@ local foundation. Local development needs no Azure account and no public exposur
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
 - SPEC-002 Azure Deployment: **Draft**; follows SPEC-001.
 - `plan.md`: **Draft v0.1**; backend and frontend stacks aligned with the approved Backend and Frontend Designs;
-  OS, local infrastructure and CI choices still require reconciliation.
+  development environment (Windows 11 with WSL2, Ubuntu 24.04 LTS), local infrastructure (PostgreSQL in Docker
+  Compose, native toolchains) and CI (GitHub Actions) decided 2026-11-29 (issue #6); plan approval pending (issue #9).
 - Product Requirements: **Approved v1.0.0** by maintainer (2026-11-27, issue #2, PR #34).
 - Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35).
 - Frontend Design: **Approved v1.0.0** by maintainer (2026-11-29, issue #4); the technology stack, project
