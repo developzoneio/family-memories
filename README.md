@@ -14,7 +14,7 @@ docs/
 │   │   ├── plan.md                 # draft v0.1; not approved
 │   │   ├── tasks.md                # empty placeholder; deferred until plan approval
 │   │   └── checklists/
-│   │       └── requirements.md     # approval recorded; audit items remain open
+│   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   └── 002-azure-deployment/
 │       └── spec.md                 # SPEC-002 v0.1.1, draft; not approved
 ├── architecture/
