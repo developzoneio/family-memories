@@ -24,13 +24,13 @@ Backend rows marked **Decided** are recorded in the [Backend Design](../../archi
 | Backend style | **Decided:** Clean Architecture (Domain, Application, Infrastructure, Api) | Modules are folders inside each layer; Domain and Application stay empty in SPEC-001. Backend Design ARC-01 … ARC-07. |
 | Database | **Decided:** PostgreSQL 18 | GA on Azure Database for PostgreSQL Flexible Server. Backend Design STK-03. |
 | Data layer | **Decided:** EF Core 10 with Npgsql; EF Core migrations applied by an explicit command | Never at startup. Backend Design STK-05, STK-06, DAT-05. |
-| Frontend | **Decided:** React. **Proposed:** TypeScript + Vite | Responsive browser-first app, fast local developer feedback. [Frontend Design](../../architecture/frontend-design.md) (DES-003, draft v0.1.0) FTC-01 … FTC-03; TypeScript and Vite await maintainer confirmation (OQ-F03). |
-| Styling | **Open:** no UI / style system is recorded | The earlier "existing approved UI/style system" is not documented anywhere. Frontend Design FTC-05 and OQ-F02. Do not substitute a new design library or mockup; implement only the minimal shell described in Frontend Design Section 10. |
+| Frontend | **Decided:** React 19, TypeScript ~6.0 (strict), Vite 8, React Router 8, i18next with react-i18next, Node 24 | Responsive browser-first app, fast local developer feedback. Decided by the maintainer in session on 2026-11-29 and recorded in the [Frontend Design](../../architecture/frontend-design.md) (DES-003, draft v0.3.0) FTC-01 … FTC-12, FTC-24; the document itself still awaits approval. TypeScript 7 is not used because typescript-eslint does not support it yet. |
+| Styling | **Decided:** Tailwind CSS 4 with shadcn/ui and Lucide icons; fonts self-hosted through Fontsource | Frontend Design FTC-05, FTC-06, FTC-24. Do not substitute a different design library or mockup; implement only the minimal shell described in Frontend Design Section 10. Libraries for later milestones (TanStack Query, Orval, forms, upload, viewer, virtual lists, MSW) are chosen but installed only in the milestone that needs them (FTC-23). |
 | Local infrastructure | Docker Compose for database; frontend/API run with toolchain | DB reproducibility and source-level debugging; no public router configuration. |
 | Development OS | Windows 11 + WSL2 or Linux (select one primary target) | Acceptance requires one tested, documented environment. |
 | CI | GitHub Actions | Pull-request checks without personal credentials. |
 | Backend tests | xUnit, `WebApplicationFactory`, Testcontainers (PostgreSQL 18) — proposed in Backend Design STK-07 | Tests for status semantics, readiness failure, and no sensitive output. |
-| Frontend tests | Vitest / React Testing Library; Playwright browser smoke tests — proposed in Frontend Design FTC-09, FTC-10 | Validate placeholder behavior, outage resilience and 360/1280 layouts. |
+| Frontend tests and checks | **Decided:** Vitest / Testing Library; Playwright browser smoke tests; ESLint with Prettier (Frontend Design FTC-09 … FTC-11) | Validate placeholder behavior, outage resilience and 360/1280 layouts. |
 | Production hosting (context only) | Microsoft Azure — decided in ADR-001; specified in SPEC-002 | Not built in SPEC-001. Keep choices compatible: Azure Database for PostgreSQL Flexible Server supports PostgreSQL 18, App Service on Linux offers .NET 10 (LTS), and Static Web Apps proxies a linked API only under `/api`. |
 
 **Version policy:** lock SDK/toolchain versions in tracked manifests (`global.json`, frontend lockfile, image major/digest as appropriate); use current security patches. Do not infer precise packages from this draft until version compatibility is checked.
@@ -171,7 +171,7 @@ Trigger GitHub Actions on pull requests to the primary branch. At minimum:
 
 - Check out code, restore pinned .NET and Node dependencies.
 - Build and test .NET projects; enforce chosen formatting rules.
-- `npm ci`, lint/typecheck, test and build frontend.
+- `npm ci`, lint (ESLint), format check (Prettier), typecheck, test and build frontend, on the pinned Node 24.
 - Provision an ephemeral test PostgreSQL service for readiness and migration integration tests; do not use a developer's credentials.
 - Run responsive browser tests at 360px and 1280px, or ensure a CI job executes them as part of acceptance.
 - A failed test/build step fails the workflow. Capture meaningful non-sensitive logs.
@@ -193,7 +193,7 @@ These are planning slices, **not executable tasks**. Generate `tasks.md` only af
 | ID | Risk / pending decision | Proposed mitigation / approval required |
 |---|---|---|
 | OQ-001 | Existing Milestone 1 TDD may include authentication or family management | Keep SPEC-001 foundation-only; propose separate specs for additional capabilities. Compare against TDD before plan approval. |
-| OQ-002 | .NET, database, data access, styling may conflict with earlier designs | **Backend part resolved 2026-11-27** in the Backend Design (.NET 10, PostgreSQL 18, EF Core 10 migrations, Clean Architecture). Styling: **still open** after the Frontend Design draft of 2026-11-29 (v0.1.0, issue #4; Frontend Design OQ-F02). |
+| OQ-002 | .NET, database, data access, styling may conflict with earlier designs | **Backend part resolved 2026-11-27** in the Backend Design (.NET 10, PostgreSQL 18, EF Core 10 migrations, Clean Architecture). Styling: **decided 2026-11-29** in the Frontend Design draft (v0.3.0, issue #4): Tailwind CSS 4 with shadcn/ui (Frontend Design OQ-F02, resolved). |
 | OQ-003 | Primary developer OS not designated | Choose Windows/WSL2 or Linux; validate clean checkout and tool prerequisites. |
 | OQ-004 | Container vs native local DB undecided | Proposed Docker Compose DB, native SDK dev servers; approve or replace consistently. |
 | OQ-005 | CI provider unconfirmed | Proposed GitHub Actions for GitHub repo; approve or replace. |

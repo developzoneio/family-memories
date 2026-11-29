@@ -19,7 +19,7 @@ docs/
 │       └── spec.md                 # SPEC-002 v0.1.1, draft; not approved
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
-│   ├── frontend-design.md          # frontend design v0.1.0, draft; not approved
+│   ├── frontend-design.md          # frontend design v0.3.0, draft; not approved
 │   └── technical-design.md         # empty placeholder
 ├── product/
 │   ├── requirements.md             # product baseline v1.0.0, approved
@@ -59,8 +59,9 @@ local foundation. Local development needs no Azure account and no public exposur
   CI choices still require reconciliation.
 - Product Requirements: **Approved v1.0.0** by maintainer (2026-11-27, issue #2, PR #34).
 - Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35).
-- Frontend Design: **Draft v0.1.0** (2026-11-29, issue #4), pending maintainer approval; the styling / UI system is
-  still open.
+- Frontend Design: **Draft v0.3.0** (2026-11-29, issue #4), pending maintainer approval; the technology stack
+  (including Tailwind CSS 4 with shadcn/ui) was decided in session, while the mockup provenance and several
+  screen-level questions are still open.
 - Technical Design Document: **placeholder file exists but is empty (0 bytes)**; content has not been exported yet.
 - `tasks.md`: **Not started** (empty placeholder). Do not implement code from the draft plan.
 - Work is tracked in the GitHub milestone *Milestone 1 - Project Foundation (SPEC-001)*; see tracking issue

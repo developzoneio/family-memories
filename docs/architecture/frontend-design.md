@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 0.1.0  
+> **Version:** 0.3.0  
 > **Status:** **Draft — pending maintainer review and approval**  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -40,11 +40,15 @@ as **Open**, not silently adopted.
 | ADR-001 | [ADR-001 Azure deployment target](../adr/ADR-001-azure-deployment-target.md) | Accepted, 2026-11-27 | Frontend hosted on Azure Static Web Apps. |
 | SPEC-001 | [SPEC-001 Project Foundation](../specs/001-project-foundation/spec.md) | Approved v1.2.0 | FR-009 … FR-011, NFR-003, AT-007 … AT-009, §10. |
 | PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Draft v0.1 | Supports **Proposal** labels only. |
+| CG | The assistant's technology and library proposal from the ChatGPT conversation *Frontend Design* (2026-11-10), supplied by the maintainer | 2026-11-29 | Quoted in Appendix A. A **proposal**, not a decision by itself; the maintainer accepted a revised version of it (source M). It predates ADR-001 and the Backend Design. |
+| M | Maintainer decisions in the Claude Code session that revised this document | 2026-11-29 | Accepted the revised library list with its differences from CG ("đồng ý") and chose to use both ESLint and Prettier ("dùng cả 2"). The list was proposed by the assistant after the analysis in VER. |
+| VER | npm registry metadata and peer-dependency ranges (`npm view`), the React Router upgrade guide, and the ASP.NET Core OpenAPI documentation (both through Context7), all checked on 2026-11-29 | 2026-11-29 | Versions are a snapshot, not a pin. Nothing was installed or built. |
 
-**Earlier Frontend Design session.** The ChatGPT conversation *Frontend Design* (2026-11-10) could not be recovered
-(product-evidence export, PRD-I08, PRD-K08). It held the maintainer's request for frontend technology and library
-proposals and the assistant's answer. The answer is **not** available, so no technology or library listed here is
-carried over from it, and none counts as Confirmed unless Section 4 says so.
+**Earlier Frontend Design session.** The ChatGPT conversation *Frontend Design* (2026-11-10) held the maintainer's
+request for frontend technology and library proposals and the assistant's answer (product-evidence export, PRD-I08,
+PRD-K08). The conversation as a whole is not available to the repository, but the maintainer supplied the assistant's
+technology proposal on 2026-11-29 (source CG, Appendix A). It was the starting point for Section 4, which the
+maintainer then revised and accepted (source M).
 
 ## 3. Design drivers
 
@@ -60,24 +64,47 @@ carried over from it, and none counts as Confirmed unless Section 4 says so.
 
 ## 4. Technology stack
 
+Decided by the maintainer in session on 2026-11-29 (source **M**). The maintainer asked for the library list that the
+assistant proposed in the earlier *Frontend Design* session (source CG, Appendix A), asked for it to be analyzed and
+revised, and then **accepted the revised list** with these differences from CG: **TypeScript 6.0 instead of 7**,
+**React Router 8 instead of 7**, **yet-another-react-lightbox instead of PhotoSwipe**, and **no Zustand** in the
+baseline. The maintainer also chose to use **both ESLint and Prettier**. The analysis rests on npm registry metadata
+and peer-dependency ranges, the React Router upgrade guide and the ASP.NET Core OpenAPI documentation, all checked on
+2026-11-29 (VER). Nothing was installed or built, so compatibility means "allowed by the packages' declarations".
+
+Versions are a snapshot; the lockfile pins what is actually used. A row marked **Confirmed (choice)** for a later
+milestone fixes the library, not the version: it is installed, and its version fixed, in the specification of the
+milestone that needs it (FTC-23).
+
 | ID | Area | Decision | Label | Source |
 |---|---|---|---|---|
-| FTC-01 | UI library | **React**. | Confirmed | EV PRD-H03 ("Frontend: react"); SPEC-001 §2 |
-| FTC-02 | Language | **TypeScript** with strict type checking. | Proposal | PLAN-001 §2; EV PRD-H03 (no TypeScript decision verified) |
-| FTC-03 | Build tool and dev server | **Vite**. The dev server proxies `/api` to the local API, so the same paths work locally and in Azure. | Proposal (Vite) / Confirmed (the `/api` same-origin rule) | PLAN-001 §2, §3; BD API-01 |
-| FTC-04 | Application type | A **client-side single-page application**, built to static files. No server-side rendering. | Confirmed (static hosting) / Proposal (single-page, no SSR) | ADR-001; this document |
-| FTC-05 | Styling and UI system | **Not decided.** The draft plan's "existing approved UI/style system" does not name one, and the earlier proposal is unrecovered. See OQ-F02. Requirements for the choice in FTC-06. | Open | PLAN-001 §2; OQ-F02 |
-| FTC-06 | Requirements for the styling choice | Palette and typography as design tokens (Section 8); accessible dialog, menu, select, tabs and drawer components (they appear in the mockup); usable at 360 px; no runtime dependency that blocks the static build. | Proposal | MK; this document |
-| FTC-07 | Routing | A client-side router with one route per navigation section. Library chosen when the Milestone 1 tasks are planned. Azure Static Web Apps needs a fallback rule so that deep links load the app (SPEC-002). | Proposal | This document; OQ-F13 |
-| FTC-08 | Translation | All UI text lives in translation resources, with Vietnamese as the default locale. The library is **Open**. | Confirmed (resources, Vietnamese) / Open (library) | UX QLT-08; OQ-F03 |
-| FTC-09 | Unit and component tests | **Vitest** and **React Testing Library**. | Proposal | PLAN-001 §2, §8 |
-| FTC-10 | Browser tests | **Playwright** smoke tests at 360 px and 1280 px. | Proposal (tool) / Confirmed (the two widths) | PLAN-001 §2, §8; SPEC-001 NFR-003, AT-007 |
-| FTC-11 | Quality gate | Lint, type check, tests and build run in CI and in the local verification script. Tool choice (for example ESLint) is chosen with the tasks. | Confirmed (gate) / Proposal (tools) | SPEC-001 FR-012, FR-013; PLAN-001 §9 |
-| FTC-12 | Toolchain pinning | Node LTS version pinned in a tracked manifest; dependencies from a lockfile installed with `npm ci`. | Proposal | PLAN-001 §2 (version policy), §7 |
-| FTC-13 | Not adopted | A native or hybrid mobile app (Confirmed), server-side rendering, a global state library in Milestone 1 (Proposal: the shell has almost no state). | Confirmed / Proposal | UX OUT-01; this document |
+| FTC-01 | UI library | **React 19.3** (npm latest 19.3.1). | Confirmed | EV PRD-H03; SPEC-001 §2; M; VER |
+| FTC-02 | Language | **TypeScript ~6.0.3**, strict. Not 7: npm `latest` is 7.0.2, but typescript-eslint 8.74 supports only `typescript <6.1.0`, so TypeScript 7 would break linting. Revisit when typescript-eslint supports TypeScript 7. | Confirmed | M; VER |
+| FTC-03 | Build tool and dev server | **Vite 8** (npm 8.4) with `@vitejs/plugin-react` 6. The dev server proxies `/api` to the local API, so the same paths work locally and in Azure. | Confirmed | M; VER; BD API-01 |
+| FTC-04 | Application type | A **client-side single-page application** built to static files; **no server-side rendering and no Next.js**, because the product is private and needs no SEO. CG also gave simple deployment "cùng ASP.NET Core trên máy chủ tại nhà" (with ASP.NET Core on a home server) as a reason; that reason is **superseded** by ADR-001, and the conclusion holds because Static Web Apps serves static files. | Confirmed | M; ADR-001; CG |
+| FTC-05 | Styling | **Tailwind CSS 4** with `@tailwindcss/vite` (npm 4.3). Palette, typography and spacing become Tailwind theme tokens (VIS-04). | Confirmed | M; CG; VER |
+| FTC-06 | UI components and icons | **shadcn/ui** (CLI 4.x) and **Lucide React** (1.x). Components are copied into the project and edited toward the mockup's pastel violet, rounded, mobile-first look; only the components a milestone needs are added (Milestone 1: Button and Sheet for the mobile drawer). They cover the mockup's modal (SCR-04), drawer (SCR-11), select and tabs (SCR-06). | Confirmed | M; CG; MK |
+| FTC-07 | Routing | **React Router 8** (npm 8.5). It needs React ≥ 19.2.7, Node ≥ 22.22 and Vite 7+, all met; it is ESM-only, and DOM APIs come from `react-router/dom`. A new project has no v7-to-v8 migration cost. Azure Static Web Apps needs a fallback rule so that deep links load the app (OQ-F13). | Confirmed | M; VER; React Router upgrade guide |
+| FTC-08 | Translation | **i18next 27** with **react-i18next 18**; every UI string is a translation resource and Vietnamese is the default locale (QLT-08). Vietnamese has no plural forms, so ICU message syntax is not needed; react-intl is heavier and Lingui adds a compile step. | Confirmed | M; UX QLT-08; VER |
+| FTC-09 | Unit and component tests | **Vitest 5**, **jsdom 31** and **Testing Library** (React 16, jest-dom 8, user-event 14). | Confirmed | M; PLAN-001 §2, §8; VER |
+| FTC-10 | Browser tests | **Playwright** (npm 1.65) smoke tests at 360 px and 1280 px. | Confirmed | M; SPEC-001 NFR-003, AT-007; PLAN-001 §8 |
+| FTC-11 | Quality gate | **ESLint 10** with **typescript-eslint 8** for linting, **Prettier 3** for formatting (`prettier --check` in CI, like `dotnet format --verify-no-changes` on the backend), the TypeScript compiler for type checking, tests and the production build, all in CI and in the local verification script. | Confirmed | M ("dùng cả 2"); SPEC-001 FR-012, FR-013; PLAN-001 §9 |
+| FTC-12 | Toolchain pinning | **Node 24**, pinned in a tracked manifest (jsdom, Vitest, React Router 8, Orval and react-i18next all need Node 22 or later; the maintainer's machine runs 24.22.0). Dependencies installed from a lockfile with `npm ci`. CI and the Azure build use the same Node major. | Confirmed (Node 24, lockfile) / Proposal (which manifest file) | M; PLAN-001 §2, §7; VER |
+| FTC-13 | Not adopted | A native or hybrid mobile app; micro frontends; Redux; server-side rendering; **PhotoSwipe** (last released 2024-05-24); **Zustand** for now (FTC-15). | Confirmed | UX OUT-01; M; CG; VER |
+| FTC-14 | Server state | **TanStack Query 5** for cached backend data, loading states and paging, from Milestone 3. | Confirmed (choice) | M; CG |
+| FTC-15 | Client state | **No global state library** in the baseline. If Milestone 4 shows shared UI state such as an upload queue, Zustand is reconsidered then, together with TanStack Query mutations. | Confirmed | M |
+| FTC-16 | HTTP | The browser **Fetch API**, called from the single module of INT-03. | Confirmed (Fetch) / Proposal (single module) | M; CG |
+| FTC-17 | API client | **Orval 8** generates a TypeScript client from an OpenAPI document, from Milestone 3. .NET 10 has built-in OpenAPI support (`AddOpenApi()` and `MapOpenApi()`, OpenAPI 3.1 by default), but the Backend Design does not yet adopt it, so the backend side is **Open** (OQ-F14). | Confirmed (choice) / Open (backend prerequisite) | M; VER; ASP.NET Core OpenAPI documentation; OQ-F14 |
+| FTC-18 | Forms | **React Hook Form 7** with **Zod 4**, from Milestone 3 (sign-in, invitations). | Confirmed (choice) | M; CG |
+| FTC-19 | Upload | **react-dropzone 20** for multi-photo selection and drag and drop (SCR-04, SCR-09), from Milestone 4. | Confirmed (choice) | M; CG; MK |
+| FTC-20 | Photo viewer | **yet-another-react-lightbox 3** for zoom, swipe and full screen (SCR-05, SCR-10), from Milestone 5. It replaces PhotoSwipe, which has had no release since 2024-05-24; it is React-native and declares React 19 support. | Confirmed (choice) | M; VER |
+| FTC-21 | Long lists | **TanStack Virtual 3** for large albums and the timeline (LAY-08), from Milestone 5 or 6. | Confirmed (choice) | M; CG; FDR-05 |
+| FTC-22 | API mock | **MSW 3** for tests of API-driven components, from Milestone 3. | Confirmed (choice) | M; CG |
+| FTC-23 | Adoption timing | Install a library only in the milestone that needs it. Milestone 1 uses FTC-01 … FTC-13 and FTC-24, and not FTC-14 … FTC-22: the shell has almost no state, one read-only request and no forms, upload, photo viewer or long lists. | Confirmed | M; PLAN-001 R-004; SPEC-001 §8 |
+| FTC-24 | Fonts | **`@fontsource-variable/inter`** and **`@fontsource-variable/noto-sans`**, self-hosted, with their Vietnamese subsets. No request goes to a third-party font service, which fits the family-privacy goal (FDR-04). | Confirmed | M; VER |
 
-The maintainer's C# coding standards (Backend Design Section 12) are **not** frontend rules. Frontend code
-conventions are **Open** (OQ-F12).
+The maintainer's C# coding standards (Backend Design Section 12) are **not** frontend rules. Formatting and linting are
+decided in FTC-11; naming and file-structure conventions are still **Open** (OQ-F12).
 
 ## 5. What the mockup shows
 
@@ -135,8 +162,8 @@ Section 11, not by its presence here.
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | VIS-01 | The mockup's palette ("Bảng màu (gợi ý)", *suggested*) is a deep violet primary, a lighter violet, a pale violet tint, near-white and a peach accent. The surfaces are light; only the photo viewer is dark. | Confirmed (as the mockup's suggestion) / Proposal (as final) | MK |
-| VIS-02 | The mockup's typeface suggestion ("Chữ (gợi ý)") is **Inter / Noto Sans**. Noto Sans supplies full Vietnamese diacritics. | Confirmed (as the mockup's suggestion) / Proposal (as final) | MK |
-| VIS-03 | Exact color values, font loading (self-hosted or from a CDN), the icon set and spacing scale are not given by the mockup. They must come from the maintainer or a design file and **must not be estimated from the image**. | Open | UX UX-02; OQ-F04 |
+| VIS-02 | The mockup's typeface suggestion ("Chữ (gợi ý)") is **Inter / Noto Sans**. Noto Sans supplies full Vietnamese diacritics. The fonts are self-hosted through Fontsource (FTC-24). | Confirmed (the fonts and their loading) | MK; M |
+| VIS-03 | Exact color values and the spacing scale are not given by the mockup. They must come from the maintainer or a design file and **must not be estimated from the image**. The icon set is Lucide (FTC-06) and font loading is decided (FTC-24). | Open (colors, spacing) | UX UX-02; OQ-F04 |
 | VIS-04 | Colors, fonts and spacing are defined once as **design tokens** (for example CSS variables) so the values can be filled in without touching components. | Proposal | This document |
 | VIS-05 | Visual elements seen in the mockup: rounded cards, a pill-shaped search field and composer, line icons, a hero banner image. | Confirmed | MK |
 | VIS-06 | The photographs, faces and names in the mockup (for example "Ba", "Mẹ", "Chị Hai", "Minh") are illustrative. They must not be committed as fixtures, test data or hero images; use neutral placeholders instead. | Proposal | UX PRV-03; SPEC-001 NFR-001 |
@@ -193,9 +220,9 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| TST-01 | Playwright runs the shell at **360 px** and **1280 px** and asserts that the shell is visible and the page does not overflow horizontally (AT-007). | Confirmed (widths and assertion) / Proposal (tool) | SPEC-001 AT-007; PLAN-001 §8 |
-| TST-02 | Component tests check that placeholder sections are disabled and labeled and that no mutation is simulated (AT-008). | Confirmed (behavior) / Proposal (tools) | SPEC-001 AT-008 |
-| TST-03 | A browser test with the backend stopped checks that the shell stays visible and the status message is understandable (AT-009). | Confirmed (behavior) / Proposal (tools) | SPEC-001 AT-009 |
+| TST-01 | Playwright runs the shell at **360 px** and **1280 px** and asserts that the shell is visible and the page does not overflow horizontally (AT-007). | Confirmed | SPEC-001 AT-007; FTC-10 |
+| TST-02 | Component tests (Vitest and Testing Library) check that placeholder sections are disabled and labeled and that no mutation is simulated (AT-008). | Confirmed | SPEC-001 AT-008; FTC-09 |
+| TST-03 | A browser test with the backend stopped checks that the shell stays visible and the status message is understandable (AT-009). | Confirmed | SPEC-001 AT-009; FTC-10 |
 | TST-04 | A test fails when a user-visible string is hard-coded instead of coming from translation resources. | Proposal | UX QLT-08; this document |
 
 ## 14. Open questions
@@ -203,9 +230,9 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | ID | Question | Decide in |
 |---|---|---|
 | OQ-F01 | Are the two supplied images exactly the mockup approved on 2026-11-10, and may they be committed to the repository (for example under `docs/design/`)? | Maintainer; GAP-10, DES-005, OQ-P16 |
-| OQ-F02 | Which styling and UI system is used (FTC-05)? | Maintainer, before `plan.md` approval |
-| OQ-F03 | Confirm or replace TypeScript, Vite, Vitest, React Testing Library and Playwright, and choose the translation and routing libraries. | Maintainer, before `plan.md` approval |
-| OQ-F04 | Exact palette values, font loading, icon set and spacing scale (VIS-03). | Maintainer or design file |
+| OQ-F02 | **Resolved 2026-11-29:** Tailwind CSS 4 with shadcn/ui and Lucide icons (FTC-05, FTC-06). | — |
+| OQ-F03 | **Resolved 2026-11-29:** the revised library list of Section 4 was accepted, with TypeScript 6.0, React Router 8, yet-another-react-lightbox, no Zustand in the baseline, i18next, and ESLint with Prettier. | — |
+| OQ-F04 | Exact palette values and spacing scale (VIS-03). Font loading and the icon set are resolved (FTC-24, FTC-06). | Maintainer or design file |
 | OQ-F05 | The "Chia sẻ" action (CNF-01). | Posts specification (M5) |
 | OQ-F06 | Per-member permissions or roles only (CNF-02). | Authentication and family specification (M3) |
 | OQ-F07 | Storage quota and usage display (CNF-03). | Media specification (M4); DES-001 OQ-P07 |
@@ -213,20 +240,71 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | OQ-F09 | Home and Timeline as one page or two; the Vietnamese label for "Family" (NAV-02, NAV-03). | Maintainer, before the shell is built |
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
 | OQ-F11 | Tablet layout (577 – 992 px) and whether it is tested. | Maintainer, before the shell is built |
-| OQ-F12 | Frontend code conventions (formatting, lint rules, naming); the C# standards do not apply. | Maintainer, with `tasks.md` |
+| OQ-F12 | Frontend naming and file-structure conventions, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
 | OQ-F13 | Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
+| OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification |
 
 ## 15. Superseded and changed decisions
 
 | Before | Now | Source |
 |---|---|---|
 | Empty placeholder file; "Frontend Design" known only as chat history. | This document. | EV; Section 2 |
-| Plan §2: styling is the "existing approved UI/style system". | No such system is recorded: **Open** (OQ-F02). | PLAN-001 §2; FTC-05 |
+| Plan §2: styling is the "existing approved UI/style system". | Tailwind CSS 4 with shadcn/ui and Lucide, decided by the maintainer on 2026-11-29. | PLAN-001 §2; FTC-05, FTC-06; M |
 | Mockup address `family-memories.local` (home hosting). | Azure Static Web Apps and App Service. | ADR-001; CNF-07 |
-| Earlier ChatGPT Frontend Design proposals (unrecovered). | Section 4, labeled Proposal or Open. | Section 2 |
+| CG: the SPA is simple to deploy "cùng ASP.NET Core trên máy chủ tại nhà" (home server). | Static files on Azure Static Web Apps; the SPA conclusion holds. | ADR-001; FTC-04 |
+| CG: TypeScript (no version). | TypeScript ~6.0.3, because typescript-eslint 8.74 does not support TypeScript 7. | M; VER; FTC-02 |
+| CG: React Router 7. | React Router 8. | M; VER; FTC-07 |
+| CG: PhotoSwipe. | yet-another-react-lightbox 3 (PhotoSwipe has had no release since 2024-05-24). | M; VER; FTC-20 |
+| CG: Zustand for client state. | No global state library in the baseline. | M; FTC-15 |
+| CG had no translation library, linter or formatter. | i18next with react-i18next; ESLint with Prettier. | M; FTC-08, FTC-11 |
+| Earlier ChatGPT Frontend Design proposals (previously unrecovered). | Recovered as source CG (Appendix A), revised and accepted by the maintainer as Section 4. | Section 2 |
 
 ## 16. Change history
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-11-29 | 0.1.0 | First baseline from the mockup images supplied by the maintainer (web and mobile-browser views), the approved Product Requirements, the Backend Design, ADR-001, SPEC-001 and the draft plan. The earlier ChatGPT Frontend Design session was not recovered, so no technology is marked Confirmed beyond React. Pending maintainer review. |
+| 2026-11-29 | 0.2.0 | Added the assistant's technology and library proposal from the earlier Frontend Design session, supplied by the maintainer (source CG, Appendix A), and checked the versions against the npm registry. Section 4 now lists 23 rows. Proposal only; no acceptance yet. |
+| 2026-11-29 | 0.3.0 | The maintainer accepted the revised library list (source M): TypeScript ~6.0.3 instead of 7 (typescript-eslint supports only `<6.1.0`), React Router 8 instead of 7, yet-another-react-lightbox instead of PhotoSwipe (no release since 2024-05-24), no Zustand in the baseline, i18next with react-i18next for translation, self-hosted Fontsource fonts, Node 24, and both ESLint and Prettier. Section 4 now has 24 rows, mostly **Confirmed**; libraries for Milestones 3 to 6 are Confirmed as choices and installed by the milestone that needs them (FTC-23). OQ-F02 and OQ-F03 resolved; OQ-F04 and OQ-F12 narrowed; OQ-F14 (OpenAPI for Orval) stays Open. Testing and font rows (TST-01 … TST-03, VIS-02) updated. The document itself is still a draft awaiting approval. |
+
+## Appendix A. Recovered technology proposal (source CG)
+
+Transcribed from the text the maintainer supplied on 2026-11-29. It is the assistant's proposal in the ChatGPT
+conversation *Frontend Design* (2026-11-10), kept as a source record: it is **not** the decided stack. The maintainer
+accepted a revised version of it, which is Section 4. Wording is unchanged except that the two link labels
+("TanStack Query React Docs", "PhotoSwipe") that the copy carried after two sentences are omitted.
+
+**Danh sách thư viện**
+
+| Thành phần | Công nghệ | Mục đích |
+|---|---|---|
+| Framework | React 19.3 | Xây dựng giao diện |
+| Language | TypeScript | Kiểm soát kiểu dữ liệu |
+| Build tool | Vite 8 | Development và production build |
+| UI Styling | Tailwind CSS 4 | Responsive, theme |
+| UI Components | shadcn/ui | Dialog, Form, Button, Sheet |
+| Icons | Lucide React | Bộ icon thống nhất |
+| Routing | React Router 7 | Điều hướng |
+| API State | TanStack Query | Cache, loading, pagination |
+| Client State | Zustand | Modal, upload queue, UI state |
+| HTTP | Fetch API | Gọi backend REST API |
+| API Generation | Orval | Sinh TypeScript client từ OpenAPI |
+| Forms | React Hook Form + Zod | Form và validation |
+| Upload | react-dropzone | Chọn nhiều ảnh, kéo thả |
+| Photo Viewer | PhotoSwipe | Zoom, swipe, fullscreen |
+| Long Lists | TanStack Virtual | Tối ưu album và timeline lớn |
+| Testing | Vitest + Testing Library + Playwright | Unit, component, E2E |
+| API Mock | MSW | Phát triển UI trước backend |
+
+**Các lựa chọn quan trọng**
+
+- Vite thay vì Next.js: Family Memories là ứng dụng riêng tư, không cần SEO cho bài đăng hay album. SPA đơn giản hơn
+  khi triển khai cùng ASP.NET Core trên máy chủ tại nhà.
+- TanStack Query thay vì Redux: Dữ liệu ảnh, album, bài đăng chủ yếu đến từ backend. TanStack Query hỗ trợ cache và
+  đồng bộ lại dữ liệu sau các thao tác cập nhật.
+- shadcn/ui thay vì một UI framework đóng gói toàn bộ giao diện: Dễ chỉnh sửa component để đạt thiết kế tím pastel, bo
+  góc, mobile-first giống mockup.
+- PhotoSwipe: Phù hợp trải nghiệm xem ảnh, phóng to và vuốt ảnh bằng ngón tay; có hỗ trợ responsive images.
+
+Đối với quy mô medium, tôi không đề xuất Micro Frontend, Redux hoặc Server-side Rendering ngay từ đầu vì sẽ tăng độ phức
+tạp mà chưa có lợi ích rõ ràng.
