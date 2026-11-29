@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/backend/">
+    <Project Path="src/backend/FamilyMemories.Api/FamilyMemories.Api.csproj" />
+    <Project Path="src/backend/FamilyMemories.Application/FamilyMemories.Application.csproj" />
+    <Project Path="src/backend/FamilyMemories.Domain/FamilyMemories.Domain.csproj" />
+    <Project Path="src/backend/FamilyMemories.Infrastructure/FamilyMemories.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/backend/">
+    <Project Path="tests/backend/FamilyMemories.IntegrationTests/FamilyMemories.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

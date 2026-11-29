@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Shared build settings for every .NET project (plan §2 Code style; Backend Design CON-10). -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>
