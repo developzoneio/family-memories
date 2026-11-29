@@ -86,11 +86,11 @@ family-memories/
 │   │   ├── FamilyMemories.Application/
 │   │   ├── FamilyMemories.Infrastructure/  # DbContext, migrations
 │   │   └── FamilyMemories.Api/
-│   └── frontend/                       # React + TypeScript
+│   └── frontend/                       # React + TypeScript; internal structure: Frontend Design §14
 ├── tests/
 │   ├── backend/FamilyMemories.UnitTests/
 │   ├── backend/FamilyMemories.IntegrationTests/
-│   └── frontend/                      # may live under frontend per toolchain
+│   └── frontend/                      # not used: frontend tests live in src/frontend (Frontend Design §14)
 ├── infra/
 │   └── compose.dev.yml                # database only; durable volume
 ├── scripts/

@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 0.3.0  
+> **Version:** 0.4.0  
 > **Status:** **Draft — pending maintainer review and approval**  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -23,7 +23,7 @@ Every statement carries one label, with the same meaning as in the
 |---|---|
 | **Confirmed** | Backed by a source in Section 2: an explicit maintainer decision, an approved or accepted repository document, or content visible in the mockup the maintainer supplied. |
 | **Proposal** | Suggested by this document or by a draft, and not explicitly decided by the maintainer. |
-| **Open** | Not decided. Tracked in Section 14, usually with the milestone that must decide it. |
+| **Open** | Not decided. Tracked in Section 15, usually with the milestone that must decide it. |
 
 **Precedence.** The mockup was drawn before several later decisions. Where it shows something that an approved
 requirement contradicts or has not decided, the approved requirement wins and the difference is listed in Section 11
@@ -33,7 +33,7 @@ as **Open**, not silently adopted.
 
 | Key | Source | Date | Notes |
 |---|---|---|---|
-| MK | Two mockup images supplied by the maintainer in the Claude Code session that drafted this document: the **web (desktop) view** with five supporting screens, and the **mobile-browser responsive view** with five screens | 2026-11-29 | Supplied in response to the request for the approved mockup. Whether they are exactly the version approved on 2026-11-10 is **Open** (OQ-F01). Images are not stored in the repository (UX-02, GAP-10). |
+| MK | Two mockup images supplied by the maintainer in the Claude Code session that drafted this document: the **web (desktop) view** with five supporting screens, and the **mobile-browser responsive view** with five screens | 2026-11-29 | Supplied in response to the request for the approved mockup. The maintainer **confirmed in session that they are the mockup approved on 2026-11-10** (OQ-F01, first part). Images are not stored in the repository, and whether they may be committed to this public repository is still **Open** (UX-02, GAP-10, issue #8). |
 | UX | Product Requirements UX-01 … UX-04, QLT-02, QLT-03, QLT-08, USR-04, PRV-05, CAP-01 … CAP-14 | Approved v1.0.0, 2026-11-27 | [Product Requirements baseline](../product/requirements.md). |
 | EV | [Product-evidence export](../product/sources/family-memories-product-evidence.md) (PRD-A02, H03, H04, I01 … I08, K08) | 2026-11-27 | Maintainer excerpts: React, responsive mobile web, mockup request and approval, request for technology proposals. |
 | BD | [Backend Design](backend-design.md) | Approved v1.0.0, 2026-11-27 | Same-origin `/api` convention (API-01), cookie session direction (AUT-02), health routes (API-02). |
@@ -41,7 +41,7 @@ as **Open**, not silently adopted.
 | SPEC-001 | [SPEC-001 Project Foundation](../specs/001-project-foundation/spec.md) | Approved v1.2.0 | FR-009 … FR-011, NFR-003, AT-007 … AT-009, §10. |
 | PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Draft v0.1 | Supports **Proposal** labels only. |
 | CG | The assistant's technology and library proposal from the ChatGPT conversation *Frontend Design* (2026-11-10), supplied by the maintainer | 2026-11-29 | Quoted in Appendix A. A **proposal**, not a decision by itself; the maintainer accepted a revised version of it (source M). It predates ADR-001 and the Backend Design. |
-| M | Maintainer decisions in the Claude Code session that revised this document | 2026-11-29 | Accepted the revised library list with its differences from CG ("đồng ý") and chose to use both ESLint and Prettier ("dùng cả 2"). The list was proposed by the assistant after the analysis in VER. |
+| M | Maintainer decisions in the Claude Code session that revised this document | 2026-11-29 | Accepted the revised library list with its differences from CG ("đồng ý") and chose to use both ESLint and Prettier ("dùng cả 2"). The list was proposed by the assistant after the analysis in VER. Also confirmed that the two supplied mockup images are the approved mockup ("đúng ảnh mockup là bản tôi duyệt"). Also confirmed the project structure of Section 14, kept `src/frontend/` ("giữ src/frontend") and asked for it to be recorded as Confirmed ("ghi confirmed"). |
 | VER | npm registry metadata and peer-dependency ranges (`npm view`), the React Router upgrade guide, and the ASP.NET Core OpenAPI documentation (both through Context7), all checked on 2026-11-29 | 2026-11-29 | Versions are a snapshot, not a pin. Nothing was installed or built. |
 
 **Earlier Frontend Design session.** The ChatGPT conversation *Frontend Design* (2026-11-10) held the maintainer's
@@ -93,7 +93,7 @@ milestone that needs it (FTC-23).
 | FTC-13 | Not adopted | A native or hybrid mobile app; micro frontends; Redux; server-side rendering; **PhotoSwipe** (last released 2024-05-24); **Zustand** for now (FTC-15). | Confirmed | UX OUT-01; M; CG; VER |
 | FTC-14 | Server state | **TanStack Query 5** for cached backend data, loading states and paging, from Milestone 3. | Confirmed (choice) | M; CG |
 | FTC-15 | Client state | **No global state library** in the baseline. If Milestone 4 shows shared UI state such as an upload queue, Zustand is reconsidered then, together with TanStack Query mutations. | Confirmed | M |
-| FTC-16 | HTTP | The browser **Fetch API**, called from the single module of INT-03. | Confirmed (Fetch) / Proposal (single module) | M; CG |
+| FTC-16 | HTTP | The browser **Fetch API**, called from the single module of INT-03. | Confirmed | M; CG; STR-11 |
 | FTC-17 | API client | **Orval 8** generates a TypeScript client from an OpenAPI document, from Milestone 3. .NET 10 has built-in OpenAPI support (`AddOpenApi()` and `MapOpenApi()`, OpenAPI 3.1 by default), but the Backend Design does not yet adopt it, so the backend side is **Open** (OQ-F14). | Confirmed (choice) / Open (backend prerequisite) | M; VER; ASP.NET Core OpenAPI documentation; OQ-F14 |
 | FTC-18 | Forms | **React Hook Form 7** with **Zod 4**, from Milestone 3 (sign-in, invitations). | Confirmed (choice) | M; CG |
 | FTC-19 | Upload | **react-dropzone 20** for multi-photo selection and drag and drop (SCR-04, SCR-09), from Milestone 4. | Confirmed (choice) | M; CG; MK |
@@ -104,7 +104,7 @@ milestone that needs it (FTC-23).
 | FTC-24 | Fonts | **`@fontsource-variable/inter`** and **`@fontsource-variable/noto-sans`**, self-hosted, with their Vietnamese subsets. No request goes to a third-party font service, which fits the family-privacy goal (FDR-04). | Confirmed | M; VER |
 
 The maintainer's C# coding standards (Backend Design Section 12) are **not** frontend rules. Formatting and linting are
-decided in FTC-11; naming and file-structure conventions are still **Open** (OQ-F12).
+decided in FTC-11 and the project structure in Section 14; the remaining naming conventions are still **Open** (OQ-F12).
 
 ## 5. What the mockup shows
 
@@ -212,7 +212,7 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 |---|---|---|---|
 | INT-01 | Every request uses a **relative path under `/api`** on the same origin as the page. The Vite dev proxy serves it locally; Static Web Apps serves it in Azure. No CORS policy and no API base URL setting. | Confirmed | BD API-01, AUT-02 |
 | INT-02 | The only Milestone 1 call is the optional health status (SHL-05). | Confirmed | SPEC-001 FR-009 … FR-011; PLAN-001 §3 |
-| INT-03 | A single frontend module owns HTTP calls, so that error handling, the cookie session and later CSRF protection are written once. | Proposal | BD AUT-02, OQ-B02; this document |
+| INT-03 | A single frontend module owns HTTP calls, so that error handling, the cookie session and later CSRF protection are written once. It is `src/api/http-client.ts` (STR-11). | Confirmed | M; BD AUT-02, OQ-B02 |
 | INT-04 | API errors arrive as Problem Details. The UI shows a safe, translated message and never prints the response body. | Confirmed (no leak) / Proposal (mechanism) | SPEC-001 FR-011; BD API-05 |
 | INT-05 | Photo upload and display (direct-to-storage upload, how the browser reads photos) is not designed here. | Open | BD OQ-B04 (M4 specification) |
 
@@ -225,11 +225,65 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | TST-03 | A browser test with the backend stopped checks that the shell stays visible and the status message is understandable (AT-009). | Confirmed | SPEC-001 AT-009; FTC-10 |
 | TST-04 | A test fails when a user-visible string is hard-coded instead of coming from translation resources. | Proposal | UX QLT-08; this document |
 
-## 14. Open questions
+## 14. Project structure
+
+Decided by the maintainer in session on 2026-11-29 (source **M**), after the assistant reviewed the maintainer's own
+folder proposal against PLAN-001 §4, the Backend Design tree and the decisions of Section 4. The maintainer kept
+`src/frontend/` as the location, and asked for the structure to be recorded as **Confirmed**.
+
+| ID | Statement | Label | Source |
+|---|---|---|---|
+| STR-01 | The frontend lives in **`src/frontend/`**, next to `src/backend/`. The structure below is relative to it. Frontend tests live inside it too, so the `tests/frontend/` folder of the draft plan is not used. | Confirmed | M; PLAN-001 §4; BD Section 5 |
+| STR-02 | The Milestone 1 structure is the tree below. Folders and files that a later milestone needs are added by that milestone (STR-05). | Confirmed | M |
+| STR-03 | **One responsive shell, not two layouts.** `AppShell` renders `Sidebar`, `BottomTabBar` and `MobileDrawer` (a shadcn Sheet) from a single list of navigation items in `nav-items.ts` (translation key, route, disabled state). The parts are shown or hidden by CSS breakpoints; there are no separate desktop and mobile layout components. | Confirmed | M; LAY-02, LAY-03 |
+| STR-04 | The mockup's size classes (LAY-01) are Tailwind theme tokens: `--breakpoint-tablet: 36.0625rem` (577 px) and `--breakpoint-desktop: 62.0625rem` (993 px), written in `rem` because Tailwind advises one unit for all breakpoints. What the Tablet class shows is still **Open** (OQ-F11). | Confirmed (tokens) / Open (tablet behavior) | M; VER (Tailwind documentation); LAY-01 |
+| STR-05 | **No empty scaffolding.** A feature folder is created only when the milestone that builds it starts, and each milestone specification decides its own feature list (OQ-F08, OQ-F09 are open, so `feed` and `timeline` are not pre-split). In Milestone 1 the only feature is `api-status`. | Confirmed | M; FTC-23; PLAN-001 R-004 |
+| STR-06 | **Inside a feature:** its own `components/`, hooks and tests, and an `index.ts` that is its public interface. A feature does not import another feature's internals. Code shared by several features goes to `components/` or `lib/`. Enforcement is by review; an ESLint rule is added only if the rule is broken. | Confirmed (rule) / Proposal (ESLint enforcement) | M; this document |
+| STR-07 | There is **no `stores/` folder and no top-level `hooks/` folder**: no global state library in the baseline (FTC-15), and hooks live with the feature that uses them. | Confirmed | M; FTC-15 |
+| STR-08 | **Tests:** unit and component tests sit next to the code (`AppShell.test.tsx`); shared test setup is in `src/test/`; Playwright tests are in `e2e/`. | Confirmed | M; FTC-09, FTC-10 |
+| STR-09 | **Translations** are in `src/i18n/`: `index.ts` and `locales/vi/` (QLT-08, FTC-08). | Confirmed | M; UX QLT-08 |
+| STR-10 | **Tailwind and fonts** are set up in `src/styles/index.css` (Tailwind import, `@theme` tokens, Fontsource imports). | Confirmed | M; FTC-05, FTC-24 |
+| STR-11 | `src/api/http-client.ts` is the **single module** that owns HTTP calls (INT-03). It uses relative `/api` paths on the same origin, so there is **no API base URL setting** and no `VITE_API_URL` (INT-01). | Confirmed | M; INT-01, INT-03 |
+| STR-12 | `src/api/generated/` is created in Milestone 3, and only if the API publishes an OpenAPI document (OQ-F14). Whether the generated client is committed or generated in CI is **Open** (OQ-F15). | Confirmed (timing) / Open (commit or generate) | M; FTC-17 |
+| STR-13 | Component files use PascalCase (`AppShell.tsx`); other files use kebab-case (`http-client.ts`, `nav-items.ts`). | Proposal | M's folder sketch; OQ-F12 |
+| STR-14 | The `@/` alias points to `src/` (set in `tsconfig` and `vite.config.ts`), because shadcn's `components.json` expects it. | Confirmed | M; FTC-06 |
+| STR-15 | `public/` holds only neutral assets such as the favicon. No family photograph, and no mockup photograph, is committed there or anywhere as a fixture or hero image (SHL-06, VIS-06). | Confirmed | SPEC-001 NFR-001; M |
+
+```text
+src/frontend/
+├── index.html
+├── package.json, package-lock.json     # Node 24 pinned (FTC-12)
+├── vite.config.ts                      # Vite, Vitest, /api proxy
+├── tsconfig.json, tsconfig.app.json, tsconfig.node.json
+├── eslint.config.js, Prettier config   # FTC-11
+├── components.json                     # shadcn/ui
+├── playwright.config.ts
+├── public/                             # favicon only (STR-15)
+├── e2e/                                # Playwright: AT-007, AT-008, AT-009
+└── src/
+    ├── main.tsx
+    ├── app/                            # App.tsx, providers.tsx, router.tsx
+    ├── components/
+    │   ├── ui/                         # shadcn: button, sheet
+    │   └── layout/                     # AppShell, Sidebar, BottomTabBar, MobileDrawer, nav-items.ts
+    ├── features/
+    │   └── api-status/                 # read-only GET /api/health/ready (SHL-05)
+    ├── api/
+    │   └── http-client.ts              # the only HTTP module (STR-11)
+    ├── i18n/                           # index.ts, locales/vi/
+    ├── lib/                            # utils.ts (shadcn `cn`)
+    ├── styles/                         # index.css
+    └── test/                           # setup.ts (jest-dom)
+```
+
+Later milestones add, for example, `features/auth` (Milestone 3), `features/upload` (Milestone 4) and the albums and
+timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The names are indicative only (STR-05).
+
+## 15. Open questions
 
 | ID | Question | Decide in |
 |---|---|---|
-| OQ-F01 | Are the two supplied images exactly the mockup approved on 2026-11-10, and may they be committed to the repository (for example under `docs/design/`)? | Maintainer; GAP-10, DES-005, OQ-P16 |
+| OQ-F01 | **Partly resolved 2026-11-29:** the maintainer confirmed that the two supplied images are the mockup approved on 2026-11-10. Still open: may they be committed to this **public** repository (for example under `docs/design/`)? | Maintainer; GAP-10 (issue #8), DES-005, OQ-P16 |
 | OQ-F02 | **Resolved 2026-11-29:** Tailwind CSS 4 with shadcn/ui and Lucide icons (FTC-05, FTC-06). | — |
 | OQ-F03 | **Resolved 2026-11-29:** the revised library list of Section 4 was accepted, with TypeScript 6.0, React Router 8, yet-another-react-lightbox, no Zustand in the baseline, i18next, and ESLint with Prettier. | — |
 | OQ-F04 | Exact palette values and spacing scale (VIS-03). Font loading and the icon set are resolved (FTC-24, FTC-06). | Maintainer or design file |
@@ -240,11 +294,12 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | OQ-F09 | Home and Timeline as one page or two; the Vietnamese label for "Family" (NAV-02, NAV-03). | Maintainer, before the shell is built |
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
 | OQ-F11 | Tablet layout (577 – 992 px) and whether it is tested. | Maintainer, before the shell is built |
-| OQ-F12 | Frontend naming and file-structure conventions, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
+| OQ-F12 | Frontend naming conventions beyond STR-13, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
 | OQ-F13 | Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
 | OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification |
+| OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification |
 
-## 15. Superseded and changed decisions
+## 16. Superseded and changed decisions
 
 | Before | Now | Source |
 |---|---|---|
@@ -257,15 +312,18 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | CG: PhotoSwipe. | yet-another-react-lightbox 3 (PhotoSwipe has had no release since 2024-05-24). | M; VER; FTC-20 |
 | CG: Zustand for client state. | No global state library in the baseline. | M; FTC-15 |
 | CG had no translation library, linter or formatter. | i18next with react-i18next; ESLint with Prettier. | M; FTC-08, FTC-11 |
+| Draft plan §4 put frontend tests in `tests/frontend/`; the maintainer's folder sketch had `frontend/` at the root, `DesktopLayout` and `MobileLayout`, `stores/`, a top-level `hooks/` and eight empty feature folders. | `src/frontend/`, one `AppShell`, no `stores/` or top-level `hooks/`, features created per milestone, tests inside `src/frontend/` (Section 14). | M; STR-01 … STR-07 |
 | Earlier ChatGPT Frontend Design proposals (previously unrecovered). | Recovered as source CG (Appendix A), revised and accepted by the maintainer as Section 4. | Section 2 |
 
-## 16. Change history
+## 17. Change history
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-11-29 | 0.1.0 | First baseline from the mockup images supplied by the maintainer (web and mobile-browser views), the approved Product Requirements, the Backend Design, ADR-001, SPEC-001 and the draft plan. The earlier ChatGPT Frontend Design session was not recovered, so no technology is marked Confirmed beyond React. Pending maintainer review. |
 | 2026-11-29 | 0.2.0 | Added the assistant's technology and library proposal from the earlier Frontend Design session, supplied by the maintainer (source CG, Appendix A), and checked the versions against the npm registry. Section 4 now lists 23 rows. Proposal only; no acceptance yet. |
 | 2026-11-29 | 0.3.0 | The maintainer accepted the revised library list (source M): TypeScript ~6.0.3 instead of 7 (typescript-eslint supports only `<6.1.0`), React Router 8 instead of 7, yet-another-react-lightbox instead of PhotoSwipe (no release since 2024-05-24), no Zustand in the baseline, i18next with react-i18next for translation, self-hosted Fontsource fonts, Node 24, and both ESLint and Prettier. Section 4 now has 24 rows, mostly **Confirmed**; libraries for Milestones 3 to 6 are Confirmed as choices and installed by the milestone that needs them (FTC-23). OQ-F02 and OQ-F03 resolved; OQ-F04 and OQ-F12 narrowed; OQ-F14 (OpenAPI for Orval) stays Open. Testing and font rows (TST-01 … TST-03, VIS-02) updated. The document itself is still a draft awaiting approval. |
+| 2026-11-29 | 0.3.1 | The maintainer confirmed that the two supplied mockup images are the mockup approved on 2026-11-10 (source M, source MK). This settles the provenance of every row sourced from MK. OQ-F01 narrows to one question: whether the images may be committed to the public repository. |
+| 2026-11-29 | 0.4.0 | Added Section 14, Project structure, as **Confirmed** by the maintainer (source M): `src/frontend/`, one responsive `AppShell` instead of separate desktop and mobile layouts, mockup breakpoints as Tailwind tokens, features created per milestone with no empty scaffolding, no `stores/` or top-level `hooks/`, colocated tests plus `e2e/`, `src/i18n/`, and `src/api/http-client.ts` as the single HTTP module (INT-03 and FTC-16 become Confirmed). The maintainer's own folder sketch was reviewed and changed on these points. Open questions renumbered to Section 15; OQ-F12 narrowed and OQ-F15 added. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
