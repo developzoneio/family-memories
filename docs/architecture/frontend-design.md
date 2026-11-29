@@ -1,8 +1,8 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 0.5.0  
-> **Status:** **Draft — pending maintainer review and approval**  
+> **Version:** 1.0.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36))  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#4](https://github.com/developzoneio/family-memories/issues/4) (DES-003, DOC-03, GAP-04;
@@ -358,6 +358,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-11-29 | 0.3.1 | The maintainer confirmed that the two supplied mockup images are the mockup approved on 2026-11-10 (source M, source MK). This settles the provenance of every row sourced from MK. OQ-F01 narrows to one question: whether the images may be committed to the public repository. |
 | 2026-11-29 | 0.4.0 | Added Section 14, Project structure, as **Confirmed** by the maintainer (source M): `src/frontend/`, one responsive `AppShell` instead of separate desktop and mobile layouts, mockup breakpoints as Tailwind tokens, features created per milestone with no empty scaffolding, no `stores/` or top-level `hooks/`, colocated tests plus `e2e/`, `src/i18n/`, and `src/api/http-client.ts` as the single HTTP module (INT-03 and FTC-16 become Confirmed). The maintainer's own folder sketch was reviewed and changed on these points. Open questions renumbered to Section 15; OQ-F12 narrowed and OQ-F15 added. |
 | 2026-11-29 | 0.5.0 | The maintainer approved committing the mockup images (now in `docs/design/mockups/`, record in `docs/design/ui-ux-reference.md`), delegated the color and spacing values to the assistant (decided in Section 8 from pixels sampled from the mockup, with contrast ratios), delegated the Home/Timeline, "Family" label and tablet questions, agreed that the Section 11 differences are decided in the milestone specifications, and deferred the OpenAPI questions (OQ-F14, OQ-F15). Added NAV-06, VIS-07 … VIS-12 with a token table, TST-05 and source PX; changed LAY-04, LAY-07, NAV-02, NAV-03, SHL-02, SHL-07, STR-04 and STR-05. OQ-F01, OQ-F04, OQ-F09 and OQ-F11 resolved. No open question blocks the Milestone 1 shell; the document is still a draft awaiting approval. |
+| 2026-11-29 | 1.0.0 | Approved by the maintainer ("duyệt tài liệu") after review of draft v0.5.0. No content change from the reviewed draft. Open questions OQ-F05 … OQ-F08, OQ-F10 and OQ-F12 … OQ-F15 move to the specifications named in Section 15. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
