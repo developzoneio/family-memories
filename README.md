@@ -12,7 +12,7 @@ docs/
 │   ├── 001-project-foundation/
 │   │   ├── spec.md                 # SPEC-001 v1.2.0, approved (health routes, PR #35)
 │   │   ├── plan.md                 # v1.0.0, approved (Gate B, issue #9)
-│   │   ├── tasks.md                # empty placeholder; next step (issue #10)
+│   │   ├── tasks.md                # v1.0.0, approved (Gate C, issue #10)
 │   │   └── checklists/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   └── 002-azure-deployment/
@@ -70,7 +70,7 @@ local foundation. Local development needs no Azure account and no public exposur
 - Technical Design Document: **Approved v1.0.0** by maintainer (2026-11-29, issue #5), written from scratch because
   the original was not recovered; records the Milestone 1 boundary agreement (SPEC-001 OQ-001, GAP-05 closed);
   v1.2.0 confirms the plan decisions (issue #9).
-- `tasks.md`: **Not started** (empty placeholder); generated from the approved plan in issue #10. Do not implement
-  code before `tasks.md` exists.
+- `tasks.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #10); Gate C complete. 38 tasks in five slices;
+  implementation starts with Slice 1 (#11).
 - Work is tracked in the GitHub milestone *Milestone 1 - Project Foundation (SPEC-001)*; see tracking issue
   [#17](https://github.com/developzoneio/family-memories/issues/17).
