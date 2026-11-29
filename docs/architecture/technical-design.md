@@ -1,8 +1,8 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 0.1.0  
-> **Status:** **Draft — not approved** (pending maintainer review)  
+> **Version:** 1.0.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#5](https://github.com/developzoneio/family-memories/issues/5) (DES-004, DOC-04, GAP-05;
@@ -226,3 +226,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | Date | Version | Change |
 |---|---|---|
 | 2026-11-29 | 0.1.0 | First draft, written from scratch at the maintainer's request because the original Technical Design Document was not supplied or recovered (M). Overview document that links to the owning documents: system context, decision ownership, milestone map, the Milestone 1 boundary agreement that resolves SPEC-001 OQ-001 (GAP-05), environments and cross-cutting rules. Open questions OQ-T01 … OQ-T04; OQ-T01 partly resolved in session (importing existing family photos is required, BND-06, in its own milestone after M7, MIL-10). Pending maintainer review. |
+| 2026-11-29 | 1.0.0 | Approved by the maintainer in session ("duyệt"). No content change from the reviewed draft. The Milestone 1 boundary agreement (Section 6.3) resolves SPEC-001 OQ-001 and closes GAP-05. Open questions OQ-T01 … OQ-T04 move to the milestone, issue or document named in Section 10. |

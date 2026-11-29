@@ -20,7 +20,7 @@ docs/
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
 │   ├── frontend-design.md          # frontend design v1.0.0, approved
-│   └── technical-design.md         # technical design v0.1.0, draft; not approved
+│   └── technical-design.md         # technical design v1.0.0, approved
 ├── design/
 │   ├── ui-ux-reference.md          # approved mockup reference and provenance
 │   └── mockups/                    # approved mockup images (web, mobile browser)
@@ -64,8 +64,8 @@ local foundation. Local development needs no Azure account and no public exposur
 - Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35).
 - Frontend Design: **Approved v1.0.0** by maintainer (2026-11-29, issue #4); the technology stack, project
   structure, design tokens and the approved mockup images (`docs/design/`) are recorded in it.
-- Technical Design Document: **Draft v0.1.0** (2026-11-29, issue #5), written from scratch because the original was
-  not recovered; records the Milestone 1 boundary agreement (SPEC-001 OQ-001). Awaiting maintainer approval.
+- Technical Design Document: **Approved v1.0.0** by maintainer (2026-11-29, issue #5), written from scratch because
+  the original was not recovered; records the Milestone 1 boundary agreement (SPEC-001 OQ-001, GAP-05 closed).
 - `tasks.md`: **Not started** (empty placeholder). Do not implement code from the draft plan.
 - Work is tracked in the GitHub milestone *Milestone 1 - Project Foundation (SPEC-001)*; see tracking issue
   [#17](https://github.com/developzoneio/family-memories/issues/17).

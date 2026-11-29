@@ -192,7 +192,7 @@ These are planning slices, **not executable tasks**. Generate `tasks.md` only af
 
 | ID | Risk / pending decision | Proposed mitigation / approval required |
 |---|---|---|
-| OQ-001 | Existing Milestone 1 TDD may include authentication or family management | **Draft resolution 2026-11-29** in the [Technical Design](../../architecture/technical-design.md) (DES-004 v0.1.0, issue #5), pending its approval: the original TDD was not recovered and is replaced; Milestone 1 is exactly SPEC-001 §8, with authentication and family management in M3; no discrepancy and no additional specification (Technical Design Section 6). |
+| OQ-001 | Existing Milestone 1 TDD may include authentication or family management | **Resolved 2026-11-29** in the approved [Technical Design](../../architecture/technical-design.md) (DES-004 v1.0.0, issue #5): the original TDD was not recovered and is replaced; Milestone 1 is exactly SPEC-001 §8, with authentication and family management in M3; no discrepancy and no additional specification (Technical Design Section 6). |
 | OQ-002 | .NET, database, data access, styling may conflict with earlier designs | **Backend part resolved 2026-11-27** in the Backend Design (.NET 10, PostgreSQL 18, EF Core 10 migrations, Clean Architecture). Styling: **decided 2026-11-29** in the approved Frontend Design (v1.0.0, issue #4): Tailwind CSS 4 with shadcn/ui (Frontend Design OQ-F02, resolved). |
 | OQ-003 | Primary developer OS not designated | Choose Windows/WSL2 or Linux; validate clean checkout and tool prerequisites. |
 | OQ-004 | Container vs native local DB undecided | Proposed Docker Compose DB, native SDK dev servers; approve or replace consistently. |
@@ -220,6 +220,6 @@ Before assigning `plan.md` status **Approved**, the maintainer should:
 ## 13. References
 
 - [`spec.md`](./spec.md) — SPEC-001 approved behavioral requirements.
-- [Backend Design](../../architecture/backend-design.md) (approved v1.0.0), [Frontend Design](../../architecture/frontend-design.md) (approved v1.0.0) and [Technical Design](../../architecture/technical-design.md) (draft v0.1.0; replaces the unrecovered original TDD).
+- [Backend Design](../../architecture/backend-design.md) (approved v1.0.0), [Frontend Design](../../architecture/frontend-design.md) (approved v1.0.0) and [Technical Design](../../architecture/technical-design.md) (approved v1.0.0; replaces the unrecovered original TDD).
 - Official .NET lifecycle: https://learn.microsoft.com/en-us/dotnet/core/releases-and-support
 - Official PostgreSQL release policy: https://www.postgresql.org/support/versioning/
