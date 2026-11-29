@@ -1,0 +1,13 @@
+# Every text file is stored and checked out with LF, on every OS (plan §4, ENV-06).
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pfx binary

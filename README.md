@@ -53,6 +53,49 @@ Database for PostgreSQL Flexible Server, and Azure Key Vault for secrets, provis
 Deployment is specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (draft) and is **not** part of the
 local foundation. Local development needs no Azure account and no public exposure. No Azure resources exist yet.
 
+## Local development
+
+The supported and verified development environment is **Windows 11 with WSL2 and Ubuntu 24.04 LTS** (plan §2, §7).
+Every command below runs in the **Ubuntu shell**, from the repository root unless stated otherwise.
+
+### Prerequisites
+
+| Tool | Version | Notes |
+|---|---|---|
+| Windows 11 with WSL2 | Ubuntu 24.04 LTS distribution | Clone the repository **inside the WSL file system** (for example `~/src/family-memories`), not under `/mnt/c`: file watching is fast there and line endings stay LF. |
+| .NET SDK | **10.0.115** (`global.json`; later 10.0.1xx patches are accepted) | Install from the built-in Ubuntu feed: `sudo apt-get update && sudo apt-get install -y dotnet-sdk-10.0`. |
+| Node.js | **24** (`.nvmrc`) with npm | Install with [nvm](https://github.com/nvm-sh/nvm), then run `nvm install` in the repository root. |
+| Docker | Docker Engine in Ubuntu (verified), or Docker Desktop with WSL integration (equivalent) | Your user must be able to run `docker info` without `sudo`. |
+| Git | Any current version | Configure `user.name`, `user.email` and a credential helper inside Ubuntu. |
+
+### Setup
+
+```bash
+dotnet tool restore        # local tools from .config/dotnet-tools.json (dotnet-ef)
+nvm install                # Node version from .nvmrc
+```
+
+The database, configuration and migration steps are added with Slice 2 (issue #12).
+
+### Start
+
+Added with Slice 3 (API, issue #13) and Slice 4 (frontend, issue #14).
+
+### Stop
+
+Added with Slice 2 (database, issue #12).
+
+### Test
+
+Added with Slice 5 (`scripts/verify.sh` and CI, issue #15).
+
+### Troubleshooting
+
+- **`node` or `npm` resolves to `/mnt/c/...`:** WSL appends the Windows `PATH`, so the Windows Node can run by
+  mistake. Load nvm (`nvm use`) and check that `which node npm` points to `~/.nvm/...`.
+- **`dotnet --version` is not 10.0.1xx:** another SDK is installed or selected; `global.json` requires the
+  10.0.1xx band.
+
 ## Current Milestone 1 state (2026-11-29)
 
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
