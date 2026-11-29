@@ -11,8 +11,8 @@ docs/
 ├── specs/
 │   ├── 001-project-foundation/
 │   │   ├── spec.md                 # SPEC-001 v1.2.0, approved (health routes, PR #35)
-│   │   ├── plan.md                 # draft v0.1; not approved
-│   │   ├── tasks.md                # empty placeholder; deferred until plan approval
+│   │   ├── plan.md                 # v1.0.0, approved (Gate B, issue #9)
+│   │   ├── tasks.md                # empty placeholder; next step (issue #10)
 │   │   └── checklists/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   └── 002-azure-deployment/
@@ -58,15 +58,19 @@ local foundation. Local development needs no Azure account and no public exposur
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
 - SPEC-002 Azure Deployment: **Draft**; follows SPEC-001.
-- `plan.md`: **Draft v0.1**; backend and frontend stacks aligned with the approved Backend and Frontend Designs;
-  development environment (Windows 11 with WSL2, Ubuntu 24.04 LTS), local infrastructure (PostgreSQL in Docker
-  Compose, native toolchains) and CI (GitHub Actions) decided 2026-11-29 (issue #6); plan approval pending (issue #9).
+- `plan.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #9); Gate B complete. Every technology choice
+  is ratified and recorded in its owning design: Windows 11 with WSL2 and Ubuntu 24.04 LTS, PostgreSQL 18 in Docker
+  Compose with native toolchains, GitHub Actions, xUnit v3 with Testcontainers, pinned toolchains and fixed ports.
 - Product Requirements: **Approved v1.0.0** by maintainer (2026-11-27, issue #2, PR #34).
-- Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35).
+- Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35); v1.1.0 confirms the plan
+  decisions (issue #9).
 - Frontend Design: **Approved v1.0.0** by maintainer (2026-11-29, issue #4); the technology stack, project
-  structure, design tokens and the approved mockup images (`docs/design/`) are recorded in it.
+  structure, design tokens and the approved mockup images (`docs/design/`) are recorded in it; v1.1.0 confirms the
+  plan decisions (issue #9).
 - Technical Design Document: **Approved v1.0.0** by maintainer (2026-11-29, issue #5), written from scratch because
-  the original was not recovered; records the Milestone 1 boundary agreement (SPEC-001 OQ-001, GAP-05 closed).
-- `tasks.md`: **Not started** (empty placeholder). Do not implement code from the draft plan.
+  the original was not recovered; records the Milestone 1 boundary agreement (SPEC-001 OQ-001, GAP-05 closed);
+  v1.2.0 confirms the plan decisions (issue #9).
+- `tasks.md`: **Not started** (empty placeholder); generated from the approved plan in issue #10. Do not implement
+  code before `tasks.md` exists.
 - Work is tracked in the GitHub milestone *Milestone 1 - Project Foundation (SPEC-001)*; see tracking issue
   [#17](https://github.com/developzoneio/family-memories/issues/17).

@@ -1,8 +1,8 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36))  
+> **Version:** 1.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#4](https://github.com/developzoneio/family-memories/issues/4) (DES-003, DOC-03, GAP-04;
@@ -39,7 +39,7 @@ as **Open**, not silently adopted.
 | BD | [Backend Design](backend-design.md) | Approved v1.0.0, 2026-11-27 | Same-origin `/api` convention (API-01), cookie session direction (AUT-02), health routes (API-02). |
 | ADR-001 | [ADR-001 Azure deployment target](../adr/ADR-001-azure-deployment-target.md) | Accepted, 2026-11-27 | Frontend hosted on Azure Static Web Apps. |
 | SPEC-001 | [SPEC-001 Project Foundation](../specs/001-project-foundation/spec.md) | Approved v1.2.0 | FR-009 … FR-011, NFR-003, AT-007 … AT-009, §10. |
-| PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Draft v0.1 | Supports **Proposal** labels only. |
+| PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Approved v1.0.0, 2026-11-29 (issue #9) | Supports **Confirmed** labels for the decisions the maintainer ratified with the plan, cited as `PLAN-001 (#9)`; other plan content supports **Proposal** labels only. |
 | CG | The assistant's technology and library proposal from the ChatGPT conversation *Frontend Design* (2026-11-10), supplied by the maintainer | 2026-11-29 | Quoted in Appendix A. A **proposal**, not a decision by itself; the maintainer accepted a revised version of it (source M). It predates ADR-001 and the Backend Design. |
 | M | Maintainer decisions in the Claude Code session that revised this document | 2026-11-29 | Accepted the revised library list with its differences from CG ("đồng ý") and chose to use both ESLint and Prettier ("dùng cả 2"). The list was proposed by the assistant after the analysis in VER. Also confirmed that the two supplied mockup images are the approved mockup ("đúng ảnh mockup là bản tôi duyệt"). Also confirmed the project structure of Section 14, kept `src/frontend/` ("giữ src/frontend") and asked for it to be recorded as Confirmed ("ghi confirmed"). Approved committing the mockup images to the repository ("có"); delegated the color and spacing values to the assistant, to be decided from the mockup ("dựa vào mockup bạn quyết định cho tôi"); delegated the Home/Timeline, "Family" label and tablet questions ("bạn chọn giúp tôi"); deferred the OpenAPI questions ("để quyết định sau"); and agreed that the Section 11 differences are decided in the milestone specifications ("đồng ý"). |
 | VER | npm registry metadata and peer-dependency ranges (`npm view`), the React Router upgrade guide, and the ASP.NET Core OpenAPI documentation (both through Context7), all checked on 2026-11-29 | 2026-11-29 | Versions are a snapshot, not a pin. Nothing was installed or built. |
@@ -90,7 +90,7 @@ milestone that needs it (FTC-23).
 | FTC-09 | Unit and component tests | **Vitest 5**, **jsdom 31** and **Testing Library** (React 16, jest-dom 8, user-event 14). | Confirmed | M; PLAN-001 §2, §8; VER |
 | FTC-10 | Browser tests | **Playwright** (npm 1.65) smoke tests at 360 px and 1280 px. | Confirmed | M; SPEC-001 NFR-003, AT-007; PLAN-001 §8 |
 | FTC-11 | Quality gate | **ESLint 10** with **typescript-eslint 8** for linting, **Prettier 3** for formatting (`prettier --check` in CI, like `dotnet format --verify-no-changes` on the backend), the TypeScript compiler for type checking, tests and the production build, all in CI and in the local verification script. | Confirmed | M ("dùng cả 2"); SPEC-001 FR-012, FR-013; PLAN-001 §9 |
-| FTC-12 | Toolchain pinning | **Node 24**, pinned in a tracked manifest (jsdom, Vitest, React Router 8, Orval and react-i18next all need Node 22 or later; the maintainer's machine runs 24.22.0). Dependencies installed from a lockfile with `npm ci`. CI and the Azure build use the same Node major. | Confirmed (Node 24, lockfile) / Proposal (which manifest file) | M; PLAN-001 §2, §7; VER |
+| FTC-12 | Toolchain pinning | **Node 24**, pinned in a tracked manifest (jsdom, Vitest, React Router 8, Orval and react-i18next all need Node 22 or later; the maintainer's machine runs 24.22.0). Dependencies installed from a lockfile with `npm ci`. CI and the Azure build use the same Node major. The manifest is `.nvmrc` (major `24`), read by CI through `actions/setup-node`, plus `engines.node` `>=24 <25` in `package.json`; the package manager is npm with `package-lock.json`. | Confirmed | M; PLAN-001 §2, §7; VER; PLAN-001 (#9) |
 | FTC-13 | Not adopted | A native or hybrid mobile app; micro frontends; Redux; server-side rendering; **PhotoSwipe** (last released 2024-05-24); **Zustand** for now (FTC-15). | Confirmed | UX OUT-01; M; CG; VER |
 | FTC-14 | Server state | **TanStack Query 5** for cached backend data, loading states and paging, from Milestone 3. | Confirmed (choice) | M; CG |
 | FTC-15 | Client state | **No global state library** in the baseline. If Milestone 4 shows shared UI state such as an upload queue, Zustand is reconsidered then, together with TanStack Query mutations. | Confirmed | M |
@@ -213,9 +213,9 @@ SPEC-001 asks for a minimal shell, not the screens in Section 5. This section fi
 |---|---|---|---|
 | SHL-01 | The shell renders at 360 px and 1280 px with readable navigation and **no horizontal overflow**. | Confirmed | SPEC-001 FR-009, NFR-003, AT-007 |
 | SHL-02 | The shell reproduces the **structure** of LAY-02 to LAY-04: a sidebar from 993 px, and below that a top bar, a drawer and a bottom tab bar, with the brand name and the items of NAV-06. | Confirmed | M; SPEC-001 §10; MK |
-| SHL-03 | The sections Timeline, Albums and Family are **disabled** and visibly labeled *Coming soon* (Vietnamese text in translation resources, for example "Sắp ra mắt"). | Confirmed (placeholders, no claim of implementation) / Proposal (wording) | SPEC-001 §10, FR-010; PLAN-001 §3 |
-| SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. | Confirmed (no simulation) / Proposal (omit) | SPEC-001 FR-010, AT-008 |
-| SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. | Confirmed (behavior) / Proposal (endpoint choice) | SPEC-001 FR-011, AT-009; BD API-02, API-03 |
+| SHL-03 | The sections Timeline, Albums and Family are **disabled** and visibly labeled *Coming soon* (Vietnamese text in translation resources, for example "Sắp ra mắt"). | Confirmed | SPEC-001 §10, FR-010; PLAN-001 §3; PLAN-001 (#9) |
+| SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9) |
+| SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9) |
 | SHL-06 | Fixtures contain no family photographs, names, emails or other personal data. | Confirmed | SPEC-001 NFR-001 |
 | SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). | Confirmed | M; PX |
 
@@ -252,7 +252,7 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | TST-01 | Playwright runs the shell at **360 px** and **1280 px** and asserts that the shell is visible and the page does not overflow horizontally (AT-007). | Confirmed | SPEC-001 AT-007; FTC-10 |
 | TST-02 | Component tests (Vitest and Testing Library) check that placeholder sections are disabled and labeled and that no mutation is simulated (AT-008). | Confirmed | SPEC-001 AT-008; FTC-09 |
 | TST-03 | A browser test with the backend stopped checks that the shell stays visible and the status message is understandable (AT-009). | Confirmed | SPEC-001 AT-009; FTC-10 |
-| TST-04 | A test fails when a user-visible string is hard-coded instead of coming from translation resources. | Proposal | UX QLT-08; this document |
+| TST-04 | Hard-coded user-visible strings fail the quality gate through a **lint rule** (for example `no-literal-string` from `eslint-plugin-i18next`); if no rule supports ESLint 10, a test makes the same check. The rule is verified when the frontend is created (Slice 4). | Confirmed | UX QLT-08; this document; PLAN-001 (#9) |
 | TST-05 | The browser test of TST-01 also runs at **768 px** (Tablet class) and asserts that there is no horizontal overflow and that the mobile navigation pattern is shown (LAY-04). This goes beyond AT-007 and can be dropped without affecting SPEC-001. | Confirmed | M (delegated); LAY-04 |
 
 ## 14. Project structure
@@ -275,7 +275,7 @@ folder proposal against PLAN-001 §4, the Backend Design tree and the decisions 
 | STR-10 | **Tailwind and fonts** are set up in `src/styles/index.css` (Tailwind import, `@theme` tokens, Fontsource imports). | Confirmed | M; FTC-05, FTC-24 |
 | STR-11 | `src/api/http-client.ts` is the **single module** that owns HTTP calls (INT-03). It uses relative `/api` paths on the same origin, so there is **no API base URL setting** and no `VITE_API_URL` (INT-01). | Confirmed | M; INT-01, INT-03 |
 | STR-12 | `src/api/generated/` is created in Milestone 3, and only if the API publishes an OpenAPI document (OQ-F14). Whether the generated client is committed or generated in CI is **Open** (OQ-F15). | Confirmed (timing) / Open (commit or generate) | M; FTC-17 |
-| STR-13 | Component files use PascalCase (`AppShell.tsx`); other files use kebab-case (`http-client.ts`, `nav-items.ts`). | Proposal | M's folder sketch; OQ-F12 |
+| STR-13 | Component files use PascalCase (`AppShell.tsx`); other files use kebab-case (`http-client.ts`, `nav-items.ts`). | Confirmed | M's folder sketch; OQ-F12; PLAN-001 (#9) |
 | STR-14 | The `@/` alias points to `src/` (set in `tsconfig` and `vite.config.ts`), because shadcn's `components.json` expects it. | Confirmed | M; FTC-06 |
 | STR-15 | `public/` holds only neutral assets such as the favicon. No family photograph, and no mockup photograph, is committed there or anywhere as a fixture or hero image (SHL-06, VIS-06). | Confirmed | SPEC-001 NFR-001; M |
 
@@ -359,6 +359,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-11-29 | 0.4.0 | Added Section 14, Project structure, as **Confirmed** by the maintainer (source M): `src/frontend/`, one responsive `AppShell` instead of separate desktop and mobile layouts, mockup breakpoints as Tailwind tokens, features created per milestone with no empty scaffolding, no `stores/` or top-level `hooks/`, colocated tests plus `e2e/`, `src/i18n/`, and `src/api/http-client.ts` as the single HTTP module (INT-03 and FTC-16 become Confirmed). The maintainer's own folder sketch was reviewed and changed on these points. Open questions renumbered to Section 15; OQ-F12 narrowed and OQ-F15 added. |
 | 2026-11-29 | 0.5.0 | The maintainer approved committing the mockup images (now in `docs/design/mockups/`, record in `docs/design/ui-ux-reference.md`), delegated the color and spacing values to the assistant (decided in Section 8 from pixels sampled from the mockup, with contrast ratios), delegated the Home/Timeline, "Family" label and tablet questions, agreed that the Section 11 differences are decided in the milestone specifications, and deferred the OpenAPI questions (OQ-F14, OQ-F15). Added NAV-06, VIS-07 … VIS-12 with a token table, TST-05 and source PX; changed LAY-04, LAY-07, NAV-02, NAV-03, SHL-02, SHL-07, STR-04 and STR-05. OQ-F01, OQ-F04, OQ-F09 and OQ-F11 resolved. No open question blocks the Milestone 1 shell; the document is still a draft awaiting approval. |
 | 2026-11-29 | 1.0.0 | Approved by the maintainer ("duyệt tài liệu") after review of draft v0.5.0. No content change from the reviewed draft. Open questions OQ-F05 … OQ-F08, OQ-F10 and OQ-F12 … OQ-F15 move to the specifications named in Section 15. |
+| 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): FTC-12 (`.nvmrc` and `engines.node`, npm), SHL-03 ("Sắp ra mắt"), SHL-04 (omitted, not rendered), SHL-05 (`/api/health/ready`), STR-13, TST-04 (lint rule instead of a test). STR-06 enforcement and INT-04 mechanism stay Proposal. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

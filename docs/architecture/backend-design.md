@@ -1,9 +1,10 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.0.0  
+> **Version:** 1.1.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
-> PR [#35](https://github.com/developzoneio/family-memories/pull/35))  
+> PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
+> proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-27  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#3](https://github.com/developzoneio/family-memories/issues/3) (DES-002, DOC-02, GAP-03,
@@ -35,7 +36,7 @@ Every statement carries one label, with the same meaning as in the
 | ADR-001 | [ADR-001 Azure deployment target](../adr/ADR-001-azure-deployment-target.md) | Accepted, 2026-11-27 | Hosting services, including the ASP.NET Core API and PostgreSQL Flexible Server. |
 | SPEC-001 | [SPEC-001 Project Foundation](../specs/001-project-foundation/spec.md) | Approved v1.1.0; amended to v1.2.0 by this change | Foundation behavior, including the health contract. |
 | SPEC-002 | [SPEC-002 Azure Deployment](../specs/002-azure-deployment/spec.md) | Draft v0.1.0 | Supports **Proposal** labels only. |
-| PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Draft v0.1 | Supports **Proposal** labels only. |
+| PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Approved v1.0.0, 2026-11-29 (issue #9) | Supports **Confirmed** labels for the decisions the maintainer ratified with the plan, cited as `PLAN-001 (#9)`; other plan content supports **Proposal** labels only. |
 | VER | Official lifecycle pages, checked 2026-11-27 | 2026-11-27 | [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core); [PostgreSQL 18 GA on Azure Flexible Server](https://techcommunity.microsoft.com/blog/adforpostgresql/postgresql-18-now-ga-on-azure-postgres-flexible-server/4469802); [Azure PostgreSQL January 2026 release notes](https://learn.microsoft.com/en-us/azure/postgresql/release-notes-maintenance/2026-january); [Npgsql EF Core 10.0 release notes](https://www.npgsql.org/efcore/release-notes/10.0.html). |
 
 **Earlier Backend Design sessions.** Three earlier ChatGPT conversations (*Đề xuất Backend Design*, *Cập nhật Backend
@@ -65,8 +66,8 @@ therefore **replaces** those earlier designs; nothing from them is carried over.
 | STK-04 | Fallback engine | The maintainer allowed Microsoft SQL Server **only if PostgreSQL could not be used**. PostgreSQL 18 is available on Azure and supported by the data provider, so SQL Server is **not adopted**. | Confirmed | M; VER |
 | STK-05 | Data access | **EF Core 10** with the **Npgsql** provider (`Npgsql.EntityFrameworkCore.PostgreSQL` 10.x). | Confirmed | M; VER |
 | STK-06 | Schema changes | **EF Core migrations only.** Migrations are applied by an explicit command, never automatically at application startup. | Confirmed | M; SPEC-001 FR-007 |
-| STK-07 | Tests | xUnit for unit and integration tests; ASP.NET Core `WebApplicationFactory` for API tests; Testcontainers for a disposable PostgreSQL 18 database. | Proposal | PLAN-001 §2 (xUnit, integration tooling); this document (Testcontainers) |
-| STK-08 | Local database | PostgreSQL 18 in Docker Compose with a named volume. | Proposal | PLAN-001 §2, §6; SPEC-001 OQ-004 |
+| STK-07 | Tests | **xUnit v3** on Microsoft Testing Platform for unit and integration tests; ASP.NET Core `WebApplicationFactory` for API tests; **Testcontainers** for a disposable PostgreSQL 18 database, locally and in CI (no CI service container), so that a test can stop the database (SPEC-001 AT-003) and restart it (AT-005). | Confirmed | PLAN-001 §2 (xUnit, integration tooling); this document (Testcontainers); PLAN-001 (#9) |
+| STK-08 | Local database | PostgreSQL 18 in Docker Compose with a named volume. | Confirmed | PLAN-001 §2, §6; SPEC-001 OQ-004; SPEC-001 OQ-004 (resolved, #6) |
 
 ## 5. Architecture style and solution structure
 
@@ -74,12 +75,12 @@ therefore **replaces** those earlier designs; nothing from them is carried over.
 |---|---|---|---|
 | ARC-01 | The backend is **one deployable application** (a monolith) structured with **Clean Architecture** layers. | Confirmed | M ("Clean Architecture layers"); ADR-001 (one App Service API) |
 | ARC-02 | **Dependency rule:** dependencies point inward only. Domain depends on nothing; Application depends on Domain; Infrastructure implements Application interfaces; Api is the composition root that references Application and Infrastructure. | Confirmed | M (inherent to Clean Architecture) |
-| ARC-03 | Four production projects: `FamilyMemories.Domain`, `FamilyMemories.Application`, `FamilyMemories.Infrastructure`, `FamilyMemories.Api`. | Proposal | This document |
+| ARC-03 | Four production projects: `FamilyMemories.Domain`, `FamilyMemories.Application`, `FamilyMemories.Infrastructure`, `FamilyMemories.Api`. | Confirmed | This document; PLAN-001 (#9) |
 | ARC-04 | Feature modules (Membership, Media, Posts, Albums, Notifications) are **folders and namespaces inside each layer**, not separate projects. A module may become its own project later only if it needs a hard boundary. | Proposal | This document |
 | ARC-05 | Use cases are plain handler or service classes in Application, registered with dependency injection. **No mediator library** (for example MediatR, which moved to a commercial license in 2025): at this scale direct calls are simpler. | Proposal | This document |
-| ARC-06 | HTTP endpoints use **ASP.NET Core Minimal APIs**, grouped per module with route groups. Endpoints translate HTTP to use-case calls and contain no business rules. | Proposal | This document; PLAN-001 §2 ("minimal initial API") |
-| ARC-07 | In Milestone 1, Domain and Application stay **empty apart from structure**. The only behavior is the health endpoints and the database connection, as SPEC-001 requires. | Proposal | SPEC-001 §8; PLAN-001 R-004 |
-| ARC-08 | Test projects: `FamilyMemories.UnitTests` (Domain and Application) and `FamilyMemories.IntegrationTests` (Api and Infrastructure against PostgreSQL). | Proposal | This document; PLAN-001 §4 |
+| ARC-06 | HTTP endpoints use **ASP.NET Core Minimal APIs**, grouped per module with route groups. Endpoints translate HTTP to use-case calls and contain no business rules. | Confirmed | This document; PLAN-001 §2 ("minimal initial API"); PLAN-001 (#9) |
+| ARC-07 | In Milestone 1, Domain and Application stay **empty apart from structure**. The only behavior is the health endpoints and the database connection, as SPEC-001 requires. | Confirmed | SPEC-001 §8; PLAN-001 R-004; PLAN-001 (#9) |
+| ARC-08 | Test projects: `FamilyMemories.UnitTests` (Domain and Application) and `FamilyMemories.IntegrationTests` (Api and Infrastructure against PostgreSQL). Milestone 1 creates only `FamilyMemories.IntegrationTests`, because Domain and Application are empty (ARC-07); `FamilyMemories.UnitTests` is created with the first Domain or Application code (Milestone 3). | Confirmed | This document; PLAN-001 §4; PLAN-001 (#9) |
 
 ```text
 src/backend/
@@ -88,7 +89,7 @@ src/backend/
 ├── FamilyMemories.Infrastructure/   # EF Core DbContext, migrations, Identity, storage; implements Application
 └── FamilyMemories.Api/              # Minimal API endpoints, health checks, DI composition root
 tests/backend/
-├── FamilyMemories.UnitTests/
+├── FamilyMemories.UnitTests/          # from Milestone 3 (ARC-08)
 └── FamilyMemories.IntegrationTests/
 ```
 
@@ -111,19 +112,19 @@ Browser ──> Azure Static Web Apps ──/api/*──> FamilyMemories.Api
 | API-02 | Health endpoints are **`GET /api/health/live`** and **`GET /api/health/ready`**. This replaces `/health/live` and `/health/ready` and amends SPEC-001 FR-003/FR-004 (v1.2.0). The App Service health check uses `/api/health/live`. | Confirmed | M ("/api/health/live and /api/health/ready") |
 | API-03 | Liveness runs no dependency checks. Readiness checks the database. Payloads stay minimal (`{ "status": "healthy" }` / `{ "status": "unhealthy" }`) and expose no hosts, names, versions or errors. Built on ASP.NET Core health checks. | Confirmed (behavior) / Proposal (mechanism) | SPEC-001 FR-003 … FR-005, §7; this document |
 | API-04 | Paths are grouped by module, for example `/api/membership/...` and `/api/media/...`. JSON uses camelCase (the ASP.NET Core default). | Proposal | This document |
-| API-05 | Errors are returned as **Problem Details** (RFC 9457) with no stack traces or internal details. | Proposal | This document; SPEC-001 FR-005, FR-011 |
+| API-05 | Errors are returned as **Problem Details** (RFC 9457) with no stack traces or internal details. The health endpoints keep their minimal `{ "status": ... }` shape (SPEC-001 §7) and do not use Problem Details. | Confirmed | This document; SPEC-001 FR-005, FR-011; PLAN-001 (#9) |
 | API-06 | No API versioning for now: the React app is the only client and ships together with the API. | Proposal | This document |
 
 ## 7. Data and persistence
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| DAT-01 | One application database on PostgreSQL 18, accessed through one EF Core `DbContext` in Infrastructure. | Proposal | This document |
+| DAT-01 | One application database on PostgreSQL 18, accessed through one EF Core `DbContext` in Infrastructure. | Confirmed | This document; PLAN-001 (#9) |
 | DAT-02 | Each module owns its tables in its own PostgreSQL schema (for example `membership`, `media`), so module boundaries are visible in the database. | Proposal | This document |
 | DAT-03 | Identifiers are UUID version 7, generated in the application (`Guid.CreateVersion7()`), so they sort by creation time. | Proposal | This document; VER (PostgreSQL 18 also offers `uuidv7()`) |
 | DAT-04 | Timestamps are stored as UTC `timestamptz` and read through `TimeProvider` so that tests can control time. | Proposal | This document |
 | DAT-05 | Locally, migrations run with a documented `dotnet ef database update` command. For Azure, migrations are packaged as an **EF Core migration bundle** and run as an explicit deployment step; where it runs from is SPEC-002 OQ-206. | Confirmed (explicit, never at startup) / Proposal (bundle) | M; SPEC-001 FR-007; SPEC-002 OQ-206 |
-| DAT-06 | The baseline migration in Milestone 1 creates **no product tables** (family, identity, photos, albums). Each later specification adds its own tables. | Proposal | PLAN-001 §6; SPEC-001 §8 |
+| DAT-06 | The baseline migration in Milestone 1 creates **no product tables** (family, identity, photos, albums). Each later specification adds its own tables. | Confirmed | PLAN-001 §6; SPEC-001 §8; PLAN-001 (#9) |
 | DAT-07 | Restarting the API or the database never deletes data; a reset is an explicit, clearly destructive command. | Confirmed | SPEC-001 FR-008 |
 
 ## 8. Authentication and authorization (direction for M3)
@@ -152,11 +153,11 @@ Browser ──> Azure Static Web Apps ──/api/*──> FamilyMemories.Api
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| CFG-01 | All configuration is read through the .NET configuration system, so environment variables and App Service settings override files without code changes. | Proposal | PLAN-001 R-005 |
-| CFG-02 | Configuration is bound to typed options and **validated at startup**; a missing or invalid value stops the API with an actionable message that contains no secret. | Proposal | PLAN-001 §6; SPEC-001 FR-006, FR-011 |
+| CFG-01 | All configuration is read through the .NET configuration system, so environment variables and App Service settings override files without code changes. | Confirmed | PLAN-001 R-005; PLAN-001 (#9) |
+| CFG-02 | Configuration is bound to typed options and **validated at startup**; a missing or invalid value stops the API with an actionable message that contains no secret. Startup validation checks **presence and format only, never database connectivity**: an unreachable database is a readiness failure (HTTP 503), not a startup failure (SPEC-001 AT-003). | Confirmed | PLAN-001 §6; SPEC-001 FR-006, FR-011; PLAN-001 (#9) |
 | CFG-03 | Secrets are never committed. Locally they live in .NET user secrets or an untracked `.env`; in Azure they come from **Key Vault references** read through a managed identity. | Confirmed | SPEC-001 FR-006, NFR-001; ADR-001 |
-| LOG-01 | Logging uses `Microsoft.Extensions.Logging` with structured message templates and a correlation ID per request. | Proposal | PLAN-001 §3 |
-| LOG-02 | Logs never contain secrets, tokens, connection strings or **personal content** (names, emails, captions, photo data). When an error is logged with "the values that caused it" (CS), those values are **identifiers** such as member or photo IDs. | Confirmed (no secrets or personal data) / Proposal (identifiers rule) | SPEC-001 NFR-001, FR-005; CS; this document |
+| LOG-01 | Logging uses `Microsoft.Extensions.Logging` with structured message templates and a correlation ID per request. The correlation ID is the W3C trace ID that ASP.NET Core already creates (`Activity`); no custom middleware. | Confirmed | PLAN-001 §3; PLAN-001 (#9) |
+| LOG-02 | Logs never contain secrets, tokens, connection strings or **personal content** (names, emails, captions, photo data). When an error is logged with "the values that caused it" (CS), those values are **identifiers** such as member or photo IDs. | Confirmed | SPEC-001 NFR-001, FR-005; CS; this document; PLAN-001 (#9) |
 | LOG-03 | Monitoring in Azure (App Service health check, Azure Monitor alerts, Application Insights). | Open | SPEC-002 OQ-207 |
 
 ## 11. Error handling
@@ -164,7 +165,7 @@ Browser ──> Azure Static Web Apps ──/api/*──> FamilyMemories.Api
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | ERR-01 | Business errors are signalled with **custom domain exceptions** only, for example `InviteLinkExpiredException`. No `throw new Exception(...)` and no `Result<T>` types. | Confirmed | CS |
-| ERR-02 | Domain exceptions derive from a small set of abstract base classes in Domain (for example not found, conflict, forbidden, validation), and **one** ASP.NET Core exception handler in Api maps each base class to an HTTP status and a Problem Details body. Unknown exceptions become HTTP 500 with no details. | Proposal | This document |
+| ERR-02 | Domain exceptions derive from a small set of abstract base classes in Domain (for example not found, conflict, forbidden, validation), and **one** ASP.NET Core exception handler in Api maps each base class to an HTTP status and a Problem Details body. Unknown exceptions become HTTP 500 with no details. | Confirmed (single exception handler; unknown exceptions become HTTP 500 with no details) / Proposal (exception base classes, from Milestone 3) | This document; PLAN-001 (#9) |
 | ERR-03 | `try`/`catch` is used at the **smallest scope** around the call that can fail, never around a whole flow, and the log entry includes the values that caused the failure (see LOG-02). | Confirmed | CS |
 
 ## 12. Engineering conventions
@@ -182,7 +183,7 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | CON-07 | Member order: public, then protected, then private; within each, constants, then static, then instance. Private fields in the order settings/options, logger, cache, data access, business logic, other. | Confirmed | CS |
 | CON-08 | Size limits: a class at most 1,000 lines; a method at most 100 lines, aiming for 30–50. | Confirmed | CS |
 | CON-09 | Comments sit on their own line, start with an uppercase letter and are written in English; no comments at the end of a code line. | Confirmed | CS |
-| CON-10 | The rules that tools can check (formatting, braces, line length, naming) are enforced with `.editorconfig` and `dotnet format --verify-no-changes` in CI. | Proposal | This document; SPEC-001 FR-013 |
+| CON-10 | Rules that have an analyzer (formatting, braces IDE0011, naming IDE1006) are enforced with `.editorconfig` and `dotnet format --verify-no-changes` in CI. Rules without one (line length CON-03, `== false` CON-01) are checked in review. **IDE0100** (remove redundant equality) is disabled because it contradicts CON-01. The analyzer list is verified when the solution is created (Slice 1). | Confirmed | This document; SPEC-001 FR-013; PLAN-001 (#9) |
 
 ## 13. Scale and deliberate simplicity
 
@@ -220,3 +221,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 |---|---|---|
 | 2026-11-27 | 0.1.0 | First baseline from maintainer decisions in session (.NET 10; PostgreSQL 18 with EF Core 10 migrations; Clean Architecture; ASP.NET Core Identity; `/api/health/*` routes; extension-method exception CON-05), the maintainer's coding standards, ADR-001, SPEC-001 and the approved Product Requirements. Pending maintainer review. |
 | 2026-11-27 | 1.0.0 | Approved by the maintainer after review of PR #35. No content change from the reviewed draft. Open questions OQ-B01 … OQ-B08 move to the specifications named in Section 15. |
+| 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ARC-03, ARC-06, ARC-07, ARC-08 (UnitTests from Milestone 3), STK-07 (xUnit v3, Testcontainers locally and in CI), STK-08 (synchronized with #6), DAT-01, DAT-06, CFG-01, CFG-02 (no connectivity check at startup), LOG-01 (W3C trace ID), LOG-02, API-05 (health keeps its own shape), ERR-02 (single handler; base classes stay Proposal), CON-10 (analyzer and review split, IDE0100 disabled). Still Proposal, deferred to the milestone that needs them: ARC-04, ARC-05, DAT-02 … DAT-04 (Milestone 3) and the DAT-05 bundle (SPEC-002). |

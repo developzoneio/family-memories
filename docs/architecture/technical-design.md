@@ -1,9 +1,10 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.1.0  
+> **Version:** 1.2.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
-> synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision  
+> synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
+> confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#5](https://github.com/developzoneio/family-memories/issues/5) (DES-004, DOC-04, GAP-05;
@@ -41,7 +42,7 @@ Every statement carries one label, with the same meaning as in the
 | ADR-001 | [ADR-001 Azure deployment target](../adr/ADR-001-azure-deployment-target.md) | Accepted, 2026-11-27 | Azure services and manual Portal provisioning. |
 | SPEC-001 | [SPEC-001 Project Foundation](../specs/001-project-foundation/spec.md) | Approved v1.2.0, 2026-11-27 | Milestone 1 behavior and boundary (§8). |
 | SPEC-002 | [SPEC-002 Azure Deployment](../specs/002-azure-deployment/spec.md) | Draft v0.1.1 | Supports **Proposal** labels only. |
-| PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Draft v0.1 | Supports **Proposal** labels only. |
+| PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Approved v1.0.0, 2026-11-29 (issue #9) | Supports **Confirmed** labels for the decisions the maintainer ratified with the plan, cited as `PLAN-001 (#9)`; other plan content supports **Proposal** labels only. |
 | DES-006 | [Product-evidence export](../product/sources/family-memories-product-evidence.md) | 2026-11-27 | Provenance of the original Technical Design request (PRD-J01, PRD-K05). |
 
 **Original Technical Design Document.** On 2026-10-30 the maintainer asked in a ChatGPT conversation for "Technical
@@ -165,7 +166,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | ENV-01 | **Local** (SPEC-001): inside WSL2 (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3 |
 | ENV-02 | **CI**: every pull request runs the baseline checks on **GitHub Actions** Ubuntu runners with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. | Confirmed | SPEC-001 FR-013; SPEC-001 OQ-005 (resolved); PLAN-001 §2, §9 |
 | ENV-03 | **Azure** (SPEC-002): one environment only, with no staging, created manually in the Portal from a runbook. | Confirmed (manual Portal) / Proposal (single environment) | ADR-001; SPEC-002 §6 |
-| ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Proposal | DES-002 CFG-01; PLAN-001 R-005 |
+| ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Confirmed | DES-002 CFG-01; PLAN-001 R-005; PLAN-001 (#9) |
 | ENV-05 | Local development and CI never need an Azure account. | Confirmed | SPEC-002 NFR-206; SPEC-001 FR-002 |
 | ENV-06 | The supported development environment is **Windows 11 with WSL2, Ubuntu 24.04 LTS**, with the repository inside the WSL file system. It matches the Linux CI runner and App Service; other environments are not verified. | Confirmed | SPEC-001 OQ-003 (resolved); PLAN-001 §2, §7 |
 
@@ -180,7 +181,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | SEC-03 | Secrets are never committed: local values live in .NET user secrets or an untracked `.env`, CI uses its own secret store, and Azure uses Key Vault references through a managed identity. | Confirmed (local, Azure) / Proposal (CI) | DES-002 CFG-03; SPEC-002 FR-208, NFR-202 |
 | SEC-04 | No secrets, tokens, connection strings or personal content appear in source control, test fixtures, screenshots, CI output or logs; logs identify records by ID only. | Confirmed (no secrets or personal data) / Proposal (IDs only) | DES-001 PRV-03; SPEC-001 NFR-001; DES-002 LOG-02 |
 | SEC-05 | Health and error responses expose no hosts, names, versions, stack traces or internal topology. | Confirmed | SPEC-001 FR-005, FR-011; DES-002 API-03, API-05 |
-| SEC-06 | The browser talks to one origin, so no CORS policy is opened (CTX-04). | Proposal | DES-002 AUT-02 |
+| SEC-06 | The browser talks to one origin, so no CORS policy is opened (CTX-04). | Confirmed | DES-002 AUT-02; PLAN-001 (#9) |
 | SEC-07 | Data residency, encryption, deletion and retention, and who administers the Azure subscription. | Open | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-002 OQ-201 (OQ-T04) |
 
 ### 8.2 Operations and data lifecycle
@@ -197,13 +198,13 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| QA-01 | Test layers: backend unit and integration tests (xUnit, `WebApplicationFactory`, Testcontainers with PostgreSQL 18); frontend component tests (Vitest, Testing Library); browser tests (Playwright). | Confirmed (frontend) / Proposal (backend) | DES-002 STK-07; DES-003 FTC-09, FTC-10 |
-| QA-02 | Every acceptance test of a specification has automated evidence or a documented manual check. For SPEC-001: AT-001 and AT-011 are manual reviews; AT-002 … AT-005 are backend integration tests; AT-006 is a tracked-file and secret scan; AT-007 … AT-009 are browser and component tests; AT-010 is the CI run with an injected failure. | Proposal | PLAN-001 §8; DES-003 TST-01 … TST-03 |
-| QA-03 | One documented local verification command runs the same checks as CI. | Proposal | SPEC-001 FR-012; PLAN-001 §9 |
+| QA-01 | Test layers: backend unit and integration tests (xUnit, `WebApplicationFactory`, Testcontainers with PostgreSQL 18); frontend component tests (Vitest, Testing Library); browser tests (Playwright). | Confirmed | DES-002 STK-07; DES-003 FTC-09, FTC-10; PLAN-001 (#9) |
+| QA-02 | Every acceptance test of a specification has automated evidence or a documented manual check. For SPEC-001: AT-001 and AT-011 are manual reviews; AT-002 … AT-005 are backend integration tests; AT-006 is a tracked-file and secret scan; AT-007 … AT-009 are browser and component tests; AT-010 is the CI run with an injected failure. | Confirmed | PLAN-001 §8; DES-003 TST-01 … TST-03; PLAN-001 (#9) |
+| QA-03 | One documented local verification command runs the same checks as CI. | Confirmed | SPEC-001 FR-012; PLAN-001 §9; PLAN-001 (#9) |
 | QA-04 | A failed build, test, lint, type or format check fails the pull request. | Confirmed | SPEC-001 FR-013 |
 | QA-05 | Tests use disposable databases and invented data only; they never touch a developer's data, Azure or production secrets. | Confirmed | SPEC-001 NFR-001; PLAN-001 §8 |
-| QA-06 | Toolchain versions are pinned in tracked files: the .NET SDK in `global.json`, Node 24 and the frontend lockfile, and container image tags. | Confirmed (.NET, Node) / Proposal (images) | DES-002 STK-01; DES-003 FTC-12; PLAN-001 §2 |
-| QA-07 | Formatting and style are checked by tools: `dotnet format --verify-no-changes` for C#, ESLint and Prettier for the frontend. | Confirmed (frontend) / Proposal (C#) | DES-002 CON-10; DES-003 FTC-11 |
+| QA-06 | Toolchain versions are pinned in tracked files: the .NET SDK in `global.json`, Node 24 and the frontend lockfile, and container image tags. Images use an exact minor tag of the default (Debian) PostgreSQL image, never a floating tag or `-alpine`; Compose and Testcontainers use the same tag, which the local verification script checks. | Confirmed | DES-002 STK-01; DES-003 FTC-12; PLAN-001 §2; PLAN-001 (#9) |
+| QA-07 | Formatting and style are checked by tools: `dotnet format --verify-no-changes` for C#, ESLint and Prettier for the frontend. | Confirmed | DES-002 CON-10; DES-003 FTC-11; PLAN-001 (#9) |
 
 ## 9. Superseded and changed decisions
 
@@ -229,3 +230,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-11-29 | 0.1.0 | First draft, written from scratch at the maintainer's request because the original Technical Design Document was not supplied or recovered (M). Overview document that links to the owning documents: system context, decision ownership, milestone map, the Milestone 1 boundary agreement that resolves SPEC-001 OQ-001 (GAP-05), environments and cross-cutting rules. Open questions OQ-T01 … OQ-T04; OQ-T01 partly resolved in session (importing existing family photos is required, BND-06, in its own milestone after M7, MIL-10). Pending maintainer review. |
 | 2026-11-29 | 1.0.0 | Approved by the maintainer in session ("duyệt"). No content change from the reviewed draft. The Milestone 1 boundary agreement (Section 6.3) resolves SPEC-001 OQ-001 and closes GAP-05. Open questions OQ-T01 … OQ-T04 move to the milestone, issue or document named in Section 10. |
 | 2026-11-29 | 1.1.0 | Synchronized with the maintainer decisions of issue #6, recorded in their owner `plan.md` (OWN-01g, OWN-02): ENV-01, ENV-02 and ENV-06 now Confirmed (Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions); OWN-01g Confirmed; Section 6.1 rows updated; OQ-T02 resolved. No new decision. |
+| 2026-11-29 | 1.2.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ENV-04, QA-01 (backend part), QA-02, QA-03, QA-06 (exact Debian image tag, same in Compose and Testcontainers), QA-07 (C# part), SEC-06. No other change. |
