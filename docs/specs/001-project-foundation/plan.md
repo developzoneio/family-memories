@@ -157,7 +157,7 @@ Ports/URLs are provisional until implementation; suggested loopback defaults: UI
 | AT-004 | Assert health/error payloads and logs do not contain secrets or infra details | FR-005, FR-011, NFR-004 |
 | AT-005 | Apply migration twice; verify migration history and persistent state across restart | FR-007, FR-008 |
 | AT-006 | `git ls-files` review + secret detection; no personal media/secret fixtures | FR-006, NFR-001 |
-| AT-007 | Playwright desktop 1280px + mobile 360px; assert shell visible and zero horizontal overflow | FR-009, NFR-003 |
+| AT-007 | Playwright desktop 1280px + mobile 360px; assert shell visible and zero horizontal overflow (plus a 768px tablet check, Frontend Design TST-05) | FR-009, NFR-003 |
 | AT-008 | Test placeholder labels/disabled actions; no simulated writes | FR-010 |
 | AT-009 | Backend-off browser test; shell stays visible and shows safe status | FR-011 |
 | AT-010 | Backend build/test/format, frontend lint/typecheck/test/build, browser smoke, CI failure injection | FR-012, FR-013 |

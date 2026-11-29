@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 0.4.0  
+> **Version:** 0.5.0  
 > **Status:** **Draft — pending maintainer review and approval**  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -33,7 +33,7 @@ as **Open**, not silently adopted.
 
 | Key | Source | Date | Notes |
 |---|---|---|---|
-| MK | Two mockup images supplied by the maintainer in the Claude Code session that drafted this document: the **web (desktop) view** with five supporting screens, and the **mobile-browser responsive view** with five screens | 2026-11-29 | Supplied in response to the request for the approved mockup. The maintainer **confirmed in session that they are the mockup approved on 2026-11-10** (OQ-F01, first part). Images are not stored in the repository, and whether they may be committed to this public repository is still **Open** (UX-02, GAP-10, issue #8). |
+| MK | Two mockup images supplied by the maintainer in the Claude Code session that drafted this document: the **web (desktop) view** with five supporting screens, and the **mobile-browser responsive view** with five screens | 2026-11-29 | Supplied in response to the request for the approved mockup. The maintainer **confirmed in session that they are the mockup approved on 2026-11-10** (OQ-F01, first part). The maintainer approved committing them to this public repository; they are stored in `docs/design/mockups/` with a provenance record in [`ui-ux-reference.md`](../design/ui-ux-reference.md) (DES-005, issue #8). |
 | UX | Product Requirements UX-01 … UX-04, QLT-02, QLT-03, QLT-08, USR-04, PRV-05, CAP-01 … CAP-14 | Approved v1.0.0, 2026-11-27 | [Product Requirements baseline](../product/requirements.md). |
 | EV | [Product-evidence export](../product/sources/family-memories-product-evidence.md) (PRD-A02, H03, H04, I01 … I08, K08) | 2026-11-27 | Maintainer excerpts: React, responsive mobile web, mockup request and approval, request for technology proposals. |
 | BD | [Backend Design](backend-design.md) | Approved v1.0.0, 2026-11-27 | Same-origin `/api` convention (API-01), cookie session direction (AUT-02), health routes (API-02). |
@@ -41,8 +41,9 @@ as **Open**, not silently adopted.
 | SPEC-001 | [SPEC-001 Project Foundation](../specs/001-project-foundation/spec.md) | Approved v1.2.0 | FR-009 … FR-011, NFR-003, AT-007 … AT-009, §10. |
 | PLAN-001 | [SPEC-001 technical plan](../specs/001-project-foundation/plan.md) | Draft v0.1 | Supports **Proposal** labels only. |
 | CG | The assistant's technology and library proposal from the ChatGPT conversation *Frontend Design* (2026-11-10), supplied by the maintainer | 2026-11-29 | Quoted in Appendix A. A **proposal**, not a decision by itself; the maintainer accepted a revised version of it (source M). It predates ADR-001 and the Backend Design. |
-| M | Maintainer decisions in the Claude Code session that revised this document | 2026-11-29 | Accepted the revised library list with its differences from CG ("đồng ý") and chose to use both ESLint and Prettier ("dùng cả 2"). The list was proposed by the assistant after the analysis in VER. Also confirmed that the two supplied mockup images are the approved mockup ("đúng ảnh mockup là bản tôi duyệt"). Also confirmed the project structure of Section 14, kept `src/frontend/` ("giữ src/frontend") and asked for it to be recorded as Confirmed ("ghi confirmed"). |
+| M | Maintainer decisions in the Claude Code session that revised this document | 2026-11-29 | Accepted the revised library list with its differences from CG ("đồng ý") and chose to use both ESLint and Prettier ("dùng cả 2"). The list was proposed by the assistant after the analysis in VER. Also confirmed that the two supplied mockup images are the approved mockup ("đúng ảnh mockup là bản tôi duyệt"). Also confirmed the project structure of Section 14, kept `src/frontend/` ("giữ src/frontend") and asked for it to be recorded as Confirmed ("ghi confirmed"). Approved committing the mockup images to the repository ("có"); delegated the color and spacing values to the assistant, to be decided from the mockup ("dựa vào mockup bạn quyết định cho tôi"); delegated the Home/Timeline, "Family" label and tablet questions ("bạn chọn giúp tôi"); deferred the OpenAPI questions ("để quyết định sau"); and agreed that the Section 11 differences are decided in the milestone specifications ("đồng ý"). |
 | VER | npm registry metadata and peer-dependency ranges (`npm view`), the React Router upgrade guide, and the ASP.NET Core OpenAPI documentation (both through Context7), all checked on 2026-11-29 | 2026-11-29 | Versions are a snapshot, not a pin. Nothing was installed or built. |
+| PX | Pixel samples of the web mockup image (`family-memories-mockup-web.png`, 1536 × 1024) and WCAG 2.x contrast ratios computed from them | 2026-11-29 | Each color is the dominant color of a small box over the item (palette swatches, buttons, backgrounds) or the darkest pixel of a text run. Taken with the maintainer's delegation (source M). |
 
 **Earlier Frontend Design session.** The ChatGPT conversation *Frontend Design* (2026-11-10) held the maintainer's
 request for frontend technology and library proposals and the assistant's answer (product-evidence export, PRD-I08,
@@ -141,10 +142,10 @@ Section 11, not by its presence here.
 | LAY-01 | Three size classes: **Mobile ≤ 576 px (priority)**, **Tablet 577 – 992 px**, **Desktop ≥ 993 px**. | Confirmed | MK (responsive sizes panel) |
 | LAY-02 | **Desktop:** persistent left sidebar, top bar with search, notifications and user menu, a main column and a right column of albums and recent activity. | Confirmed | MK (SCR-01, SCR-02) |
 | LAY-03 | **Mobile:** a top bar with a menu button opening a drawer, and a **bottom tab bar** with a center upload action; the right column collapses out of the home screen. | Confirmed | MK (SCR-07, SCR-11, SCR-12) |
-| LAY-04 | **Tablet:** the mockup names the size class but shows no tablet screen. Behavior is **Open** (OQ-F11). | Open | MK; OQ-F11 |
+| LAY-04 | **Tablet:** the mockup names the size class but shows no tablet screen. The Tablet class uses the **mobile pattern** (top bar, drawer and bottom tab bar) with a wider, centered content column and more grid columns. The sidebar and the right column appear only from 993 px, where three columns fit. | Confirmed | M (delegated: "bạn chọn giúp tôi"); MK |
 | LAY-05 | Upload is a modal on desktop and a full page on mobile. The viewer is full screen on both. | Confirmed | MK (SCR-04, SCR-05, SCR-09, SCR-10) |
 | LAY-06 | The page never scrolls horizontally at 360 px and 1280 px. | Confirmed | SPEC-001 NFR-003, AT-007 |
-| LAY-07 | The 360 px test width falls in the Mobile class and 1280 px in the Desktop class; the Tablet class is not covered by SPEC-001 tests. | Confirmed (classes) / Open (tablet testing) | MK; SPEC-001; OQ-F11 |
+| LAY-07 | The 360 px test width falls in the Mobile class and 1280 px in the Desktop class. A 768 px browser check covers the Tablet class (TST-05); it goes one step beyond AT-007 and can be dropped without affecting SPEC-001. | Confirmed | M; MK; SPEC-001 |
 | LAY-08 | Large lists (an album of 1,204 photos) use paging or lazy-loaded thumbnails. | Proposal | FDR-05 |
 
 ## 7. Navigation and information architecture
@@ -152,10 +153,11 @@ Section 11, not by its presence here.
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | NAV-01 | Primary sections shown in the mockup: **Trang chủ** (Home), **Ảnh gần đây** (Recent photos), **Album**, **Dòng thời gian** (Timeline), **Thành viên** (Members). | Confirmed | MK |
-| NAV-02 | SPEC-001 and the draft plan call the placeholder sections **Timeline, Albums and Family**. They map to *Dòng thời gian*, *Album* and *Thành viên*; the Vietnamese label for "Family" is **Open**. | Confirmed (mapping from MK) / Open (label) | SPEC-001 §10; UX-04; MK; OQ-F09 |
-| NAV-03 | Whether "Trang chủ" and "Dòng thời gian" are one page or two. The mobile screen is captioned "Trang chủ (Dòng thời gian)", yet both are separate navigation entries. | Open | MK; OQ-F09 |
+| NAV-02 | SPEC-001 and the draft plan call the placeholder sections **Timeline, Albums and Family**. They map to *Dòng thời gian*, *Album* and *Thành viên*. The navigation label for "Family" is **"Thành viên"**, as in the mockup; routes use English names (`/timeline`, `/albums`, `/members`). | Confirmed | SPEC-001 §10; UX-04; MK; M (delegated) |
+| NAV-03 | **Trang chủ** (Home) is the family feed: posts, the composer and recent activity. **Dòng thời gian** (Timeline) is a separate page that browses the family's photos by date. This keeps both entries of the mockup. Their content is specified in the milestone that builds them (CAP-03, CAP-04). | Confirmed | MK; M (delegated); UX CAP-03, CAP-04 |
 | NAV-04 | The mobile bottom bar holds the four most-used sections plus the upload action; everything else is in the drawer. | Confirmed | MK (SCR-11, SCR-12) |
 | NAV-05 | The upload action is reachable from the home composer ("Thêm ảnh") and, on mobile, from the center "+" tab. | Confirmed | MK |
+| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt", "Đăng xuất") are not rendered (SHL-04). | Confirmed | M (delegated); SPEC-001 §10, FR-010 |
 
 ## 8. Visual language
 
@@ -163,10 +165,37 @@ Section 11, not by its presence here.
 |---|---|---|---|
 | VIS-01 | The mockup's palette ("Bảng màu (gợi ý)", *suggested*) is a deep violet primary, a lighter violet, a pale violet tint, near-white and a peach accent. The surfaces are light; only the photo viewer is dark. | Confirmed (as the mockup's suggestion) / Proposal (as final) | MK |
 | VIS-02 | The mockup's typeface suggestion ("Chữ (gợi ý)") is **Inter / Noto Sans**. Noto Sans supplies full Vietnamese diacritics. The fonts are self-hosted through Fontsource (FTC-24). | Confirmed (the fonts and their loading) | MK; M |
-| VIS-03 | Exact color values and the spacing scale are not given by the mockup. They must come from the maintainer or a design file and **must not be estimated from the image**. The icon set is Lucide (FTC-06) and font loading is decided (FTC-24). | Open (colors, spacing) | UX UX-02; OQ-F04 |
-| VIS-04 | Colors, fonts and spacing are defined once as **design tokens** (for example CSS variables) so the values can be filled in without touching components. | Proposal | This document |
+| VIS-03 | **Resolved.** The maintainer delegated the color and spacing values to the assistant, to be decided from the mockup ("dựa vào mockup bạn quyết định cho tôi"). The values in VIS-07 … VIS-12 were **sampled from the pixels** of the web mockup image and checked for contrast (source PX), not estimated by eye. The icon set is Lucide (FTC-06) and font loading is decided (FTC-24). | Confirmed | M; PX; UX UX-02 |
+| VIS-04 | Colors, radius, fonts and spacing are defined once as **design tokens** in `src/styles/index.css` (Tailwind `@theme`, STR-10), so components never contain a literal value. | Confirmed | M; STR-10 |
 | VIS-05 | Visual elements seen in the mockup: rounded cards, a pill-shaped search field and composer, line icons, a hero banner image. | Confirmed | MK |
 | VIS-06 | The photographs, faces and names in the mockup (for example "Ba", "Mẹ", "Chị Hai", "Minh") are illustrative. They must not be committed as fixtures, test data or hero images; use neutral placeholders instead. | Proposal | UX PRV-03; SPEC-001 NFR-001 |
+| VIS-07 | **Palette.** The five colors of the mockup's palette panel are used as sampled: deep violet `#5e27ce`, lighter violet `#a67af5`, pale violet `#dfd3fd`, near-white `#fdfcfe` and peach `#fee0bf`. Their roles are in the token table below. | Confirmed | M; PX |
+| VIS-08 | **Primary buttons use deep violet `#5e27ce`, not the lighter shade the mockup paints on its "Đăng" button.** That button is `#8a59e9`; with near-white text it reaches 4.4:1, below the 4.5:1 that WCAG AA asks of normal text. `#5e27ce` reaches 7.7:1. | Confirmed | M; PX |
+| VIS-09 | **Violet text and links use deep violet.** The mockup draws links and the active navigation item in a darker indigo (about `#1501b6` to `#1601cb`, the darkest pixels of that text). One violet keeps the palette at five colors, and it keeps 5.6:1 on the pale violet background of the active item. | Confirmed | M; PX |
+| VIS-10 | **Text and neutrals.** The mockup's text renders as black; body text uses a near-black with a slight violet cast, `#1b1730` (16.9:1 on cards). Secondary text `#4f4f69`, borders and dividers `#ddddeb`, soft fields `#f0f0f7` and the app and sidebar background `#fafafd` are sampled. The pale border is for card and divider lines only: the boundary of a form field must reach 3:1 against its background (WCAG 1.4.11), and its value is set with the first form in Milestone 3. | Confirmed | M; PX |
+| VIS-11 | **Shape, spacing and touch targets.** Cards use a 1 rem radius, controls (buttons, inputs, selects) 0.75 rem, and the search field, composer, chips and avatars are fully rounded. These values are chosen to match the rounded cards and pill-shaped fields of the mockup, not measured from it. Spacing is Tailwind's default scale (0.25 rem steps) with no custom scale. Base text is 16 px. On the Mobile class every interactive control is at least 44 px high. | Confirmed | M (delegated); MK |
+| VIS-12 | **Typeface and theme.** `--font-sans` is Inter Variable, then Noto Sans Variable, then the system font (FTC-24). There is **no dark theme**: surfaces are light, and only the photo viewer is dark (`#1a1f23`, sampled; 16.2:1 for near-white text on it). | Confirmed | M; PX; MK |
+
+Design tokens (VIS-07 … VIS-12). Contrast ratios use the WCAG 2.x formula.
+
+| Token | Value | Use | Basis |
+|---|---|---|---|
+| `--color-primary` | `#5e27ce` | Primary buttons, links, active navigation text, focus ring | Sampled (swatch 1); 7.6:1 on the background |
+| `--color-primary-foreground` | `#fdfcfe` | Text and icons on primary | Sampled (swatch 4); 7.7:1 on primary |
+| `--color-primary-light` | `#a67af5` | Decoration only: progress fills, illustrations, hover tints. Never text (3.0:1 on the background) | Sampled (swatch 2) |
+| `--color-accent` | `#dfd3fd` | Active navigation item, soft badges, selected rows | Sampled (swatch 3); primary text is 5.6:1 on it |
+| `--color-warm` | `#fee0bf` | Warm highlights such as badges | Sampled (swatch 5); foreground text is 13.7:1 on it |
+| `--color-background` | `#fafafd` | App and sidebar background | Sampled (sidebar) |
+| `--color-card` | `#fdfcfe` | Cards, dialogs and sheets | Sampled (swatch 4 and a card) |
+| `--color-muted` | `#f0f0f7` | Soft field backgrounds (search, composer) | Sampled |
+| `--color-muted-foreground` | `#4f4f69` | Secondary text | Sampled; 7.6:1 on the background |
+| `--color-border` | `#ddddeb` | Card outlines, dividers, progress tracks | Sampled; decoration only (1.3:1) |
+| `--color-foreground` | `#1b1730` | Body text and headings | Chosen (the mockup's text renders black); 16.6:1 on the background |
+| `--color-destructive` | `#e30908` | Like heart, destructive actions | Sampled (heart icon); 4.8:1 on cards |
+| `--color-viewer` | `#1a1f23` | Photo viewer background | Sampled |
+| `--radius-card`, `--radius-control`, `--radius-pill` | `1rem`, `0.75rem`, `9999px` | Cards; controls; pill-shaped fields | Chosen to match the mockup |
+
+A change to any value in this table is a new version of this document.
 
 ## 9. Language and localization
 
@@ -183,16 +212,16 @@ SPEC-001 asks for a minimal shell, not the screens in Section 5. This section fi
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | SHL-01 | The shell renders at 360 px and 1280 px with readable navigation and **no horizontal overflow**. | Confirmed | SPEC-001 FR-009, NFR-003, AT-007 |
-| SHL-02 | The shell reproduces the **structure** of LAY-02 and LAY-03 (sidebar on desktop, top bar and bottom tab bar on mobile) with the brand name and the three placeholder sections. | Proposal | SPEC-001 §10; MK |
+| SHL-02 | The shell reproduces the **structure** of LAY-02 to LAY-04: a sidebar from 993 px, and below that a top bar, a drawer and a bottom tab bar, with the brand name and the items of NAV-06. | Confirmed | M; SPEC-001 §10; MK |
 | SHL-03 | The sections Timeline, Albums and Family are **disabled** and visibly labeled *Coming soon* (Vietnamese text in translation resources, for example "Sắp ra mắt"). | Confirmed (placeholders, no claim of implementation) / Proposal (wording) | SPEC-001 §10, FR-010; PLAN-001 §3 |
 | SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. | Confirmed (no simulation) / Proposal (omit) | SPEC-001 FR-010, AT-008 |
 | SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. | Confirmed (behavior) / Proposal (endpoint choice) | SPEC-001 FR-011, AT-009; BD API-02, API-03 |
 | SHL-06 | Fixtures contain no family photographs, names, emails or other personal data. | Confirmed | SPEC-001 NFR-001 |
-| SHL-07 | The shell applies the design tokens of VIS-04. Until VIS-03 is answered the token values are neutral placeholders; Milestone 1 does not claim visual fidelity to the mockup. | Proposal | OQ-F04 |
+| SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). | Confirmed | M; PX |
 
 ## 11. Mockup versus approved requirements
 
-Each row is **Open**: the maintainer decides before the milestone that builds the screen is specified.
+Each row stays **Open** by agreement: on 2026-11-29 the maintainer agreed that these differences are decided in the specification of the milestone that builds the screen ("đồng ý"). None of them affects the Milestone 1 shell (SHL-04).
 
 | ID | The mockup shows | Approved requirement | Question |
 |---|---|---|---|
@@ -224,6 +253,7 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | TST-02 | Component tests (Vitest and Testing Library) check that placeholder sections are disabled and labeled and that no mutation is simulated (AT-008). | Confirmed | SPEC-001 AT-008; FTC-09 |
 | TST-03 | A browser test with the backend stopped checks that the shell stays visible and the status message is understandable (AT-009). | Confirmed | SPEC-001 AT-009; FTC-10 |
 | TST-04 | A test fails when a user-visible string is hard-coded instead of coming from translation resources. | Proposal | UX QLT-08; this document |
+| TST-05 | The browser test of TST-01 also runs at **768 px** (Tablet class) and asserts that there is no horizontal overflow and that the mobile navigation pattern is shown (LAY-04). This goes beyond AT-007 and can be dropped without affecting SPEC-001. | Confirmed | M (delegated); LAY-04 |
 
 ## 14. Project structure
 
@@ -236,8 +266,8 @@ folder proposal against PLAN-001 §4, the Backend Design tree and the decisions 
 | STR-01 | The frontend lives in **`src/frontend/`**, next to `src/backend/`. The structure below is relative to it. Frontend tests live inside it too, so the `tests/frontend/` folder of the draft plan is not used. | Confirmed | M; PLAN-001 §4; BD Section 5 |
 | STR-02 | The Milestone 1 structure is the tree below. Folders and files that a later milestone needs are added by that milestone (STR-05). | Confirmed | M |
 | STR-03 | **One responsive shell, not two layouts.** `AppShell` renders `Sidebar`, `BottomTabBar` and `MobileDrawer` (a shadcn Sheet) from a single list of navigation items in `nav-items.ts` (translation key, route, disabled state). The parts are shown or hidden by CSS breakpoints; there are no separate desktop and mobile layout components. | Confirmed | M; LAY-02, LAY-03 |
-| STR-04 | The mockup's size classes (LAY-01) are Tailwind theme tokens: `--breakpoint-tablet: 36.0625rem` (577 px) and `--breakpoint-desktop: 62.0625rem` (993 px), written in `rem` because Tailwind advises one unit for all breakpoints. What the Tablet class shows is still **Open** (OQ-F11). | Confirmed (tokens) / Open (tablet behavior) | M; VER (Tailwind documentation); LAY-01 |
-| STR-05 | **No empty scaffolding.** A feature folder is created only when the milestone that builds it starts, and each milestone specification decides its own feature list (OQ-F08, OQ-F09 are open, so `feed` and `timeline` are not pre-split). In Milestone 1 the only feature is `api-status`. | Confirmed | M; FTC-23; PLAN-001 R-004 |
+| STR-04 | The mockup's size classes (LAY-01) are Tailwind theme tokens: `--breakpoint-tablet: 36.0625rem` (577 px) and `--breakpoint-desktop: 62.0625rem` (993 px), written in `rem` because Tailwind advises one unit for all breakpoints. The sidebar switches on at the desktop token; the Tablet class uses the mobile pattern (LAY-04). | Confirmed | M; VER (Tailwind documentation); LAY-01, LAY-04 |
+| STR-05 | **No empty scaffolding.** A feature folder is created only when the milestone that builds it starts, and each milestone specification decides its own feature list (the Section 11 differences are decided there, and the page contents of NAV-03 are specified with the milestone that builds them, so features are not pre-split). In Milestone 1 the only feature is `api-status`. | Confirmed | M; FTC-23; PLAN-001 R-004 |
 | STR-06 | **Inside a feature:** its own `components/`, hooks and tests, and an `index.ts` that is its public interface. A feature does not import another feature's internals. Code shared by several features goes to `components/` or `lib/`. Enforcement is by review; an ESLint rule is added only if the rule is broken. | Confirmed (rule) / Proposal (ESLint enforcement) | M; this document |
 | STR-07 | There is **no `stores/` folder and no top-level `hooks/` folder**: no global state library in the baseline (FTC-15), and hooks live with the feature that uses them. | Confirmed | M; FTC-15 |
 | STR-08 | **Tests:** unit and component tests sit next to the code (`AppShell.test.tsx`); shared test setup is in `src/test/`; Playwright tests are in `e2e/`. | Confirmed | M; FTC-09, FTC-10 |
@@ -283,21 +313,21 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 
 | ID | Question | Decide in |
 |---|---|---|
-| OQ-F01 | **Partly resolved 2026-11-29:** the maintainer confirmed that the two supplied images are the mockup approved on 2026-11-10. Still open: may they be committed to this **public** repository (for example under `docs/design/`)? | Maintainer; GAP-10 (issue #8), DES-005, OQ-P16 |
+| OQ-F01 | **Resolved 2026-11-29:** the two supplied images are the mockup approved on 2026-11-10, and the maintainer approved committing them. They are in `docs/design/mockups/` (DES-005). | — |
 | OQ-F02 | **Resolved 2026-11-29:** Tailwind CSS 4 with shadcn/ui and Lucide icons (FTC-05, FTC-06). | — |
 | OQ-F03 | **Resolved 2026-11-29:** the revised library list of Section 4 was accepted, with TypeScript 6.0, React Router 8, yet-another-react-lightbox, no Zustand in the baseline, i18next, and ESLint with Prettier. | — |
-| OQ-F04 | Exact palette values and spacing scale (VIS-03). Font loading and the icon set are resolved (FTC-24, FTC-06). | Maintainer or design file |
-| OQ-F05 | The "Chia sẻ" action (CNF-01). | Posts specification (M5) |
-| OQ-F06 | Per-member permissions or roles only (CNF-02). | Authentication and family specification (M3) |
-| OQ-F07 | Storage quota and usage display (CNF-03). | Media specification (M4); DES-001 OQ-P07 |
-| OQ-F08 | Saved, Trash, Recent photos, captions and multi-photo posts (CNF-04 … CNF-06). | Specification of the milestone that builds them |
-| OQ-F09 | Home and Timeline as one page or two; the Vietnamese label for "Family" (NAV-02, NAV-03). | Maintainer, before the shell is built |
+| OQ-F04 | **Resolved 2026-11-29:** colors, radius, spacing and touch targets are decided in Section 8 (VIS-07 … VIS-12), sampled from the mockup with the maintainer's delegation. | — |
+| OQ-F05 | The "Chia sẻ" action (CNF-01). | Posts specification (M5); agreed 2026-11-29 |
+| OQ-F06 | Per-member permissions or roles only (CNF-02). | Authentication and family specification (M3); agreed 2026-11-29 |
+| OQ-F07 | Storage quota and usage display (CNF-03). | Media specification (M4); DES-001 OQ-P07; agreed 2026-11-29 |
+| OQ-F08 | Saved, Trash, Recent photos, captions and multi-photo posts (CNF-04 … CNF-06). | Specification of the milestone that builds them; agreed 2026-11-29 |
+| OQ-F09 | **Resolved 2026-11-29:** Home is the family feed and Timeline a separate page; the navigation label for "Family" is "Thành viên" (NAV-02, NAV-03). | — |
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
-| OQ-F11 | Tablet layout (577 – 992 px) and whether it is tested. | Maintainer, before the shell is built |
+| OQ-F11 | **Resolved 2026-11-29:** the Tablet class uses the mobile pattern and is checked at 768 px (LAY-04, TST-05). | — |
 | OQ-F12 | Frontend naming conventions beyond STR-13, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
 | OQ-F13 | Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
-| OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification |
-| OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification |
+| OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification; **deferred by the maintainer** on 2026-11-29 ("để quyết định sau") |
+| OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification; **deferred by the maintainer** on 2026-11-29 |
 
 ## 16. Superseded and changed decisions
 
@@ -313,6 +343,9 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | CG: Zustand for client state. | No global state library in the baseline. | M; FTC-15 |
 | CG had no translation library, linter or formatter. | i18next with react-i18next; ESLint with Prettier. | M; FTC-08, FTC-11 |
 | Draft plan §4 put frontend tests in `tests/frontend/`; the maintainer's folder sketch had `frontend/` at the root, `DesktopLayout` and `MobileLayout`, `stores/`, a top-level `hooks/` and eight empty feature folders. | `src/frontend/`, one `AppShell`, no `stores/` or top-level `hooks/`, features created per milestone, tests inside `src/frontend/` (Section 14). | M; STR-01 … STR-07 |
+| Rule that color values must not be estimated from the mockup image (UX-02). | The maintainer delegated the values; they were sampled from the pixels and contrast-checked (VIS-07 … VIS-12). | M; PX |
+| The mockup's primary button color (`#8a59e9`, 4.4:1 with near-white text) and its indigo link text. | Deep violet `#5e27ce` for buttons, links and active items. | VIS-08, VIS-09; PX |
+| Tablet behavior, Home versus Timeline and the label for "Family" were open. | The Tablet class uses the mobile pattern; Home is the feed and Timeline a separate page; the label is "Thành viên". | M; LAY-04, NAV-02, NAV-03 |
 | Earlier ChatGPT Frontend Design proposals (previously unrecovered). | Recovered as source CG (Appendix A), revised and accepted by the maintainer as Section 4. | Section 2 |
 
 ## 17. Change history
@@ -324,6 +357,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-11-29 | 0.3.0 | The maintainer accepted the revised library list (source M): TypeScript ~6.0.3 instead of 7 (typescript-eslint supports only `<6.1.0`), React Router 8 instead of 7, yet-another-react-lightbox instead of PhotoSwipe (no release since 2024-05-24), no Zustand in the baseline, i18next with react-i18next for translation, self-hosted Fontsource fonts, Node 24, and both ESLint and Prettier. Section 4 now has 24 rows, mostly **Confirmed**; libraries for Milestones 3 to 6 are Confirmed as choices and installed by the milestone that needs them (FTC-23). OQ-F02 and OQ-F03 resolved; OQ-F04 and OQ-F12 narrowed; OQ-F14 (OpenAPI for Orval) stays Open. Testing and font rows (TST-01 … TST-03, VIS-02) updated. The document itself is still a draft awaiting approval. |
 | 2026-11-29 | 0.3.1 | The maintainer confirmed that the two supplied mockup images are the mockup approved on 2026-11-10 (source M, source MK). This settles the provenance of every row sourced from MK. OQ-F01 narrows to one question: whether the images may be committed to the public repository. |
 | 2026-11-29 | 0.4.0 | Added Section 14, Project structure, as **Confirmed** by the maintainer (source M): `src/frontend/`, one responsive `AppShell` instead of separate desktop and mobile layouts, mockup breakpoints as Tailwind tokens, features created per milestone with no empty scaffolding, no `stores/` or top-level `hooks/`, colocated tests plus `e2e/`, `src/i18n/`, and `src/api/http-client.ts` as the single HTTP module (INT-03 and FTC-16 become Confirmed). The maintainer's own folder sketch was reviewed and changed on these points. Open questions renumbered to Section 15; OQ-F12 narrowed and OQ-F15 added. |
+| 2026-11-29 | 0.5.0 | The maintainer approved committing the mockup images (now in `docs/design/mockups/`, record in `docs/design/ui-ux-reference.md`), delegated the color and spacing values to the assistant (decided in Section 8 from pixels sampled from the mockup, with contrast ratios), delegated the Home/Timeline, "Family" label and tablet questions, agreed that the Section 11 differences are decided in the milestone specifications, and deferred the OpenAPI questions (OQ-F14, OQ-F15). Added NAV-06, VIS-07 … VIS-12 with a token table, TST-05 and source PX; changed LAY-04, LAY-07, NAV-02, NAV-03, SHL-02, SHL-07, STR-04 and STR-05. OQ-F01, OQ-F04, OQ-F09 and OQ-F11 resolved. No open question blocks the Milestone 1 shell; the document is still a draft awaiting approval. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

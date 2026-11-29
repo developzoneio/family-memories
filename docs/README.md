@@ -15,6 +15,7 @@ This folder holds the Spec-Driven Development (SDD) documents for Family Memorie
 | Architecture | [architecture/technical-design.md](architecture/technical-design.md) | Technical Design Document and Milestone 1 boundary |
 | Architecture | [architecture/backend-design.md](architecture/backend-design.md) | Backend architecture and stack |
 | Architecture | [architecture/frontend-design.md](architecture/frontend-design.md) | Frontend architecture and UI/UX constraints |
+| Design | [design/ui-ux-reference.md](design/ui-ux-reference.md) | Approved UI/UX mockup reference, provenance and images |
 | Decisions | [adr/README.md](adr/README.md) | Architecture Decision Records |
 | Decisions | [adr/ADR-001-azure-deployment-target.md](adr/ADR-001-azure-deployment-target.md) | Production deployment target: Azure |
 | SPEC-001 | [specs/001-project-foundation/spec.md](specs/001-project-foundation/spec.md) | Project Foundation behavioral requirements |

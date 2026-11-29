@@ -19,8 +19,11 @@ docs/
 │       └── spec.md                 # SPEC-002 v0.1.1, draft; not approved
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
-│   ├── frontend-design.md          # frontend design v0.4.0, draft; not approved
+│   ├── frontend-design.md          # frontend design v0.5.0, draft; not approved
 │   └── technical-design.md         # empty placeholder
+├── design/
+│   ├── ui-ux-reference.md          # approved mockup reference and provenance
+│   └── mockups/                    # approved mockup images (web, mobile browser)
 ├── product/
 │   ├── requirements.md             # product baseline v1.0.0, approved
 │   └── sources/
@@ -59,7 +62,7 @@ local foundation. Local development needs no Azure account and no public exposur
   CI choices still require reconciliation.
 - Product Requirements: **Approved v1.0.0** by maintainer (2026-11-27, issue #2, PR #34).
 - Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35).
-- Frontend Design: **Draft v0.4.0** (2026-11-29, issue #4), pending maintainer approval; the technology stack
+- Frontend Design: **Draft v0.5.0** (2026-11-29, issue #4), pending maintainer approval; the technology stack
   (including Tailwind CSS 4 with shadcn/ui) was decided in session and the supplied mockup images were confirmed as
   the approved mockup, while the palette values, several screen-level questions and whether the images may be
   committed are still open.
