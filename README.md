@@ -29,7 +29,7 @@ docs/
 │   └── sources/
 │       └── family-memories-product-evidence.md  # ChatGPT evidence export (source record)
 └── adr/
-    ├── README.md                   # empty placeholder
+    ├── README.md                   # ADR policy and index
     └── ADR-001-azure-deployment-target.md  # accepted 2026-11-27
 ```
 
