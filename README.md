@@ -65,7 +65,7 @@ Every command below runs in the **Ubuntu shell**, from the repository root unles
 | Windows 11 with WSL2 | Ubuntu 24.04 LTS distribution | Clone the repository **inside the WSL file system** (for example `~/src/family-memories`), not under `/mnt/c`: file watching is fast there and line endings stay LF. |
 | .NET SDK | **10.0.115** (`global.json`; later 10.0.1xx patches are accepted) | Install from the built-in Ubuntu feed: `sudo apt-get update && sudo apt-get install -y dotnet-sdk-10.0`. |
 | Node.js | **24** (`.nvmrc`) with npm | Install with [nvm](https://github.com/nvm-sh/nvm), then run `nvm install` in the repository root. |
-| Docker | Docker Engine in Ubuntu (verified), or Docker Desktop with WSL integration (equivalent) | Your user must be able to run `docker info` without `sudo`. |
+| Docker | Docker Engine in Ubuntu (verified), or Docker Desktop with WSL integration (equivalent) | Your user must be able to run `docker info` without `sudo`, and `docker compose version` must print Compose v2 or later. |
 | Git | Any current version | Configure `user.name`, `user.email` and a credential helper inside Ubuntu. |
 
 ### Setup
@@ -73,17 +73,50 @@ Every command below runs in the **Ubuntu shell**, from the repository root unles
 ```bash
 dotnet tool restore        # local tools from .config/dotnet-tools.json (dotnet-ef)
 nvm install                # Node version from .nvmrc
+
+# 1. Local database settings. infra/.env is ignored by Git; choose your own local password in it.
+cp infra/.env.example infra/.env
+
+# 2. Start the database and wait until it is healthy
+docker compose -f infra/compose.dev.yml up -d --wait
+
+# 3. Give the API its connection string through .NET user secrets (stored in ~/.microsoft/usersecrets,
+#    outside the repository), built from the values in infra/.env
+set -a; . infra/.env; set +a
+dotnet user-secrets set "ConnectionStrings:Database" \
+  "Host=127.0.0.1;Port=$POSTGRES_PORT;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD" \
+  --project src/backend/FamilyMemories.Api
+
+# 4. Apply the database migrations. Never automatic at API startup; running it again is a safe no-op.
+dotnet ef database update \
+  --project src/backend/FamilyMemories.Infrastructure --startup-project src/backend/FamilyMemories.Api
 ```
 
-The database, configuration and migration steps are added with Slice 2 (issue #12).
+Instead of user secrets, the API also reads the environment variable `ConnectionStrings__Database`.
 
 ### Start
 
-Added with Slice 3 (API, issue #13) and Slice 4 (frontend, issue #14).
+```bash
+docker compose -f infra/compose.dev.yml up -d --wait     # database on 127.0.0.1 only
+```
+
+The API and frontend commands are added with Slice 3 (issue #13) and Slice 4 (issue #14).
 
 ### Stop
 
-Added with Slice 2 (database, issue #12).
+```bash
+docker compose -f infra/compose.dev.yml down             # stops the database and KEEPS its data
+```
+
+The data lives in the named Docker volume `family-memories_db-data`, so the next start finds the same database
+and migration history.
+
+**Reset the local database (destructive).** ⚠️ The command below **permanently deletes all local database data**.
+Use it only when you want an empty database; afterwards run Setup steps 2 and 4 again.
+
+```bash
+docker compose -f infra/compose.dev.yml down -v           # DELETES the data volume
+```
 
 ### Test
 
@@ -95,6 +128,18 @@ Added with Slice 5 (`scripts/verify.sh` and CI, issue #15).
   mistake. Load nvm (`nvm use`) and check that `which node npm` points to `~/.nvm/...`.
 - **`dotnet --version` is not 10.0.1xx:** another SDK is installed or selected; `global.json` requires the
   10.0.1xx band.
+- **`docker compose` fails with `unknown shorthand flag: 'f'`:** the Compose plugin is missing. With Ubuntu's
+  `docker.io` package, install `docker-compose-v2`; with Docker Desktop, enable WSL integration for the Ubuntu
+  distribution (Settings > Resources > WSL integration).
+- **`required variable POSTGRES_... is missing a value`:** `infra/.env` does not exist; run Setup step 1.
+- **The API stops with `The configuration value 'ConnectionStrings:Database' is missing` (or `is not a valid
+  PostgreSQL connection string`):** run Setup step 3. The message never shows the value, because it contains the
+  password.
+- **The database does not become healthy:** check `docker compose -f infra/compose.dev.yml ps` and
+  `docker compose -f infra/compose.dev.yml logs db`. If you changed `POSTGRES_PASSWORD` after the first start, the
+  old password is still stored in the volume: set the old value back, or reset the database (see Stop).
+- **Port 5432 is already taken:** set another `POSTGRES_PORT` in `infra/.env`, start the database again, and repeat
+  Setup step 3 so the connection string uses the new port.
 
 ## Implementing a slice with Claude Code
 
