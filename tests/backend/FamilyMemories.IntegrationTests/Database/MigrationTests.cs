@@ -1,6 +1,7 @@
 using FamilyMemories.Infrastructure.Persistence;
 using FamilyMemories.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FamilyMemories.IntegrationTests.Database;
 
@@ -51,6 +52,9 @@ public sealed class MigrationTests(DedicatedDatabaseFixture database) : IClassFi
         await database.Container.StopAsync(cancellationToken);
         await database.Container.StartAsync(cancellationToken);
 
+        // The restart closed every pooled connection, and the host port is unchanged, so the pool must be dropped
+        NpgsqlConnection.ClearAllPools();
+
         Assert.Contains(migrationsBeforeRestart, IsBaseline);
         Assert.Equal(migrationsBeforeRestart, await GetAppliedMigrationsAsync(cancellationToken));
     }
@@ -62,7 +66,7 @@ public sealed class MigrationTests(DedicatedDatabaseFixture database) : IClassFi
 
     private FamilyMemoriesDbContext CreateContext()
     {
-        // The connection string is read on every call, because the host port changes when the container restarts
+        // The connection string is read on every call, so the test never depends on the port staying the same
         var options = new DbContextOptionsBuilder<FamilyMemoriesDbContext>()
             .UseNpgsql(database.ConnectionString)
             .Options;
