@@ -98,9 +98,13 @@ Instead of user secrets, the API also reads the environment variable `Connection
 
 ```bash
 docker compose -f infra/compose.dev.yml up -d --wait     # database on 127.0.0.1 only
+dotnet run --project src/backend/FamilyMemories.Api      # API on http://127.0.0.1:5080 (Ctrl+C stops it)
 ```
 
-The API and frontend commands are added with Slice 3 (issue #13) and Slice 4 (issue #14).
+The API listens on loopback over HTTP only; HTTPS is provided by Azure in production (SPEC-002). It never applies
+migrations at startup: run Setup step 4 after pulling a change that adds one.
+
+The frontend command is added with Slice 4 (issue #14).
 
 ### Stop
 
@@ -120,7 +124,22 @@ docker compose -f infra/compose.dev.yml down -v           # DELETES the data vol
 
 ### Test
 
-Added with Slice 5 (`scripts/verify.sh` and CI, issue #15).
+Backend tests (Docker must be running: each test run starts its own disposable PostgreSQL containers and never
+touches the Compose database):
+
+```bash
+dotnet test
+```
+
+Check a running API by hand:
+
+```bash
+curl -i http://127.0.0.1:5080/api/health/live     # 200 {"status":"healthy"} while the API process serves HTTP
+curl -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"} if the database is reachable,
+                                                  # 503 {"status":"unhealthy"} if it is not
+```
+
+The single verification command (`scripts/verify.sh`) is added with Slice 5 (issue #15).
 
 ### Troubleshooting
 
@@ -140,6 +159,13 @@ Added with Slice 5 (`scripts/verify.sh` and CI, issue #15).
   old password is still stored in the volume: set the old value back, or reset the database (see Stop).
 - **Port 5432 is already taken:** set another `POSTGRES_PORT` in `infra/.env`, start the database again, and repeat
   Setup step 3 so the connection string uses the new port.
+- **`/api/health/ready` returns 503:** the API runs but cannot reach the database. The API console shows a warning
+  `Database readiness check failed` with the exception type, the PostgreSQL `SqlState` and the request's `TraceId`.
+  `NpgsqlException` with no `SqlState`: the database is not running, so start it (see Start). `28P01`: wrong
+  password, and `3D000`: wrong database name, so fix the connection string (Setup step 3). Readiness recovers on its
+  own, without restarting the API.
+- **`dotnet run` fails with `address already in use` for port 5080:** another process holds the port; stop it
+  (`ss -ltnp | grep 5080` shows which).
 
 ## Implementing a slice with Claude Code
 
