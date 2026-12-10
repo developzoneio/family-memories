@@ -190,14 +190,14 @@ These questions do not prevent reviewing the behavioral acceptance criteria. The
 SPEC-001 is complete only when:
 
 - [x] Scope and acceptance scenarios are reviewed and approved.
-- [ ] All open questions that block implementation are resolved or recorded in ADRs.
-- [ ] Every MUST requirement (FR/NFR) has test evidence, a review artifact, or an explicitly approved exception.
-- [ ] A clean-checkout setup demonstration passes (`AT-001`).
-- [ ] Health/readiness, DB restart, config-safety, and responsive-shell tests pass (`AT-002` to `AT-009`).
-- [ ] Local validation and CI behave as specified (`AT-010`).
-- [ ] The README distinguishes development from production deployment (`AT-011`).
-- [ ] Architecture and implementation are documented in `plan.md`; executable task decomposition in `tasks.md`.
-- [ ] A reviewable pull request references `SPEC-001` and includes verification results.
+- [x] All open questions that block implementation are resolved or recorded in ADRs.
+- [x] Every MUST requirement (FR/NFR) has test evidence, a review artifact, or an explicitly approved exception.
+- [x] A clean-checkout setup demonstration passes (`AT-001`).
+- [x] Health/readiness, DB restart, config-safety, and responsive-shell tests pass (`AT-002` to `AT-009`).
+- [x] Local validation and CI behave as specified (`AT-010`).
+- [x] The README distinguishes development from production deployment (`AT-011`).
+- [x] Architecture and implementation are documented in `plan.md`; executable task decomposition in `tasks.md`.
+- [x] A reviewable pull request references `SPEC-001` and includes verification results.
 
 ## 13. Change control
 

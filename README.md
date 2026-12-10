@@ -13,6 +13,7 @@ docs/
 │   │   ├── spec.md                 # SPEC-001 v1.2.0, approved (health routes, PR #35)
 │   │   ├── plan.md                 # v1.1.0, approved (Gate B, issue #9; ADR-002)
 │   │   ├── tasks.md                # v1.0.1, approved (Gate C, issue #10)
+│   │   ├── verification.md         # v1.0.0, AT-001 … AT-011 passed (Gate D, issue #16)
 │   │   └── checklists/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   └── 002-azure-deployment/
@@ -189,6 +190,9 @@ curl.exe -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"}
 - **The API stops with `The configuration value 'ConnectionStrings:Database' is missing` (or `is not a valid
   PostgreSQL connection string`):** run Setup step 3. The message never shows the value, because it contains the
   password.
+- **The first migration prints `fail: ... Failed executing DbCommand` for `__EFMigrationsHistory`:** expected on an
+  empty database, because EF Core looks for that table before it creates it. The command succeeded if it ends with
+  `Done.`
 - **The database does not become healthy:** check `docker compose -f infra/compose.dev.yml ps` and
   `docker compose -f infra/compose.dev.yml logs db`. If you changed `POSTGRES_PASSWORD` after the first start, the
   old password is still stored in the volume: set the old value back, or reset the database (see Stop).
@@ -228,8 +232,10 @@ and run, for example:
 /implement-slice 12
 ```
 
-## Current Milestone 1 state (2026-11-29)
+## Current Milestone 1 state (2026-12-10)
 
+- **Gate D complete** (issue #16): SPEC-001 is implemented, and all eleven acceptance scenarios pass
+  ([`verification.md`](docs/specs/001-project-foundation/verification.md)).
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
 - SPEC-002 Azure Deployment: **Draft**; follows SPEC-001.
@@ -245,7 +251,7 @@ and run, for example:
 - Technical Design Document: **Approved v1.0.0** by maintainer (2026-11-29, issue #5), written from scratch because
   the original was not recovered; records the Milestone 1 boundary agreement (SPEC-001 OQ-001, GAP-05 closed);
   v1.2.0 confirms the plan decisions (issue #9).
-- `tasks.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #10); Gate C complete. 38 tasks in five slices;
-  implementation starts with Slice 1 (#11).
+- `tasks.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #10); Gate C complete. 38 tasks in five slices,
+  all done (#11 … #16).
 - Work is tracked in the GitHub milestone *Milestone 1 - Project Foundation (SPEC-001)*; see tracking issue
   [#17](https://github.com/developzoneio/family-memories/issues/17).

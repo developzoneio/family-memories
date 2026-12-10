@@ -23,6 +23,7 @@ This folder holds the Spec-Driven Development (SDD) documents for Family Memorie
 | SPEC-001 | [specs/001-project-foundation/plan.md](specs/001-project-foundation/plan.md) | Technical implementation plan (approved v1.0.0) |
 | SPEC-001 | [specs/001-project-foundation/tasks.md](specs/001-project-foundation/tasks.md) | Implementation task breakdown (approved v1.0.0) |
 | SPEC-001 | [specs/001-project-foundation/checklists/requirements.md](specs/001-project-foundation/checklists/requirements.md) | Specification review checklist |
+| SPEC-001 | [specs/001-project-foundation/verification.md](specs/001-project-foundation/verification.md) | Implementation verification report |
 | SPEC-002 | [specs/002-azure-deployment/spec.md](specs/002-azure-deployment/spec.md) | Azure deployment requirements |
 
 ## Conventions

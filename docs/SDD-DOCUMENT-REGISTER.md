@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.16.0  
+> **Version:** 1.17.0  
 > **Last updated:** 2026-12-10  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -40,7 +40,7 @@ This document is the **single inventory and generation checklist** for Family Me
 | SDD-002 | SPEC-001 review checklist | `docs/specs/001-project-foundation/checklists/requirements.md` | Exists (GitHub; content) | **Audit complete — 2026-11-29 (issue #7)**; all nine criteria attested with evidence, no exceptions | Individual unchecked attestations are not approved by implication. Next-artifact path corrected to `docs/specs/` (2026-11-26). 2026-11-29 (issue #7): each criterion ticked with section and ID evidence; criterion 3 judged as traceability (every FR/NFR mapped to an AT), not test depth; criterion 7 attests reconciliation only, plan ratification stays with issue #9; maintainer re-confirmed the scope of SPEC-001 v1.2.0. |
 | SDD-003 | SPEC-001 technical plan | `docs/specs/001-project-foundation/plan.md` | Exists (GitHub; content) | **Approved v1.0.0 — maintainer, 2026-11-29 (stated in session; issue #9)** | Gate B exit. 2026-11-26: only the section 4 repository tree was corrected to place SDD documents under `docs/` (DR-001); no technology or scope change. 2026-11-27 (issue #3): backend rows of section 2 marked Decided per the Backend Design, PostgreSQL 18, Clean Architecture project tree, `/api/health/*` routes; the plan itself remains a draft. 2026-11-29 (issue #4): frontend rows of section 2 aligned with the draft Frontend Design (React, TypeScript 6.0, Vite 8, Tailwind CSS 4 with shadcn/ui, Vitest / Testing Library / Playwright, ESLint with Prettier and Node 24 decided in session; the Frontend Design is approved v1.0.0), and OQ-002 updated; no scope change. 2026-11-29 (issue #5): OQ-001 resolved by the approved Technical Design. 2026-11-29 (issue #6): the maintainer decided OQ-003 (Windows 11 with WSL2, Ubuntu 24.04 LTS), OQ-004 (PostgreSQL 18 in Docker Compose, native toolchains) and OQ-005 (GitHub Actions); section 2 rows marked Decided, `verify.ps1` dropped, `.gitattributes` proposed, section 7 workflow set in WSL2; the plan itself remains a draft. 2026-11-29 (issue #9): every technology choice ratified by the maintainer in seven groups and confirmed in its owner (Backend Design v1.1.0, Frontend Design v1.1.0, Technical Design v1.2.0, source `PLAN-001 (#9)`); section 2 rewritten with owner IDs; xUnit v3 and Testcontainers locally and in CI (no service container); startup validation versus readiness (section 6); version policy (`global.json`, `.config/dotnet-tools.json`, `.nvmrc`, npm, exact Debian PostgreSQL tag); ports 5173 (`strictPort`), 5080 (HTTP on loopback), 5432; `.slnx` and IntegrationTests only; deferred decisions listed; approval gate completed; approved as v1.0.0. |
 | SDD-004 | SPEC-001 implementation tasks | `docs/specs/001-project-foundation/tasks.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-11-29 (stated in session; issue #10)** | Gate C exit. 38 tasks (T-101 … T-603) in five slices (#11 … #15) and the acceptance issue (#16), each with dependencies, files, a command-checkable Done when and traces to FR / NFR / AT; test first for behavior (9 test tasks); one issue and one pull request per slice; status tracked only in the slice issues; change rules in tasks §1. Checked by script: fields, IDs, no dependency cycle, no later-slice dependency, coverage of every FR, NFR and AT, test-first order, plan "verify" items, paths. |
-| SDD-005 | Implementation verification report | `docs/specs/001-project-foundation/verification.md` | **Missing** | Not started | Deferred until implementation and acceptance evidence exist. |
+| SDD-005 | Implementation verification report | `docs/specs/001-project-foundation/verification.md` | Exists (content) | **v1.0.0 — evidence complete, 2026-12-10 (issue #16)**; accepted by merging its pull request | AT-001 … AT-011 all pass with no exception: clean-checkout walkthrough on native Windows 11, 15 backend, 15 component and 15 browser tests, CI evidence and requirement coverage. |
 | ADR-000 | ADR folder README / policy | `docs/adr/README.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-11-29 (stated in session)** | ADR policy written 2026-11-29 (GAP-10, issue #8): single location `docs/adr/` (tools that default elsewhere, such as `.specs/_adr/`, are redirected); an ADR is required only for triggers ADR-T1 (supersedes an approved decision), ADR-T2 (several owning documents, or no owner) and ADR-T3 (costly to reverse, options weighed); other choices stay in their owning document and SDD process decisions stay as DR rows in Section 7; `ADR-NNN-kebab-title.md`, numbers never reused; Proposed / Accepted / Superseded / Deprecated / Rejected; Accepted ADRs immutable except listed administrative edits; template and index. |
 | ADR-001 | ADR-001 Azure deployment target | `docs/adr/ADR-001-azure-deployment-target.md` | Exists (content) | **Accepted — maintainer, 2026-11-27** | Azure replaces home self-hosting; App Service + Static Web Apps + PostgreSQL Flexible Server + Key Vault; manual Portal provisioning. Rationale section awaits maintainer input. |
 | ADR-002 | ADR-002 Native Windows development | `docs/adr/ADR-002-windows-native-development.md` | Exists (content) | **Accepted — maintainer, 2026-12-10 (stated in session)** | Native Windows 11 replaces WSL2 as the supported development environment; CI stays on Ubuntu. Plan v1.1.0, Technical Design v1.3.0, tasks v1.0.1 and the README follow it. |
@@ -61,7 +61,7 @@ This document is the **single inventory and generation checklist** for Family Me
 
 ### Snapshot / status counts (remote GitHub branch, 2026-11-11)
 
-- **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
+- **20 documentation files** (17 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with `verification.md`). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
 - **2 accepted ADRs** (ADR-001 Azure deployment target, ADR-002 native Windows development) and **1 draft specification** (SPEC-002, not approved).
 - **1 approved requirements specification** (SPEC-001 v1.1.0; approval recorded; current version v1.2.0, approved 2026-11-27; review checklist audit complete 2026-11-29, issue #7).
 - **1 approved technical plan** (`plan.md` v1.0.0, approved 2026-11-29, issue #9; Gate B complete).
@@ -69,7 +69,7 @@ This document is the **single inventory and generation checklist** for Family Me
 - **1 approved backend design** (Backend Design v1.0.0, approved 2026-11-27).
 - **1 approved frontend design** (Frontend Design v1.0.0, approved 2026-11-29).
 - **1 approved technical design** (Technical Design v1.0.0, approved 2026-11-29; no empty architecture source file remains); the approved UI/UX mockup images are now stored in `docs/design/mockups/` with a provenance record (DES-005, issue #8).
-- **1 approved task breakdown** (`tasks.md` v1.0.0, issue #10) and **1 missing verification report**; ADRs are conditional (policy in `docs/adr/README.md`, ADR-000) and two ADRs exist (ADR-001, ADR-002).
+- **1 approved task breakdown** (`tasks.md` v1.0.0, issue #10) and **1 verification report** (`verification.md` v1.0.0, 2026-12-10, issue #16); ADRs are conditional (policy in `docs/adr/README.md`, ADR-000) and two ADRs exist (ADR-001, ADR-002).
 - **Phase 1 — Foundation Inventory / Step 2: Document Reconciliation**: **Completed — Reviewed with Open Gaps**, approved by project maintainer on 2026-11-11. No gaps closed by this review.
 - **2026-11-26:** GAP-01 and GAP-02 closed by issue #1 (documentation paths and status metadata only). GAP-03 … GAP-11 remain open.
 - **2026-11-27:** GAP-08 closed by issue #2 (Product Requirements baseline v1.0.0 approved).
@@ -82,6 +82,7 @@ This document is the **single inventory and generation checklist** for Family Me
 - **2026-11-29:** Gate B complete (issue #9): `plan.md` approved as v1.0.0 after the maintainer ratified every technology choice in seven groups; the designs record them as Confirmed (Backend Design v1.1.0, Frontend Design v1.1.0, Technical Design v1.2.0).
 - **2026-11-29:** GAP-10 closed by issue #8: the UI/UX mockup reference was recorded earlier (DES-005), and the conditional ADR policy is written in `docs/adr/README.md` (ADR-000).
 - **2026-12-10:** Development environment changed from WSL2 to native Windows 11 ([ADR-002](adr/ADR-002-windows-native-development.md)).
+- **2026-12-10:** Gate D complete and GAP-11 closed (issue #16): `verification.md` records AT-001 … AT-011 as passed.
 
 ## 3. Milestone 1 readiness checklist
 
@@ -111,12 +112,12 @@ This document is the **single inventory and generation checklist** for Family Me
 
 ### Gate D — Implementation and acceptance
 
-- [ ] Implement the foundation using the approved plan and tasks.
-- [ ] Run/document acceptance scenarios **AT-001 … AT-011**.
-- [ ] Generate `verification.md` with pass/fail evidence and remaining gaps.
-- [ ] Review/merge changes after checks pass and update this register.
+- [x] Implement the foundation using the approved plan and tasks. Done 2026-12-10: slices 1 … 5 merged (#11 … #15).
+- [x] Run/document acceptance scenarios **AT-001 … AT-011**. Done 2026-12-10 (issue #16): all pass.
+- [x] Generate `verification.md` with pass/fail evidence and remaining gaps. Done 2026-12-10: v1.0.0.
+- [x] Review/merge changes after checks pass and update this register. Confirmed by merging the pull request of issue #16. **Gate D complete.**
 
-**SDD implementation gate:** **D — Implementation and acceptance**. Gate C is complete: `tasks.md` v1.0.0 was approved on 2026-11-29 (issue #10). Implementation follows the slices in order, starting with Slice 1 (#11); each slice is one issue and one pull request.
+**SDD implementation gate:** **Gate D complete (2026-12-10, issue #16)**, confirmed by merging the pull request of issue #16. SPEC-001 is implemented and verified ([`verification.md`](specs/001-project-foundation/verification.md)). The next milestone work needs its own approved specification.
 
 ## 4. Dependencies between documents
 
@@ -136,7 +137,7 @@ Prior design decisions in chat
                                                  Implementation + tests
                                                             │
                                                             v
-                                                 verification.md (missing)
+                                                 verification.md v1.0.0 (issue #16)
 
 Every new document/update ─────────> update this register in the same change
 ```
@@ -183,7 +184,7 @@ Report missing inputs and contradictions instead of fabricating design decisions
 2. **Frontend Design** (`docs/architecture/frontend-design.md`) — done: approved v1.0.0 by the maintainer on 2026-11-29 (issue #4).
 3. **Technical Design Document** (`docs/architecture/technical-design.md`) — done: written from scratch because the original was not recovered, and approved v1.0.0 by the maintainer on 2026-11-29 (issue #5); GAP-05 closed.
 4. **Resolve OQ-001 … OQ-005; revise and approve `plan.md`** without changing the approved requirements inadvertently. OQ-001 … OQ-005 resolved 2026-11-29 (issues #3 … #6); `plan.md` approved v1.0.0 on 2026-11-29 (issue #9).
-5. **Generate `tasks.md`** — done: approved v1.0.0 on 2026-11-29 (issue #10). Then implement slice by slice (#11 … #15) and capture the acceptance evidence (#16).
+5. **Generate `tasks.md`** — done: approved v1.0.0 on 2026-11-29 (issue #10). Implementation (#11 … #15) and acceptance evidence (#16) done 2026-12-10.
 
 This sequence avoids instructing Codex to reconcile against nonexistent local files.
 
@@ -226,7 +227,7 @@ DR rows record SDD process and documentation-governance decisions. Architecture 
 | DOC-14 | ADR-001 Azure deployment target | `docs/adr/ADR-001-azure-deployment-target.md` (content) | Accepted 2026-11-27 | Maintainer to fill in rationale |
 | DOC-15 | SPEC-002 Azure Deployment | `docs/specs/002-azure-deployment/spec.md` (content) | Draft v0.1.1 | Resolve OQ-201 … OQ-208 (OQ-209 resolved); approve before any Azure spend |
 
-### Remaining Gaps — GAP-01 … GAP-10 and GAP-12 closed; all others OPEN
+### Remaining Gaps — GAP-01 … GAP-12 closed; GAP-13 OPEN
 
 Each gap is tracked as a GitHub issue; see tracking issue
 [#17](https://github.com/developzoneio/family-memories/issues/17) for the gap-to-issue mapping.
@@ -243,7 +244,7 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | GAP-08 | P1 | **Closed — 2026-11-27.** Product Requirements baseline is an empty placeholder | Baseline exported with every statement labeled and sourced, reviewed and approved as v1.0.0 by the maintainer ([#2](https://github.com/developzoneio/family-memories/issues/2), PR #34) |
 | GAP-09 | P1 | **Closed — 2026-11-29.** SPEC-001 checklist audit is incomplete | All nine criteria in `checklists/requirements.md` ticked with section and ID evidence, no exceptions; maintainer re-confirmed the scope of SPEC-001 v1.2.0; spec §11 OQ-001 and OQ-002 synchronized as resolved ([#7](https://github.com/developzoneio/family-memories/issues/7)) |
 | GAP-10 | P2 | **Closed — 2026-11-29.** UI/UX reference provenance and ADR location/use are unresolved | Mockup images identified by the maintainer and committed with a provenance record (DES-005); conditional ADR policy written in `docs/adr/README.md` (ADR-000): single location, triggers ADR-T1 … ADR-T3, naming, lifecycle, editing rules, template and index ([#8](https://github.com/developzoneio/family-memories/issues/8)) |
-| GAP-11 | Deferred | Tasks, implementation and acceptance verification are not started | Authorized later SDD gates; no work in this review |
+| GAP-11 | Deferred | **Closed — 2026-12-10.** Tasks, implementation and acceptance verification are not started | `tasks.md` approved ([#10](https://github.com/developzoneio/family-memories/issues/10)), five slices merged (#11 … #15), and `verification.md` records AT-001 … AT-011 as passed ([#16](https://github.com/developzoneio/family-memories/issues/16)) |
 | GAP-12 | P0 | Health route conflict (SPEC-002 OQ-209): SPEC-001 fixes `/health/live` and `/health/ready`, but Static Web Apps forwards only `/api/*` to a linked App Service. **Closed — 2026-11-27.** | Decided `/api/health/live` and `/api/health/ready`; SPEC-001 amended to v1.2.0 and approved; SPEC-002 OQ-209 resolved ([#3](https://github.com/developzoneio/family-memories/issues/3), PR #35) |
 | GAP-13 | P1 | SPEC-002 is a draft: Azure region, SKUs/budget, domain, code-deployment method, DB network access, migrations in Azure and monitoring are open (OQ-201 … OQ-208); Portal runbook not written; ADR-001 rationale not recorded | SPEC-002 approved, plan and runbook written, ADR-001 rationale filled in |
 
@@ -279,3 +280,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-11-29 | 1.6.0 | Added the Frontend Design (DES-003, issue #4) as **draft v0.1.0, not approved**: React Confirmed; TypeScript, Vite, Vitest / React Testing Library and Playwright Proposals; styling / UI system Open; mockup screens, size classes (Mobile ≤ 576, Tablet 577–992, Desktop ≥ 993 px), Milestone 1 shell constraints and mockup-versus-requirements conflicts recorded; open questions OQ-F01 … OQ-F13. Updated DES-003, DOC-03, the Gate B frontend-design item, status counts, the dependency diagram and sequence, and GAP-04 (kept open until approval). Aligned the draft plan's frontend rows and OQ-002. | GitHub issue #4; mockup images (web and mobile-browser views) supplied by the maintainer in session 2026-11-29; the earlier ChatGPT Frontend Design session was not recovered. |
 | 2026-11-27 | 1.5.0 | Added the Backend Design (DES-002, issue #3), approved by the maintainer as v1.0.0: .NET 10 LTS, PostgreSQL 18, EF Core 10 with explicit migrations, Clean Architecture, ASP.NET Core Identity direction, `/api` routes, maintainer coding standards as project rules; open questions OQ-B01 … OQ-B08 (OQ-B09 resolved). Amended SPEC-001 to v1.2.0 (health routes under `/api`; approved), SPEC-002 to v0.1.1 (OQ-209 resolved), aligned the draft plan, and corrected Product Requirements QLT-07 (v1.0.1, approved). Updated SDD-001, SDD-003, SDD-101, DES-001, DES-002, DOC-02, DOC-05 and DOC-15; closed GAP-03, GAP-06 and GAP-12; ticked the Gate B backend-design and health-route items; updated counts and the root README. | Maintainer decisions in session 2026-11-27 (decide afresh instead of recovering the earlier sessions; .NET 10; PostgreSQL 18 with SQL Server only as a fallback; Clean Architecture; ASP.NET Core Identity; `/api/health/*`; adopt the coding standards, with static classes allowed only for extension methods); official lifecycle pages checked 2026-11-27; approval stated in session and confirmed by merging PR #35. |
 | 2026-12-10 | 1.16.0 | Added ADR-002 (native Windows 11 replaces WSL2 as the supported development environment) and DR-004. Updated plan to v1.1.0, Technical Design to v1.3.0, tasks to v1.0.1, SPEC-001 OQ-003 (administrative), the README, the `implement-slice` skill, the ADR index and `docs/README.md`. No requirement change; CI stays on Ubuntu. | Maintainer decision in session 2026-12-10 ("đồng ý, mở PR"). |
+| 2026-12-10 | 1.17.0 | **Gate D complete** (issue #16): added `verification.md` v1.0.0 (SDD-005) with AT-001 … AT-011 all passed; ticked the SPEC-001 §12 Definition of Done and the four Gate D items; closed GAP-11; updated the implementation gate, the dependency diagram, the sequence, the counts, the root README and `docs/README.md`. No requirement change. | Acceptance run on 2026-12-10; confirmed by merging the pull request of issue #16. |
