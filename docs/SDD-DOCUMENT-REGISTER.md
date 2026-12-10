@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.20.0  
+> **Version:** 1.21.0  
 > **Last updated:** 2026-12-10  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -47,6 +47,7 @@ This document is the **single inventory and generation checklist** for Family Me
 | SDD-101 | SPEC-002 Azure Deployment requirements | `docs/specs/002-azure-deployment/spec.md` | Exists (content) | **Approved v1.0.1 — maintainer, 2026-12-10 (stated in session; issues #24, #25)** | Depends on SPEC-001 (verified 2026-12-10). OQ-201 … OQ-204 resolved 2026-12-10 (issues #22, #23) and OQ-209 resolved 2026-11-27 (issue #3); OQ-205 … OQ-208 belong to the plan (issue #25). |
 | SDD-102 | SPEC-002 review checklist | `docs/specs/002-azure-deployment/checklists/requirements.md` | Exists (content) | **Complete 2026-12-10** | All nine criteria met (issue #24). |
 | SDD-103 | SPEC-002 technical plan | `docs/specs/002-azure-deployment/plan.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #25)** | Answers OQ-205 … OQ-208 and Backend Design OQ-B06, OQ-B07. Gate B is complete with the runbook (issue #26). |
+| SDD-104 | SPEC-002 implementation tasks | `docs/specs/002-azure-deployment/tasks.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #27)** | Gate C exit. 24 tasks (T2-101 … T2-503); Slice 1 is issue #56. |
 | OPS-DOC-001 | Azure Portal runbook | `docs/operations/azure-portal-runbook.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #26)** | Creation steps, settings checklist and teardown (issue #26). Not yet tried in the Portal (issue #28). |
 
 ### B. Product, frontend and backend design sources
@@ -64,7 +65,7 @@ This document is the **single inventory and generation checklist** for Family Me
 
 ### Snapshot / status counts (remote GitHub branch, 2026-11-11)
 
-- **23 documentation files** (20 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan and runbook). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
+- **24 documentation files** (21 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan, tasks and runbook). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
 - **2 accepted ADRs** (ADR-001 Azure deployment target, ADR-002 native Windows development) and **1 approved Azure specification** (SPEC-002 v1.0.0, 2026-12-10).
 - **1 approved requirements specification** (SPEC-001 v1.1.0; approval recorded; current version v1.2.0, approved 2026-11-27; review checklist audit complete 2026-11-29, issue #7).
 - **1 approved technical plan** (`plan.md` v1.0.0, approved 2026-11-29, issue #9; Gate B complete).
@@ -120,7 +121,7 @@ This document is the **single inventory and generation checklist** for Family Me
 - [x] Generate `verification.md` with pass/fail evidence and remaining gaps. Done 2026-12-10: v1.0.0.
 - [x] Review/merge changes after checks pass and update this register. Confirmed by merging the pull request of issue #16. **Gate D complete.**
 
-**SDD implementation gate:** **Gate D complete (2026-12-10, issue #16)**, confirmed by merging the pull request of issue #16. SPEC-001 is implemented and verified ([`verification.md`](specs/001-project-foundation/verification.md)). Milestone 2 follows [SPEC-002](specs/002-azure-deployment/spec.md), approved 2026-12-10: **Gates A and B complete; Gate C (tasks, issue #27) is next**.
+**SDD implementation gate:** **Gate D complete (2026-12-10, issue #16)**, confirmed by merging the pull request of issue #16. SPEC-001 is implemented and verified ([`verification.md`](specs/001-project-foundation/verification.md)). Milestone 2 follows [SPEC-002](specs/002-azure-deployment/spec.md), approved 2026-12-10: **Gates A, B and C complete; Gate D starts with Slice 1 (issue #56)**.
 
 ## 4. Dependencies between documents
 
@@ -228,7 +229,7 @@ DR rows record SDD process and documentation-governance decisions. Architecture 
 | DOC-12 | ADR | `docs/adr/README.md` (content; ADR policy and index) | Policy approved v1.0.0 (2026-11-29); ADRs conditional | Write an ADR only for triggers ADR-T1 … ADR-T3; keep the index in Section 9 of the policy current |
 | DOC-13 | Tasks | `docs/specs/001-project-foundation/tasks.md` (content) | **Approved v1.0.0** (2026-11-29, issue #10) | Status lives in the slice issues; follow the change rules of tasks §1 |
 | DOC-14 | ADR-001 Azure deployment target | `docs/adr/ADR-001-azure-deployment-target.md` (content) | Accepted 2026-11-27 | None; rationale recorded 2026-12-10 (issue #21) |
-| DOC-15 | SPEC-002 Azure Deployment | `docs/specs/002-azure-deployment/spec.md` (content) | **Approved v1.0.1**; plan approved v1.0.0 (2026-12-10, issues #24, #25) | Write `tasks.md` (issue #27) |
+| DOC-15 | SPEC-002 Azure Deployment | `docs/specs/002-azure-deployment/spec.md` (content) | **Approved v1.0.1**; plan approved v1.0.0 (2026-12-10, issues #24, #25) | Gate D: implement `tasks.md`, from Slice 1 (issue #56) |
 
 ### Remaining Gaps — GAP-01 … GAP-13 closed
 
@@ -287,3 +288,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-10 | 1.18.0 | SPEC-002 **approved as v1.0.0**, Gate A of Milestone 2 complete: OQ-201 … OQ-204 resolved (Southeast Asia; B1 and B1ms with a 60 USD monthly budget; custom domain; manually started GitHub Actions deployment), every NFR mapped to a test. Added the SPEC-002 review checklist (SDD-102) and the ADR-001 rationale. Updated GAP-13, DOC-14, DOC-15, the counts and both READMEs. The custom domain is written `<custom-domain>` in this public repository. | Maintainer answers and approval in session 2026-12-10 ("duyệt"; issues #21 … #24). |
 | 2026-12-10 | 1.19.0 | Added the SPEC-002 technical plan (SDD-103, issue #25) as **approved v1.0.0**. SPEC-002 v1.0.1 raises the first budget alert to 90%. Synchronized Backend Design v1.2.0, Frontend Design v1.1.1 and Technical Design v1.4.0. | Maintainer approval in session 2026-12-10 ("duyệt plan và đổi cảnh báo thành 90%"). |
 | 2026-12-10 | 1.20.0 | Added the Azure Portal runbook (OPS-DOC-001, issue #26) as **approved v1.0.0**; Milestone 2 Gate B complete; GAP-13 closed. | Maintainer approval in session 2026-12-10 ("duyệt runbook"). |
+| 2026-12-10 | 1.21.0 | Added the SPEC-002 tasks (SDD-104, issue #27) as **approved v1.0.0**; Milestone 2 Gate C complete. | Maintainer approval in session 2026-12-10 ("duyệt"). |
