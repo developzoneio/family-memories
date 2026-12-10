@@ -1,0 +1,94 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AppShell } from './AppShell';
+
+const PLACEHOLDERS = ['Album', 'Dòng thời gian', 'Thành viên'];
+
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+function renderShell() {
+  return render(
+    <MemoryRouter>
+      <AppShell>
+        <p>Nội dung</p>
+      </AppShell>
+    </MemoryRouter>,
+  );
+}
+
+// Both navigation patterns are in the document; CSS breakpoints, which jsdom does not apply, hide one of them.
+function getPlaceholders(label: string) {
+  const buttons = screen.getAllByRole('button', { name: new RegExp(label) });
+  expect(buttons).toHaveLength(2);
+
+  return buttons;
+}
+
+describe('AppShell', () => {
+  it.each(PLACEHOLDERS)('disables %s and labels it as coming soon', (label) => {
+    renderShell();
+
+    for (const button of getPlaceholders(label)) {
+      expect(button).toBeDisabled();
+      expect(within(button).getByText('Sắp ra mắt')).toBeInTheDocument();
+    }
+  });
+
+  it.each(PLACEHOLDERS)('does nothing when %s is activated', async (label) => {
+    const user = userEvent.setup();
+    const { container } = renderShell();
+    const htmlBefore = container.innerHTML;
+
+    for (const button of getPlaceholders(label)) {
+      await user.click(button);
+    }
+
+    expect(container.innerHTML).toBe(htmlBefore);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('labels the placeholders in the drawer too', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+
+    const drawer = screen.getByRole('dialog', { name: 'Menu điều hướng' });
+    for (const label of PLACEHOLDERS) {
+      const button = within(drawer).getByRole('button', {
+        name: new RegExp(label),
+      });
+      expect(button).toBeDisabled();
+      expect(within(button).getByText('Sắp ra mắt')).toBeInTheDocument();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('renders nothing outside the Milestone 1 shell', () => {
+    const { container } = renderShell();
+
+    const enabledButtons = screen
+      .getAllByRole('button')
+      .filter((button) => button.hasAttribute('disabled') === false);
+    expect(enabledButtons).toEqual([
+      screen.getByRole('button', { name: 'Mở menu' }),
+    ]);
+    for (const link of screen.getAllByRole('link')) {
+      expect(link).toHaveAttribute('href', '/');
+    }
+    expect(
+      container.querySelector('input, textarea, select, form, img'),
+    ).toBeNull();
+    expect(container).not.toHaveTextContent(
+      /tìm|thông báo|tải ảnh|thêm ảnh|đăng|mời|dung lượng|đã lưu|thùng rác|cài đặt/i,
+    );
+  });
+});

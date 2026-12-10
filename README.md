@@ -106,7 +106,15 @@ dotnet run --project src/backend/FamilyMemories.Api      # API on http://127.0.0
 The API listens on loopback over HTTP only; HTTPS is provided by Azure in production (SPEC-002). It never applies
 migrations at startup: run Setup step 4 after pulling a change that adds one.
 
-The frontend command is added with Slice 4 (issue #14).
+In a second terminal, start the frontend and open <http://localhost:5173>:
+
+```powershell
+npm --prefix src/frontend ci           # first time, and after package-lock.json changes
+npm --prefix src/frontend run dev      # UI on http://localhost:5173 (Ctrl+C stops it)
+```
+
+The UI sends `/api` requests to the local API. It also works without the API and then shows that the server is
+unreachable.
 
 ### Stop
 
@@ -131,6 +139,15 @@ touches the Compose database):
 
 ```powershell
 dotnet test
+```
+
+Frontend tests. The browser tests start their own dev server without a backend, so **stop `npm run dev` first**:
+
+```powershell
+cd src/frontend
+npm test                               # component tests
+npx playwright install chromium        # first time, and after a Playwright update
+npm run e2e                            # browser tests at 360, 768 and 1280 px
 ```
 
 Check a running API by hand:

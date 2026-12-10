@@ -1,4 +1,12 @@
-// Placeholder root component; the Milestone 1 shell replaces it in Slice 4 (tasks T-407).
+import { RouterProvider } from 'react-router/dom';
+
+import { Providers } from './providers';
+import { router } from './router';
+
 export function App() {
-  return <main>Family Memories</main>;
+  return (
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>
+  );
 }
