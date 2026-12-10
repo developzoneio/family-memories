@@ -38,6 +38,9 @@ npm-debug.log*
 *.pem
 *.key
 
+# Home server secrets
+infra/home-server/secrets/
+
 # Family images and private data
 storage/
 uploads/

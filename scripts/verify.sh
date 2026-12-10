@@ -50,14 +50,16 @@ check_node() {
 }
 
 check_postgres_tag() {
-    local compose_tag test_tag
-    compose_tag="$(sed -nE 's/^ *image: *(postgres:[^[:space:]]+).*/\1/p' infra/compose.dev.yml)"
+    local pattern='s/^ *image: *(postgres:[^[:space:]]+).*/\1/p'
+    local dev_tag server_tag test_tag
+    dev_tag="$(sed -nE "$pattern" infra/compose.dev.yml)"
+    server_tag="$(sed -nE "$pattern" infra/home-server/compose.yml)"
     test_tag="$(sed -nE 's/.*TAG = "(postgres:[^"]+)".*/\1/p' \
         tests/backend/FamilyMemories.IntegrationTests/Infrastructure/DatabaseImage.cs)"
 
-    echo "Compose: ${compose_tag:-not found}; Testcontainers: ${test_tag:-not found}"
-    if [[ -z "$compose_tag" || "$compose_tag" != "$test_tag" ]]; then
-        echo "infra/compose.dev.yml and DatabaseImage.cs must use the same PostgreSQL image tag." >&2
+    echo "Development: ${dev_tag:-not found}; home server: ${server_tag:-not found}; tests: ${test_tag:-not found}"
+    if [[ -z "$dev_tag" || "$dev_tag" != "$test_tag" || "$dev_tag" != "$server_tag" ]]; then
+        echo "compose.dev.yml, home-server/compose.yml and DatabaseImage.cs must use the same PostgreSQL tag." >&2
         return 1
     fi
 }
