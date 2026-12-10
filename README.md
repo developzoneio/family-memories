@@ -23,7 +23,8 @@ docs/
 │       └── checklists/
 │           └── requirements.md     # review checklist; complete (issue #24)
 ├── operations/
-│   └── azure-portal-runbook.md     # Azure runbook v1.0.0, approved (issue #26)
+│   ├── azure-portal-runbook.md     # Azure runbook v1.0.0, approved (issue #26)
+│   └── release-guide.md            # release, rollback, restore; v1.0.0, approved (issue #56)
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
 │   ├── frontend-design.md          # frontend design v1.0.0, approved
