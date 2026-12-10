@@ -17,7 +17,9 @@ docs/
 │   │   └── checklists/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   └── 002-azure-deployment/
-│       └── spec.md                 # SPEC-002 v0.1.1, draft; not approved
+│       ├── spec.md                 # SPEC-002 v1.0.0, approved (Gate A, issue #24)
+│       └── checklists/
+│           └── requirements.md     # review checklist; complete (issue #24)
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
 │   ├── frontend-design.md          # frontend design v1.0.0, approved
@@ -52,7 +54,7 @@ Whenever a document is generated, renamed, approved, or superseded, **update `do
 Production runs on **Microsoft Azure** ([ADR-001](docs/adr/ADR-001-azure-deployment-target.md), replacing the earlier
 home self-hosting plan): Azure Static Web Apps for the React frontend, Azure App Service (Linux) for the API, Azure
 Database for PostgreSQL Flexible Server, and Azure Key Vault for secrets, provisioned manually in the Azure Portal.
-Deployment is specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (draft) and is **not** part of the
+Deployment is specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (approved) and is **not** part of the
 local foundation. Local development needs no Azure account and no public exposure. No Azure resources exist yet.
 
 ## Local development
@@ -217,7 +219,7 @@ curl.exe -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"}
 Everything above is for **local development only**. The database, the API and the frontend listen on this machine's
 loopback address, so no public exposure, inbound port or router port forwarding is needed, and none should be set up.
 
-**Production** will run on Microsoft Azure, as specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (draft).
+**Production** will run on Microsoft Azure, as specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (approved).
 Deployment is not part of this milestone: CI only checks pull requests and deploys nothing. The local database and its
 password are never used in production, and no real family data may be stored until sign-in exists.
 
@@ -238,7 +240,7 @@ and run, for example:
   ([`verification.md`](docs/specs/001-project-foundation/verification.md)).
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
-- SPEC-002 Azure Deployment: **Draft**; follows SPEC-001.
+- SPEC-002 Azure Deployment: **Approved v1.0.0** by maintainer (2026-12-10, issue #24); Gate B is next.
 - `plan.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #9), v1.1.0 after ADR-002; Gate B complete. Every
   technology choice is ratified and recorded in its owning design: native Windows 11 (ADR-002), PostgreSQL 18 in Docker
   Compose with native toolchains, GitHub Actions, xUnit v3 with Testcontainers, pinned toolchains and fixed ports.
