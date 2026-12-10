@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.5.0  
+> **Version:** 1.6.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -12,8 +12,8 @@
 > SPEC-001 OQ-001)
 
 > **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
-> ([ADR-003](../adr/ADR-003-home-server-deployment.md)); Azure is deferred. Other rows that name Azure describe the deferred
-> design and are replaced when the [SPEC-003](../specs/003-home-server-deployment/spec.md) plan is approved.
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md), [plan](../specs/003-home-server-deployment/plan.md)); Azure is
+> deferred. Rows that still name Azure are history, or media storage that the Milestone 4 specification decides.
 
 ## 1. Purpose and how to read this document
 
@@ -62,27 +62,23 @@ nothing from it is carried over, and its Milestone 1 boundary cannot be compared
 |---|---|---|---|
 | CTX-01 | Family Memories is a private photo-sharing web application for **one family per deployment**, used in desktop and mobile browsers; there is no native app. | Confirmed | DES-001 FAM-01, OUT-01 |
 | CTX-02 | The system has three runtime parts: a **React single-page application**, one **ASP.NET Core API** (a Clean Architecture monolith) and one **PostgreSQL 18** database. | Confirmed | DES-002 STK-02, STK-03, ARC-01; DES-003 FTC-01 |
-| CTX-03 | In Azure, Static Web Apps serves the frontend and forwards only `/api/*` to the API on App Service (Linux); the API reads its secrets from Key Vault through a managed identity. | Confirmed | ADR-001 (Decision); DES-002 API-01, CFG-03 |
+| CTX-03 | In production, the API container serves the frontend and `/api`, and Cloudflare Tunnel publishes it. Secrets are protected files on the server. | Confirmed | ADR-003; SPEC-003 plan (#60) |
 | CTX-04 | Locally, the Vite dev server forwards `/api` to the API, so the browser sees the **same paths and a single origin** in both environments. | Confirmed | DES-002 API-01 |
-| CTX-05 | Photo files will live in Azure Blob Storage from Milestone 4, uploaded directly from the browser; this is not yet part of the Azure design and needs an ADR. | Proposal | DES-002 MED-01, MED-02; ADR-001 (Consequences) |
+| CTX-05 | Photo files will live in Azure Blob Storage from Milestone 4, uploaded directly from the browser; Azure is deferred, so the Milestone 4 specification decides this again. | Proposal | DES-002 MED-01, MED-02; ADR-001 (Consequences) |
 
 ```text
-Azure (SPEC-002)                                    Local development (SPEC-001)
+Home server (SPEC-003)                              Local development (SPEC-001)
 
 Browser                                             Browser
    │ HTTPS                                             │ http://localhost
    v                                                   v
-Azure Static Web Apps ── static files               Vite dev server ── static files, hot reload
-   │ /api/*                                            │ /api (dev proxy)
+Cloudflare Tunnel                                   Vite dev server ── static files, hot reload
+   │                                                   │ /api (dev proxy)
    v                                                   v
-App Service (Linux): FamilyMemories.Api             dotnet run: FamilyMemories.Api
-   │            │ Key Vault references                 │            │ user secrets / untracked .env
-   │            v                                      │            v
-   │        Azure Key Vault                            │        local configuration
+API container: static files and /api                dotnet run: FamilyMemories.Api
+   │            ^ protected secret files               │            ^ user secrets / untracked .env
    v                                                   v
-Azure Database for PostgreSQL Flexible Server       PostgreSQL 18 container, named volume
-
-From Milestone 4: Azure Blob Storage for photo files (CTX-05)
+PostgreSQL 18 container, named volume               PostgreSQL 18 container, named volume
 ```
 
 ## 4. Document map and decision ownership
@@ -106,7 +102,7 @@ From Milestone 4: Azure Blob Storage for photo files (CTX-05)
 | ID | Milestone | Specification | Status | Design direction already recorded | Label | Source |
 |---|---|---|---|---|---|---|
 | MIL-01 | **M1 Project Foundation**: local development, health checks, baseline database, responsive shell, tests, CI | SPEC-001 | Approved v1.2.0; plan draft | DES-002 ARC-07, DAT-06; DES-003 §10, FTC-23 | Confirmed | DES-001 MS-01 |
-| MIL-02 | **M2 Home Server Deployment**: runbook, HTTPS through Cloudflare Tunnel, secrets, alerts, backup and restore | SPEC-003 | Approved v1.0.0 | ADR-003 | Confirmed (target) / Proposal (detail) | DES-001 MS-02; ADR-003 |
+| MIL-02 | **M2 Home Server Deployment**: runbook, HTTPS through Cloudflare Tunnel, secrets, alerts, backup and restore | SPEC-003 | Approved v1.0.0 | ADR-003 | Confirmed | DES-001 MS-02; SPEC-003 plan (#60) |
 | MIL-03 | **M3** Authentication, family and invite links, Admin and Member roles | Not written | — | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
 | MIL-04 | **M4** Photo upload and renditions, including the storage design | Not written | — | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
 | MIL-05 | **M5** Photo posts and timeline, with comments and reactions | Not written | — | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
@@ -148,9 +144,9 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | Notifications | Not yet placed | Open | DES-001 MS-06 (OQ-T03) |
 | External sharing | Never: a product non-goal | Confirmed | DES-001 PRV-05, OUT-07 |
 | Backup automation | M2 (backup retention and a tested restore) | Proposal | SPEC-002 FR-211 |
-| Domain, TLS and reverse-proxy configuration | M2 (HTTPS through Static Web Apps; custom domain Open) | Proposal | SPEC-002 FR-206, OQ-203; ADR-001 |
-| Azure resource provisioning and deployment | M2 | Confirmed (ADR-001) / Proposal (SPEC-002 detail) | ADR-001; SPEC-002 |
-| Production release | First Azure deployment in M2 with no real family data; real family use from M4 | Confirmed | DES-001 MS-04, MS-05; SPEC-002 NFR-201 |
+| Domain, TLS and reverse-proxy configuration | M2 (HTTPS through Cloudflare Tunnel) | Confirmed | SPEC-003 FR-306; ADR-003 |
+| Home server setup and deployment | M2 | Confirmed | ADR-003; SPEC-003 |
+| Production release | First home-server deployment in M2 with no real family data; real family use from M4 | Confirmed | DES-001 MS-04, MS-05; SPEC-003 NFR-301 |
 | Real family data migration (importing existing family photos) | **Own milestone after M7** (provisionally M8, MIL-10) | Confirmed (required, milestone) / Open (sources, volume, dates) | M; MIL-10; OQ-T01 |
 
 ### 6.3 Agreement
@@ -170,10 +166,10 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 |---|---|---|---|
 | ENV-01 | **Local** (SPEC-001): on native Windows (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3; [ADR-002](../adr/ADR-002-windows-native-development.md) |
 | ENV-02 | **CI**: every pull request runs the baseline checks on **GitHub Actions** Ubuntu runners with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. | Confirmed | SPEC-001 FR-013; SPEC-001 OQ-005 (resolved); PLAN-001 §2, §9 |
-| ENV-03 | **Home server** (SPEC-003): one environment only, with no staging, set up manually from a runbook. | Confirmed (target) / Proposal (detail) | ADR-003; SPEC-003 §6 |
-| ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Confirmed | DES-002 CFG-01; PLAN-001 R-005; PLAN-001 (#9) |
-| ENV-05 | Local development and CI never need an Azure account. | Confirmed | SPEC-002 NFR-206; SPEC-001 FR-002 |
-| ENV-06 | The supported development environment is **native Windows 11**. CI (ENV-02) and App Service run Linux, so CI is the check for Linux behavior such as case-sensitive paths; other development environments are not verified. | Confirmed | [ADR-002](../adr/ADR-002-windows-native-development.md); PLAN-001 §2, §7 |
+| ENV-03 | **Home server** (SPEC-003): one environment only, with no staging, set up manually from a runbook. | Confirmed | ADR-003; SPEC-003 §6; SPEC-003 plan (#60) |
+| ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so the server's secret files replace local values without code changes. | Confirmed | DES-002 CFG-01; PLAN-001 R-005; PLAN-001 (#9) |
+| ENV-05 | Local development and CI never need the server or Cloudflare. | Confirmed | SPEC-003 NFR-306; SPEC-001 FR-002 |
+| ENV-06 | The supported development environment is **native Windows 11**. CI (ENV-02) and the production containers run Linux, so CI is the check for Linux behavior such as case-sensitive paths; other development environments are not verified. | Confirmed | [ADR-002](../adr/ADR-002-windows-native-development.md); PLAN-001 §2, §7 |
 
 ## 8. Cross-cutting rules
 
@@ -183,21 +179,21 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 |---|---|---|---|
 | SEC-01 | **No real family data** is stored in any environment until authentication and authorization (M3) are approved and implemented; real family data is used from M4. | Confirmed | DES-001 PRV-02, MS-04, MS-05; SPEC-002 NFR-201 |
 | SEC-02 | **No endpoint that writes data** is exposed without authentication; Milestone 1 has no write endpoints at all. | Confirmed | SPEC-001 §6; DES-002 AUT-05 |
-| SEC-03 | Secrets are never committed: local values live in .NET user secrets or an untracked `.env`, CI uses its own secret store, and Azure uses Key Vault references through a managed identity. | Confirmed (local, Azure) / Proposal (CI) | DES-002 CFG-03; SPEC-002 FR-208, NFR-202 |
+| SEC-03 | Secrets are never committed: local values live in .NET user secrets or an untracked `.env`, CI uses its own secret store, and the home server uses protected files. | Confirmed (local, server) / Proposal (CI) | DES-002 CFG-03; SPEC-003 FR-311, NFR-302 |
 | SEC-04 | No secrets, tokens, connection strings or personal content appear in source control, test fixtures, screenshots, CI output or logs; logs identify records by ID only. | Confirmed (no secrets or personal data) / Proposal (IDs only) | DES-001 PRV-03; SPEC-001 NFR-001; DES-002 LOG-02 |
 | SEC-05 | Health and error responses expose no hosts, names, versions, stack traces or internal topology. | Confirmed | SPEC-001 FR-005, FR-011; DES-002 API-03, API-05 |
 | SEC-06 | The browser talks to one origin, so no CORS policy is opened (CTX-04). | Confirmed | DES-002 AUT-02; PLAN-001 (#9) |
-| SEC-07 | Data residency, encryption, deletion and retention, and who administers the Azure subscription. | Open | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-002 OQ-201 (OQ-T04) |
+| SEC-07 | Data residency, encryption, deletion and retention, and who administers the server. | Open | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-002 OQ-201 (OQ-T04) |
 
 ### 8.2 Operations and data lifecycle
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| OPS-01 | The health contract `GET /api/health/live` and `GET /api/health/ready` has the **same semantics in every environment**; readiness never reports ready while the database is unavailable. | Confirmed | SPEC-001 FR-003, FR-004, NFR-006; SPEC-002 FR-207; DES-002 API-02 |
-| OPS-02 | Schema changes are applied **only by an explicit migration command**, never at application startup, locally and in Azure. | Confirmed | DES-002 STK-06, DAT-05; SPEC-001 FR-007; SPEC-002 FR-204 |
+| OPS-01 | The health contract `GET /api/health/live` and `GET /api/health/ready` has the **same semantics in every environment**; readiness never reports ready while the database is unavailable. | Confirmed | SPEC-001 FR-003, FR-004, NFR-006; SPEC-003 FR-307; DES-002 API-02 |
+| OPS-02 | Schema changes are applied **only by an explicit migration command**, never at application startup, locally and in production. | Confirmed | DES-002 STK-06, DAT-05; SPEC-001 FR-007; SPEC-003 FR-304 |
 | OPS-03 | Restarting a service never deletes data; resetting data is an explicit, clearly destructive command. | Confirmed | SPEC-001 FR-008; DES-002 DAT-07 |
-| OPS-04 | Every deployment is traceable to one Git commit and has a documented rollback. | Confirmed | SPEC-002 FR-203, FR-205; plan §5 (#25) |
-| OPS-05 | Azure monitors readiness through the public address and emails the maintainer on failure. | Confirmed | SPEC-002 plan OQ-207 (#25); DES-002 LOG-03 |
+| OPS-04 | Every deployment is traceable to one Git commit and has a documented rollback. | Confirmed | SPEC-003 FR-303, FR-305; plan §5 (#60) |
+| OPS-05 | Healthchecks.io emails the maintainer when the server stops reporting readiness at the public address. | Confirmed | SPEC-003 plan (#60) OQ-306; DES-002 LOG-03 |
 
 ### 8.3 Quality and testing
 
@@ -207,7 +203,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | QA-02 | Every acceptance test of a specification has automated evidence or a documented manual check. For SPEC-001: AT-001 and AT-011 are manual reviews; AT-002 … AT-005 are backend integration tests; AT-006 is a tracked-file and secret scan; AT-007 … AT-009 are browser and component tests; AT-010 is the CI run with an injected failure. | Confirmed | PLAN-001 §8; DES-003 TST-01 … TST-03; PLAN-001 (#9) |
 | QA-03 | One documented local verification command runs the same checks as CI. | Confirmed | SPEC-001 FR-012; PLAN-001 §9; PLAN-001 (#9) |
 | QA-04 | A failed build, test, lint, type or format check fails the pull request. | Confirmed | SPEC-001 FR-013 |
-| QA-05 | Tests use disposable databases and invented data only; they never touch a developer's data, Azure or production secrets. | Confirmed | SPEC-001 NFR-001; PLAN-001 §8 |
+| QA-05 | Tests use disposable databases and invented data only; they never touch a developer's data or production secrets. | Confirmed | SPEC-001 NFR-001; PLAN-001 §8 |
 | QA-06 | Toolchain versions are pinned in tracked files: the .NET SDK in `global.json`, Node 24 and the frontend lockfile, and container image tags. Images use an exact minor tag of the default (Debian) PostgreSQL image, never a floating tag or `-alpine`; Compose and Testcontainers use the same tag, which the local verification script checks. | Confirmed | DES-002 STK-01; DES-003 FTC-12; PLAN-001 §2; PLAN-001 (#9) |
 | QA-07 | Formatting and style are checked by tools: `dotnet format --verify-no-changes` for C#, ESLint and Prettier for the frontend. | Confirmed | DES-002 CON-10; DES-003 FTC-11; PLAN-001 (#9) |
 
@@ -226,7 +222,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | OQ-T01 | **Partly resolved 2026-11-29:** existing family photos must be imported (BND-06), in their own milestone after M7 (MIL-10). Still open: from which sources, roughly how many photos, and how imported photos get their date on the timeline, given that reading capture dates from photo metadata is out of scope for now (DES-001 OUT-06). | Maintainer, before the import milestone's specification |
 | OQ-T02 | **Resolved 2026-11-29 (issue [#6](https://github.com/developzoneio/family-memories/issues/6)):** Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions (ENV-01, ENV-02, ENV-06). The environment is native Windows 11 since 2026-12-10 ([ADR-002](../adr/ADR-002-windows-native-development.md)). | — |
 | OQ-T03 | Where notifications, search and filter, and a possible video capability fit in the milestones. | DES-001 MS-06 (OQ-P17) |
-| OQ-T04 | Data residency, encryption, deletion and retention, and Azure subscription administration. | DES-001 OQ-P15; SPEC-002 OQ-201 |
+| OQ-T04 | Data residency, encryption, deletion and retention, and server administration. | DES-001 OQ-P15; SPEC-002 OQ-201 |
 
 ## 11. Change history
 
@@ -239,3 +235,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-12-10 | 1.3.0 | Synchronized with [ADR-002](../adr/ADR-002-windows-native-development.md): ENV-01 and ENV-06 now name native Windows 11 instead of WSL2; OQ-T02 annotated. |
 | 2026-12-10 | 1.4.0 | Synchronized with the approved SPEC-002 and its plan (issue #25): MIL-02, ENV-03, OPS-04 and OPS-05 Confirmed. |
 | 2026-12-10 | 1.5.0 | ADR-003: OWN-01f, MIL-02 and ENV-03 name the home server; hosting notice added. |
+| 2026-12-10 | 1.6.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
