@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using FamilyMemories.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.Options;
 
 namespace FamilyMemories.IntegrationTests.Configuration;
 
@@ -21,10 +22,15 @@ public sealed class StartupValidationTests
 
         var exception = Record.Exception(() => factory.CreateClient());
 
+        // The content of the exception is not asserted: the failing host can dispose its services before
+        // WebApplicationFactory reads them, which then throws ObjectDisposedException. The log always has the cause.
         Assert.NotNull(exception);
-        var messages = CollectMessages(exception);
-        Assert.Contains(ApiFactory.CONNECTION_STRING_KEY, messages, StringComparison.Ordinal);
-        Assert.DoesNotContain(FAKE_SECRET, messages, StringComparison.Ordinal);
+        var diagnostics = string.Join(
+            Environment.NewLine, factory.Logs.Entries.Select(entry => $"{entry.Message} {entry.Exception}"));
+        Assert.Contains(nameof(OptionsValidationException), diagnostics, StringComparison.Ordinal);
+        Assert.Contains(ApiFactory.CONNECTION_STRING_KEY, diagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(FAKE_SECRET, diagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(FAKE_SECRET, exception.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -37,17 +43,6 @@ public sealed class StartupValidationTests
         using var client = factory.CreateClient();
 
         Assert.NotNull(client);
-    }
-
-    private static string CollectMessages(Exception exception)
-    {
-        var messages = new List<string>();
-        for (var current = exception; current is not null; current = current.InnerException)
-        {
-            messages.Add(current.Message);
-        }
-
-        return string.Join(Environment.NewLine, messages);
     }
 
     private static int GetClosedPort()
