@@ -3,7 +3,7 @@
 > **Project:** Family Memories  
 > **Milestone:** 2 — Azure deployment (follows SPEC-001)  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #24)  
-> **Version:** 1.0.0  
+> **Version:** 1.0.1  
 > **Updated:** 2026-12-10  
 > **Created:** 2026-11-27  
 > **Specification owner:** Project maintainer  
@@ -140,7 +140,7 @@ infrastructure as code, multiple environments (staging, deployment slots), and m
 | ID | Question | Owner |
 |---|---|---|
 | OQ-201 | **Resolved 2026-12-10 (issue #22):** **Southeast Asia** (Singapore) for the API, database and secrets; it is close to Vietnam and offers every tier needed. Static Web Apps is placed in **East Asia**, because the Azure price list has no Static Web Apps entry for Southeast Asia; it holds the frontend files only, no family data. Original question: which Azure region? | Maintainer |
-| OQ-202 | **Resolved 2026-12-10 (issue #22):** App Service plan **B1** and PostgreSQL Flexible Server **Burstable B1ms** with **32 GB** storage. Estimate about **45.54 USD per month** (§8.1). Budget **60 USD per month**, with alerts at **80%** and **100%**. B1 has no deployment slots, so rollback redeploys the previous version. Backup retention is set in the plan (7 to 35 days). Original question: which tiers, and what monthly budget? | Maintainer |
+| OQ-202 | **Resolved 2026-12-10 (issue #22):** App Service plan **B1** and PostgreSQL Flexible Server **Burstable B1ms** with **32 GB** storage. Estimate about **45.54 USD per month** (§8.1). Budget **60 USD per month**, with alerts at **90%** (raised from 80% on 2026-12-10, because normal spending exceeds 80%) and **100%**. B1 has no deployment slots, so rollback redeploys the previous version. Backup retention is set in the plan (7 to 35 days). Original question: which tiers, and what monthly budget? | Maintainer |
 | OQ-203 | **Resolved 2026-12-10 (issue #23):** a **custom domain**, written `<custom-domain>` in this public repository. The maintainer keeps the real name outside the repository, as a runbook input. Original question: default `*.azurestaticapps.net` URL or a custom domain? | Maintainer |
 | OQ-204 | **Resolved 2026-12-10 (issue #23):** **GitHub Actions, started manually** by the maintainer for a commit that passed CI. Merging never deploys by itself. The API deployment signs in to Azure with OpenID Connect, so no publish profile is stored (NFR-202). Original question: GitHub Actions, Portal Deployment Center, or manual upload? | Maintainer |
 | OQ-205 | Database network access: firewall rules for App Service outbound addresses, or private access through a virtual network? | Plan |
@@ -190,3 +190,4 @@ needs maintainer approval, a new version and a row below.
 | 2026-11-27 | 0.1.1 | OQ-209 resolved (issue #3). |
 | 2026-12-10 | 0.2.0 | Recorded the maintainer decisions for OQ-201 to OQ-204 (issues #22, #23): custom domain added to US-203, FR-206, §6 and AT-206; cost estimate and plan constraints added (§8.1, §8.2). Every NFR now maps to an acceptance test (AT-202, AT-203, AT-208 extended). Ready for approval (issue #24). |
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer (issue #24), with the custom domain written as `<custom-domain>`. |
+| 2026-12-10 | 1.0.1 | First budget alert raised from 80% to 90% by the maintainer (issue #25). No requirement change. OQ-205 to OQ-208 are answered in the approved [plan](plan.md). |
