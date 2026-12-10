@@ -166,6 +166,8 @@ It stops at the first failing stage and prints its name after `FAILED:`. Add gro
 | `frontend` | Lint, format, types, component tests, build | Frontend |
 | `browser` | Browser tests at 360, 768 and 1280 px | Browser tests |
 
+To build and check the production image, which CI also does, run `scripts/verify-image.sh` the same way.
+
 The `http proxy error` lines of the browser tests are expected: they run without a backend on purpose.
 
 The checks one by one. Backend tests (Docker must be running: each test run starts its own disposable PostgreSQL

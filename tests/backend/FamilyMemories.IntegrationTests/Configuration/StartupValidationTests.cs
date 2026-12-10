@@ -11,6 +11,7 @@ namespace FamilyMemories.IntegrationTests.Configuration;
 public sealed class StartupValidationTests
 {
     private const string FAKE_SECRET = "fake-secret-for-tests-7Q2";
+    private const string SECRET_FILE = "ConnectionStrings__Database";
 
     [Theory]
     [InlineData(null)]
@@ -41,6 +42,52 @@ public sealed class StartupValidationTests
         var connectionString =
             $"Host=127.0.0.1;Port={GetClosedPort()};Database=family_memories;Username=test;Password=test";
         using var factory = new ApiFactory(connectionString);
+
+        using var client = factory.CreateClient();
+
+        Assert.NotNull(client);
+    }
+
+    [Fact]
+    public void Start_WithConnectionStringInSecretFile_Starts()
+    {
+        using var secrets = new TemporaryFolder();
+        secrets.Write(SECRET_FILE, "Host=127.0.0.1;Port=1;Database=family_memories;Username=test;Password=test\n");
+        using var factory = new ApiFactory(null) { SecretsDirectory = secrets.FolderPath };
+
+        using var client = factory.CreateClient();
+
+        Assert.NotNull(client);
+    }
+
+    [Fact]
+    public void Start_WithMalformedSecretFile_FailsWithoutTheValue()
+    {
+        using var secrets = new TemporaryFolder();
+        secrets.Write(SECRET_FILE, "Password=" + FAKE_SECRET + ";NotAConnectionKeyword=1");
+        using var factory = new ApiFactory("Host=localhost;Database=valid")
+        {
+            SecretsDirectory = secrets.FolderPath,
+        };
+
+        var exception = Record.Exception(() => factory.CreateClient());
+
+        Assert.NotNull(exception);
+        var diagnostics = string.Join(
+            Environment.NewLine, factory.Logs.Entries.Select(entry => $"{entry.Message} {entry.Exception}"));
+        Assert.Contains(ApiFactory.CONNECTION_STRING_KEY, diagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(FAKE_SECRET, diagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(FAKE_SECRET, exception.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Start_WithMissingSecretsDirectory_UsesTheOtherSettings()
+    {
+        using var secrets = new TemporaryFolder();
+        using var factory = new ApiFactory("Host=127.0.0.1;Port=1;Database=family_memories")
+        {
+            SecretsDirectory = Path.Combine(secrets.FolderPath, "missing"),
+        };
 
         using var client = factory.CreateClient();
 

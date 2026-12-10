@@ -1,4 +1,4 @@
-# Local development database only (SPEC-001 plan §6). Not used in Azure (SPEC-002).
+# Local development database only (SPEC-001 plan §6). Not used in production (SPEC-003).
 #
 # Start:  docker compose -f infra/compose.dev.yml up -d --wait
 # Stop:   docker compose -f infra/compose.dev.yml down      (keeps the data volume)

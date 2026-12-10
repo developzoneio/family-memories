@@ -18,7 +18,7 @@ export default defineConfig({
     // Fail instead of moving to another port, so the documented address stays true (US-001 scenario 1).
     strictPort: true,
     proxy: {
-      // Same-origin `/api` calls, as in Azure Static Web Apps; no CORS policy (Frontend Design INT-01).
+      // Same-origin `/api` calls, as in production; no CORS policy (Frontend Design INT-01).
       '/api': {
         // Only the browser tests override this, to run without a backend (playwright.config.ts).
         target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:5080',
