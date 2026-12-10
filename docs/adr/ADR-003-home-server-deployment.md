@@ -50,9 +50,9 @@ does not work away from home; opening a router port, which exposes the home addr
 ## Follow-up
 
 - SPEC-003 *Home Server Deployment*: approved v1.0.0.
-- Design rows that name Azure are replaced when the SPEC-003 plan is approved; until then each design carries a notice.
+- Design rows that named Azure: synchronized with the approved SPEC-003 plan.
 - The Azure deployment workflow (`.github/workflows/deploy.yml`) cannot deploy without an Azure environment. The SPEC-003
-  plan decides what happens to it.
+  plan deletes it in Gate D.
 
 ## References
 

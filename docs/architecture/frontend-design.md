@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.2.0  
+> **Version:** 1.3.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -9,8 +9,8 @@
 > SPEC-001 OQ-002, styling part)
 
 > **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
-> ([ADR-003](../adr/ADR-003-home-server-deployment.md)); Azure is deferred. Other rows that name Azure describe the deferred
-> design and are replaced when the [SPEC-003](../specs/003-home-server-deployment/spec.md) plan is approved.
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md), [plan](../specs/003-home-server-deployment/plan.md)); Azure is
+> deferred. Rows that still name Azure are history, or media storage that the Milestone 4 specification decides.
 
 ## 1. Purpose and how to read this document
 
@@ -85,16 +85,16 @@ milestone that needs it (FTC-23).
 |---|---|---|---|---|
 | FTC-01 | UI library | **React 19.3** (npm latest 19.3.1). | Confirmed | EV PRD-H03; SPEC-001 §2; M; VER |
 | FTC-02 | Language | **TypeScript ~6.0.3**, strict. Not 7: npm `latest` is 7.0.2, but typescript-eslint 8.74 supports only `typescript <6.1.0`, so TypeScript 7 would break linting. Revisit when typescript-eslint supports TypeScript 7. | Confirmed | M; VER |
-| FTC-03 | Build tool and dev server | **Vite 8** (npm 8.4) with `@vitejs/plugin-react` 6. The dev server proxies `/api` to the local API, so the same paths work locally and in Azure. | Confirmed | M; VER; BD API-01 |
-| FTC-04 | Application type | A **client-side single-page application** built to static files; **no server-side rendering and no Next.js**, because the product is private and needs no SEO. CG also gave simple deployment "cùng ASP.NET Core trên máy chủ tại nhà" (with ASP.NET Core on a home server) as a reason; that reason is **superseded** by ADR-001, and the conclusion holds because Static Web Apps serves static files. | Confirmed | M; ADR-001; CG |
+| FTC-03 | Build tool and dev server | **Vite 8** (npm 8.4) with `@vitejs/plugin-react` 6. The dev server proxies `/api` to the local API, so the same paths work locally and in production. | Confirmed | M; VER; BD API-01 |
+| FTC-04 | Application type | A **client-side single-page application** built to static files; **no server-side rendering and no Next.js**, because the product is private and needs no SEO. CG also gave simple deployment "cùng ASP.NET Core trên máy chủ tại nhà" (with ASP.NET Core on a home server) as a reason; that reason holds again since ADR-003. | Confirmed | M; ADR-003; CG |
 | FTC-05 | Styling | **Tailwind CSS 4** with `@tailwindcss/vite` (npm 4.3). Palette, typography and spacing become Tailwind theme tokens (VIS-04). | Confirmed | M; CG; VER |
 | FTC-06 | UI components and icons | **shadcn/ui** (CLI 4.x) and **Lucide React** (1.x). Components are copied into the project and edited toward the mockup's pastel violet, rounded, mobile-first look; only the components a milestone needs are added (Milestone 1: Button and Sheet for the mobile drawer). They cover the mockup's modal (SCR-04), drawer (SCR-11), select and tabs (SCR-06). | Confirmed | M; CG; MK |
-| FTC-07 | Routing | **React Router 8** (npm 8.5). It needs React ≥ 19.2.7, Node ≥ 22.22 and Vite 7+, all met; it is ESM-only, and DOM APIs come from `react-router/dom`. A new project has no v7-to-v8 migration cost. Azure Static Web Apps needs a fallback rule so that deep links load the app (OQ-F13). | Confirmed | M; VER; React Router upgrade guide |
+| FTC-07 | Routing | **React Router 8** (npm 8.5). It needs React ≥ 19.2.7, Node ≥ 22.22 and Vite 7+, all met; it is ESM-only, and DOM APIs come from `react-router/dom`. A new project has no v7-to-v8 migration cost. The API returns the app for deep links in production (OQ-F13). | Confirmed | M; VER; React Router upgrade guide |
 | FTC-08 | Translation | **i18next 27** with **react-i18next 18**; every UI string is a translation resource and Vietnamese is the default locale (QLT-08). Vietnamese has no plural forms, so ICU message syntax is not needed; react-intl is heavier and Lingui adds a compile step. | Confirmed | M; UX QLT-08; VER |
 | FTC-09 | Unit and component tests | **Vitest 5**, **jsdom 31** and **Testing Library** (React 16, jest-dom 8, user-event 14). | Confirmed | M; PLAN-001 §2, §8; VER |
 | FTC-10 | Browser tests | **Playwright** (npm 1.65) smoke tests at 360 px and 1280 px. | Confirmed | M; SPEC-001 NFR-003, AT-007; PLAN-001 §8 |
 | FTC-11 | Quality gate | **ESLint 10** with **typescript-eslint 8** for linting, **Prettier 3** for formatting (`prettier --check` in CI, like `dotnet format --verify-no-changes` on the backend), the TypeScript compiler for type checking, tests and the production build, all in CI and in the local verification script. | Confirmed | M ("dùng cả 2"); SPEC-001 FR-012, FR-013; PLAN-001 §9 |
-| FTC-12 | Toolchain pinning | **Node 24**, pinned in a tracked manifest (jsdom, Vitest, React Router 8, Orval and react-i18next all need Node 22 or later; the maintainer's machine runs 24.22.0). Dependencies installed from a lockfile with `npm ci`. CI and the Azure build use the same Node major. The manifest is `.nvmrc` (major `24`), read by CI through `actions/setup-node`, plus `engines.node` `>=24 <25` in `package.json`; the package manager is npm with `package-lock.json`. | Confirmed | M; PLAN-001 §2, §7; VER; PLAN-001 (#9) |
+| FTC-12 | Toolchain pinning | **Node 24**, pinned in a tracked manifest (jsdom, Vitest, React Router 8, Orval and react-i18next all need Node 22 or later; the maintainer's machine runs 24.22.0). Dependencies installed from a lockfile with `npm ci`. CI and the image build use the same Node major. The manifest is `.nvmrc` (major `24`), read by CI through `actions/setup-node`, plus `engines.node` `>=24 <25` in `package.json`; the package manager is npm with `package-lock.json`. | Confirmed | M; PLAN-001 §2, §7; VER; PLAN-001 (#9) |
 | FTC-13 | Not adopted | A native or hybrid mobile app; micro frontends; Redux; server-side rendering; **PhotoSwipe** (last released 2024-05-24); **Zustand** for now (FTC-15). | Confirmed | UX OUT-01; M; CG; VER |
 | FTC-14 | Server state | **TanStack Query 5** for cached backend data, loading states and paging, from Milestone 3. | Confirmed (choice) | M; CG |
 | FTC-15 | Client state | **No global state library** in the baseline. If Milestone 4 shows shared UI state such as an upload queue, Zustand is reconsidered then, together with TanStack Query mutations. | Confirmed | M |
@@ -243,7 +243,7 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| INT-01 | Every request uses a **relative path under `/api`** on the same origin as the page. The Vite dev proxy serves it locally; Static Web Apps serves it in Azure. No CORS policy and no API base URL setting. | Confirmed | BD API-01, AUT-02 |
+| INT-01 | Every request uses a **relative path under `/api`** on the same origin as the page. The Vite dev proxy serves it locally; the API serves it in production. No CORS policy and no API base URL setting. | Confirmed | BD API-01, AUT-02 |
 | INT-02 | The only Milestone 1 call is the optional health status (SHL-05). | Confirmed | SPEC-001 FR-009 … FR-011; PLAN-001 §3 |
 | INT-03 | A single frontend module owns HTTP calls, so that error handling, the cookie session and later CSRF protection are written once. It is `src/api/http-client.ts` (STR-11). | Confirmed | M; BD AUT-02, OQ-B02 |
 | INT-04 | API errors arrive as Problem Details. The UI shows a safe, translated message and never prints the response body. | Confirmed (no leak) / Proposal (mechanism) | SPEC-001 FR-011; BD API-05 |
@@ -329,7 +329,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
 | OQ-F11 | **Resolved 2026-11-29:** the Tablet class uses the mobile pattern and is checked at 768 px (LAY-04, TST-05). | — |
 | OQ-F12 | Frontend naming conventions beyond STR-13, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
-| OQ-F13 | **Resolved 2026-12-10:** `staticwebapp.config.json`, added in Milestone 2 Gate D (SPEC-002 plan §5, #25). Original question: Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
+| OQ-F13 | **Resolved 2026-12-10:** the API returns the app for unknown addresses outside `/api` (SPEC-003 plan §6, #60). Original question: Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
 | OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification; **deferred by the maintainer** on 2026-11-29 ("để quyết định sau") |
 | OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification; **deferred by the maintainer** on 2026-11-29 |
 
@@ -366,6 +366,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): FTC-12 (`.nvmrc` and `engines.node`, npm), SHL-03 ("Sắp ra mắt"), SHL-04 (omitted, not rendered), SHL-05 (`/api/health/ready`), STR-13, TST-04 (lint rule instead of a test). STR-06 enforcement and INT-04 mechanism stay Proposal. |
 | 2026-12-10 | 1.1.1 | OQ-F13 resolved by the SPEC-002 plan (issue #25). |
 | 2026-12-10 | 1.2.0 | ADR-003: FDR-07 names the home server; hosting notice added. |
+| 2026-12-10 | 1.3.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
