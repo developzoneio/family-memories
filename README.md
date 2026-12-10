@@ -11,8 +11,8 @@ docs/
 ├── specs/
 │   ├── 001-project-foundation/
 │   │   ├── spec.md                 # SPEC-001 v1.2.0, approved (health routes, PR #35)
-│   │   ├── plan.md                 # v1.0.0, approved (Gate B, issue #9)
-│   │   ├── tasks.md                # v1.0.0, approved (Gate C, issue #10)
+│   │   ├── plan.md                 # v1.1.0, approved (Gate B, issue #9; ADR-002)
+│   │   ├── tasks.md                # v1.0.1, approved (Gate C, issue #10)
 │   │   └── checklists/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   └── 002-azure-deployment/
@@ -30,7 +30,8 @@ docs/
 │       └── family-memories-product-evidence.md  # ChatGPT evidence export (source record)
 └── adr/
     ├── README.md                   # ADR policy and index
-    └── ADR-001-azure-deployment-target.md  # accepted 2026-11-27
+    ├── ADR-001-azure-deployment-target.md  # accepted 2026-11-27
+    └── ADR-002-windows-native-development.md  # accepted 2026-12-10
 ```
 
 See the register for the authoritative status of each file.
@@ -55,48 +56,49 @@ local foundation. Local development needs no Azure account and no public exposur
 
 ## Local development
 
-The supported and verified development environment is **Windows 11 with WSL2 and Ubuntu 24.04 LTS** (plan §2, §7).
-Every command below runs in the **Ubuntu shell**, from the repository root unless stated otherwise.
+The supported and verified development environment is **native Windows 11**
+([ADR-002](docs/adr/ADR-002-windows-native-development.md); plan §2, §7). Every command below runs in **PowerShell 7**,
+from the repository root unless stated otherwise.
 
 ### Prerequisites
 
 | Tool | Version | Notes |
 |---|---|---|
-| Windows 11 with WSL2 | Ubuntu 24.04 LTS distribution | Clone the repository **inside the WSL file system** (for example `~/src/family-memories`), not under `/mnt/c`: file watching is fast there and line endings stay LF. |
-| .NET SDK | **10.0.115** (`global.json`; later 10.0.1xx patches are accepted) | Install from the built-in Ubuntu feed: `sudo apt-get update && sudo apt-get install -y dotnet-sdk-10.0`. |
-| Node.js | **24** (`.nvmrc`) with npm | Install with [nvm](https://github.com/nvm-sh/nvm), then run `nvm install` in the repository root. |
-| Docker | Docker Engine in Ubuntu (verified), or Docker Desktop with WSL integration (equivalent) | Your user must be able to run `docker info` without `sudo`, and `docker compose version` must print Compose v2 or later. |
-| Git | Any current version | Configure `user.name`, `user.email` and a credential helper inside Ubuntu. |
+| Windows 11 | 64-bit | With PowerShell 7 (`winget install Microsoft.PowerShell`). |
+| .NET SDK | **10.0.115** (`global.json`; later 10.0.1xx patches are accepted) | `winget install Microsoft.DotNet.SDK.10 --version 10.0.115`; add `--force` if a newer SDK is already installed. SDKs install side by side, and `global.json` selects the right one. |
+| Node.js | **24** (`.nvmrc`) with npm | Install with [nvm-windows](https://github.com/coreybutler/nvm-windows), then `nvm install 24` and `nvm use 24`. `nvm use` changes Node for the **whole machine**, so switch back for other projects. |
+| Docker | Docker Desktop | `docker info` must work, and `docker compose version` must print Compose v2 or later. |
+| Git | Git for Windows | Configure `user.name` and `user.email`. Its Git Bash also runs `scripts/verify.sh` (Slice 5). |
 
 ### Setup
 
-```bash
+```powershell
 dotnet tool restore        # local tools from .config/dotnet-tools.json (dotnet-ef)
-nvm install                # Node version from .nvmrc
+dotnet restore FamilyMemories.slnx
 
 # 1. Local database settings. infra/.env is ignored by Git; choose your own local password in it.
-cp infra/.env.example infra/.env
+Copy-Item infra/.env.example infra/.env
 
 # 2. Start the database and wait until it is healthy
 docker compose -f infra/compose.dev.yml up -d --wait
 
-# 3. Give the API its connection string through .NET user secrets (stored in ~/.microsoft/usersecrets,
-#    outside the repository), built from the values in infra/.env
-set -a; . infra/.env; set +a
-dotnet user-secrets set "ConnectionStrings:Database" \
-  "Host=127.0.0.1;Port=$POSTGRES_PORT;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD" \
-  --project src/backend/FamilyMemories.Api
+# 3. Give the API its connection string through .NET user secrets (stored in your Windows profile, outside the
+#    repository), built from the values in infra/.env
+$db = @{}
+Get-Content infra/.env | Where-Object { $_ -match '^(\w+)=(.*)$' } | ForEach-Object { $db[$Matches[1]] = $Matches[2] }
+$connection = "Host=127.0.0.1;Port=$($db.POSTGRES_PORT);Database=$($db.POSTGRES_DB);" +
+    "Username=$($db.POSTGRES_USER);Password=$($db.POSTGRES_PASSWORD)"
+dotnet user-secrets set "ConnectionStrings:Database" $connection --project src/backend/FamilyMemories.Api
 
 # 4. Apply the database migrations. Never automatic at API startup; running it again is a safe no-op.
-dotnet ef database update \
-  --project src/backend/FamilyMemories.Infrastructure --startup-project src/backend/FamilyMemories.Api
+dotnet ef database update --project src/backend/FamilyMemories.Infrastructure --startup-project src/backend/FamilyMemories.Api
 ```
 
 Instead of user secrets, the API also reads the environment variable `ConnectionStrings__Database`.
 
 ### Start
 
-```bash
+```powershell
 docker compose -f infra/compose.dev.yml up -d --wait     # database on 127.0.0.1 only
 dotnet run --project src/backend/FamilyMemories.Api      # API on http://127.0.0.1:5080 (Ctrl+C stops it)
 ```
@@ -108,7 +110,7 @@ The frontend command is added with Slice 4 (issue #14).
 
 ### Stop
 
-```bash
+```powershell
 docker compose -f infra/compose.dev.yml down             # stops the database and KEEPS its data
 ```
 
@@ -118,7 +120,7 @@ and migration history.
 **Reset the local database (destructive).** ⚠️ The command below **permanently deletes all local database data**.
 Use it only when you want an empty database; afterwards run Setup steps 2 and 4 again.
 
-```bash
+```powershell
 docker compose -f infra/compose.dev.yml down -v           # DELETES the data volume
 ```
 
@@ -127,29 +129,26 @@ docker compose -f infra/compose.dev.yml down -v           # DELETES the data vol
 Backend tests (Docker must be running: each test run starts its own disposable PostgreSQL containers and never
 touches the Compose database):
 
-```bash
+```powershell
 dotnet test
 ```
 
 Check a running API by hand:
 
-```bash
-curl -i http://127.0.0.1:5080/api/health/live     # 200 {"status":"healthy"} while the API process serves HTTP
-curl -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"} if the database is reachable,
-                                                  # 503 {"status":"unhealthy"} if it is not
+```powershell
+curl.exe -i http://127.0.0.1:5080/api/health/live     # 200 {"status":"healthy"} while the API process serves HTTP
+curl.exe -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"} if the database is reachable,
+                                                      # 503 {"status":"unhealthy"} if it is not
 ```
 
 The single verification command (`scripts/verify.sh`) is added with Slice 5 (issue #15).
 
 ### Troubleshooting
 
-- **`node` or `npm` resolves to `/mnt/c/...`:** WSL appends the Windows `PATH`, so the Windows Node can run by
-  mistake. Load nvm (`nvm use`) and check that `which node npm` points to `~/.nvm/...`.
+- **`node --version` is not 24:** run `nvm use 24` (see Prerequisites).
 - **`dotnet --version` is not 10.0.1xx:** another SDK is installed or selected; `global.json` requires the
   10.0.1xx band.
-- **`docker compose` fails with `unknown shorthand flag: 'f'`:** the Compose plugin is missing. With Ubuntu's
-  `docker.io` package, install `docker-compose-v2`; with Docker Desktop, enable WSL integration for the Ubuntu
-  distribution (Settings > Resources > WSL integration).
+- **`docker` cannot connect to the Docker daemon:** start Docker Desktop and wait until it reports that it is running.
 - **`required variable POSTGRES_... is missing a value`:** `infra/.env` does not exist; run Setup step 1.
 - **The API stops with `The configuration value 'ConnectionStrings:Database' is missing` (or `is not a valid
   PostgreSQL connection string`):** run Setup step 3. The message never shows the value, because it contains the
@@ -165,14 +164,15 @@ The single verification command (`scripts/verify.sh`) is added with Slice 5 (iss
   password, and `3D000`: wrong database name, so fix the connection string (Setup step 3). Readiness recovers on its
   own, without restarting the API.
 - **`dotnet run` fails with `address already in use` for port 5080:** another process holds the port; stop it
-  (`ss -ltnp | grep 5080` shows which).
+  (`Get-NetTCPConnection -LocalPort 5080 -State Listen` shows its process ID). The same applies to port 5432: a database
+  left running in WSL2 also holds it.
 
 ## Implementing a slice with Claude Code
 
 The project skill [`implement-slice`](.claude/skills/implement-slice/SKILL.md) runs one Gate D issue task by task
 from [`tasks.md`](docs/specs/001-project-foundation/tasks.md): it checks the environment, writes tests first, proves
 each **Done when**, and stops for the maintainer's review before it commits. Start Claude Code in the repository root
-inside Ubuntu and run, for example:
+and run, for example:
 
 ```text
 /implement-slice 12
@@ -183,8 +183,8 @@ inside Ubuntu and run, for example:
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
 - SPEC-002 Azure Deployment: **Draft**; follows SPEC-001.
-- `plan.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #9); Gate B complete. Every technology choice
-  is ratified and recorded in its owning design: Windows 11 with WSL2 and Ubuntu 24.04 LTS, PostgreSQL 18 in Docker
+- `plan.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #9), v1.1.0 after ADR-002; Gate B complete. Every
+  technology choice is ratified and recorded in its owning design: native Windows 11 (ADR-002), PostgreSQL 18 in Docker
   Compose with native toolchains, GitHub Actions, xUnit v3 with Testcontainers, pinned toolchains and fixed ports.
 - Product Requirements: **Approved v1.0.0** by maintainer (2026-11-27, issue #2, PR #34).
 - Backend Design: **Approved v1.0.0** by maintainer (2026-11-27, issue #3, PR #35); v1.1.0 confirms the plan

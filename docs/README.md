@@ -18,6 +18,7 @@ This folder holds the Spec-Driven Development (SDD) documents for Family Memorie
 | Design | [design/ui-ux-reference.md](design/ui-ux-reference.md) | Approved UI/UX mockup reference, provenance and images |
 | Decisions | [adr/README.md](adr/README.md) | ADR policy and index: when an ADR is required, naming, lifecycle, template |
 | Decisions | [adr/ADR-001-azure-deployment-target.md](adr/ADR-001-azure-deployment-target.md) | Production deployment target: Azure |
+| Decisions | [adr/ADR-002-windows-native-development.md](adr/ADR-002-windows-native-development.md) | Development environment: native Windows 11 |
 | SPEC-001 | [specs/001-project-foundation/spec.md](specs/001-project-foundation/spec.md) | Project Foundation behavioral requirements |
 | SPEC-001 | [specs/001-project-foundation/plan.md](specs/001-project-foundation/plan.md) | Technical implementation plan (approved v1.0.0) |
 | SPEC-001 | [specs/001-project-foundation/tasks.md](specs/001-project-foundation/tasks.md) | Implementation task breakdown (approved v1.0.0) |

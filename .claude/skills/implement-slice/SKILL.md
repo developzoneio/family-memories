@@ -30,13 +30,12 @@ If `tasks.md` §2 disagrees with this table, `tasks.md` wins.
 
 Run these and show the results. Do not work around a failure; tell the maintainer what to fix.
 
-1. **Environment** (plan §7, Technical Design ENV-06): Ubuntu 24.04 in WSL2; the repository is inside the WSL file
-   system (its path starts with `/home/`, never `/mnt/c`).
+1. **Environment** (plan §7, Technical Design ENV-06, ADR-002): native Windows 11 with PowerShell 7.
 2. `dotnet --version` is in the 10.0.1xx band and not lower than `global.json`; `dotnet tool restore` succeeds.
-3. After `nvm use`, `which node npm` points to `~/.nvm/...` (the Windows Node under `/mnt/c` must not be used) and
-   `node --version` is `v24.*`.
-4. `docker info` works without `sudo` (needed by Compose and Testcontainers).
-5. `git config user.name` and `user.email` are set; a push will need a credential helper.
+3. `node --version` is `v24.*`. nvm-windows changes Node for the whole machine, so do not run `nvm use` yourself: put the
+   installed Node 24 folder (`<nvm root>\v24.*`) first in `PATH` for your own commands, or ask the maintainer.
+4. `docker info` works with Docker Desktop (needed by Compose and Testcontainers).
+5. `git config user.name` and `user.email` are set.
 6. The issue is open, has no `blocked` label, and every issue in "Must be merged first" is closed. Read the issue
    body: its task checklist is the status of record (tasks §1).
 7. `git status` is clean. Create the branch from the latest integration branch:
@@ -101,6 +100,8 @@ After each task, give a one-line status: task, Done when, result.
 - A probe must fail for the reason it tests: Vite 8 refuses a second dev server in the same project before it checks
   the port, so test `strictPort` with another process holding the port.
 - `src/backend/FamilyMemories.Api/Properties/launchSettings.json` still has template ports until **T-308** fixes it.
+- `bash` in PowerShell can start WSL; run `.sh` scripts with Git Bash (`C:\Program Files\Git\bin\bash.exe`).
+- Windows ignores case in file names and CI does not: match the case of every import path.
 
 ## 6. Before committing — stop for review
 
