@@ -8,6 +8,9 @@
 
 Azure resources are created only in Gate D (issue #28), from the reviewed runbook (issue #26).
 
+> **Deferred, 2026-12-10:** production runs on the maintainer's home server instead
+> ([ADR-003](../../adr/ADR-003-home-server-deployment.md)). This document is kept as the starting point if Azure returns. **Do not follow it now.**
+
 ## 1. Architecture
 
 ```text

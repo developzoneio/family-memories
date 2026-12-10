@@ -6,7 +6,7 @@
 > **Status:** Approved v1.2.0 — project maintainer, 2026-11-27 (health routes moved under `/api`; issue #3;
 > confirmed by merging PR #35). v1.1.0 approved 2026-11-27 (confirmed by merging PR #19); v1.0.0 approved 2026-11-11 (confirmed in
 > chat). v1.1.0 added the hosting amendment per [ADR-001](../../adr/ADR-001-azure-deployment-target.md)  
-> **Version:** 1.2.0 (health routes `/api/health/live` and `/api/health/ready`; other behavior unchanged)  
+> **Version:** 1.2.1 (deployment target wording, ADR-003); 1.2.0 (health routes `/api/health/live` and `/api/health/ready`; other behavior unchanged)  
 > **Created:** 2026-11-11  
 > **Specification owner:** Project maintainer
 
@@ -22,9 +22,9 @@ The following decisions are inherited from prior Family Memories planning, not n
 
 - **Product:** private family photo-sharing web application.
 - **Frontend:** React, usable in desktop and mobile browsers; this is not a native mobile app.
-- **Deployment target:** Microsoft Azure (changed 2026-11-27 by [ADR-001](../../adr/ADR-001-azure-deployment-target.md);
-  previously self-hosted at home). Azure provisioning and deployment are specified in
-  [SPEC-002](../002-azure-deployment/spec.md), not here.
+- **Deployment target:** the maintainer's home server (changed 2026-12-10 by
+  [ADR-003](../../adr/ADR-003-home-server-deployment.md); Azure before that). Deployment is specified in
+  [SPEC-003](../003-home-server-deployment/spec.md), not here.
 - **Expected scale:** medium.
 - **Visibility model:** family-scoped content.
 - **Photo behavior in the eventual product:** manual upload and support for original and optimized renditions.
@@ -112,7 +112,7 @@ All MUST requirements are in scope for acceptance of SPEC-001.
 | FR-011 | Frontend/backend service failures MUST be diagnosable without leaking secrets or crashing the basic frontend shell. | US-001, US-004 |
 | FR-012 | The repository MUST expose documented local validation commands for frontend, backend, and automated tests. | US-005 |
 | FR-013 | CI MUST execute the defined baseline checks on changes proposed for merging and report a failing status on a failed check. | US-005 |
-| FR-014 | Documentation MUST describe how local infrastructure relates to the intended Azure deployment (SPEC-002), but production deployment itself is not implemented in this specification. | US-001 |
+| FR-014 | Documentation MUST describe how local infrastructure relates to the intended production deployment (SPEC-003), but production deployment itself is not implemented in this specification. | US-001 |
 
 ## 6. Nonfunctional and security requirements
 
@@ -163,7 +163,7 @@ The exclusion of media and authorization features does **not** weaken the projec
 | AT-008 | Verify unimplemented operations are plainly disabled/labeled and don't persist data | FR-010 |
 | AT-009 | Stop backend; verify frontend shell remains viewable and status is understandable | FR-011 |
 | AT-010 | Run documented local checks and CI; introduce intentional failed test and observe CI fail | FR-012, FR-013 |
-| AT-011 | Verify dev setup requires no public exposure or router forwarding and README explains the future Azure deployment boundary (SPEC-002) | FR-014, NFR-002 |
+| AT-011 | Verify dev setup requires no public exposure or router forwarding and README explains the future production deployment boundary (SPEC-003) | FR-014, NFR-002 |
 
 ## 10. Dependencies and assumptions
 
@@ -214,6 +214,7 @@ SPEC-001 is complete only when:
 | 2026-11-26 | 1.0.0 | Administrative fix: feature branch name, Definition of Done approval checkbox (issue #1). |
 | 2026-11-27 | 1.1.0 | Deployment target changed from home self-hosting to Azure per ADR-001: §2 context, FR-014, §8 exclusions, AT-011. NFR-002 (local-only development) unchanged. Azure work moved to SPEC-002. |
 | 2026-11-27 | 1.2.0 | Health routes moved from `/health/live` and `/health/ready` to `/api/health/live` and `/api/health/ready` (US-002 scenarios, FR-003, FR-004, §7), because Azure Static Web Apps forwards only `/api/*` to the API. Resolves SPEC-002 OQ-209 and GAP-12. Status semantics unchanged. Maintainer decision in session (issue #3); approved 2026-11-27, confirmed by merging PR #35. |
+| 2026-12-10 | 1.2.1 | Deployment target wording follows ADR-003: §2, FR-014, AT-011. No behavior change. |
 | 2026-11-29 | 1.2.0 | Administrative: OQ-003, OQ-004 and OQ-005 in §11 marked resolved with the maintainer decisions recorded in `plan.md` (issue #6). No requirement change, so the version is unchanged. |
 | 2026-11-29 | 1.2.0 | Administrative: OQ-001 and OQ-002 in §11 marked resolved with the decisions already recorded in the Technical Design (issue #5) and the Backend and Frontend Designs (issues #3, #4), found during the review checklist audit (issue #7). No requirement change, so the version is unchanged. |
 | 2026-12-10 | 1.2.0 | Administrative: OQ-003 in §11 annotated with ADR-002 (native Windows 11 replaces WSL2). No requirement change, so the version is unchanged. |

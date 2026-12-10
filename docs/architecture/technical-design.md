@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.4.0  
+> **Version:** 1.5.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -10,6 +10,10 @@
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#5](https://github.com/developzoneio/family-memories/issues/5) (DES-004, DOC-04, GAP-05;
 > SPEC-001 OQ-001)
+
+> **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md)); Azure is deferred. Other rows that name Azure describe the deferred
+> design and are replaced when the [SPEC-003](../specs/003-home-server-deployment/spec.md) plan is approved.
 
 ## 1. Purpose and how to read this document
 
@@ -90,7 +94,7 @@ From Milestone 4: Azure Blob Storage for photo files (CTX-05)
 | OWN-01c | Backend stack, structure, API, data, configuration, logging, error handling, C# conventions | DES-002 Backend Design | Confirmed | DES-002 §1 |
 | OWN-01d | Frontend stack, layout, visual language, Milestone 1 shell, frontend testing and structure | DES-003 Frontend Design | Confirmed | DES-003 §1 |
 | OWN-01e | Approved mockup images and their provenance | DES-005 UI/UX reference (`docs/design/`) | Confirmed | DES-005 |
-| OWN-01f | Hosting services and provisioning method | ADR-001; environment detail in SPEC-002 and its plan and runbook | Confirmed | ADR-001 |
+| OWN-01f | Hosting | ADR-003; environment detail in SPEC-003 and its plan and runbook | Confirmed | ADR-003 |
 | OWN-01g | Development OS, local infrastructure and CI provider | SPEC-001 `plan.md`, decided under issue [#6](https://github.com/developzoneio/family-memories/issues/6) | Confirmed | SPEC-001 OQ-003 … OQ-005 (resolved 2026-11-29); PLAN-001 §2 |
 | OWN-01h | System context, decision ownership, milestone map, Milestone 1 boundary, cross-cutting rules | This document | Confirmed | M |
 | OWN-01i | Document inventory and status of every document | [SDD Document Register](../SDD-DOCUMENT-REGISTER.md) | Confirmed | SDD-REG-001 §1 |
@@ -102,7 +106,7 @@ From Milestone 4: Azure Blob Storage for photo files (CTX-05)
 | ID | Milestone | Specification | Status | Design direction already recorded | Label | Source |
 |---|---|---|---|---|---|---|
 | MIL-01 | **M1 Project Foundation**: local development, health checks, baseline database, responsive shell, tests, CI | SPEC-001 | Approved v1.2.0; plan draft | DES-002 ARC-07, DAT-06; DES-003 §10, FTC-23 | Confirmed | DES-001 MS-01 |
-| MIL-02 | **M2 Azure Deployment**: one Azure environment, runbook, HTTPS, secrets, alerts, backup drill, budget | SPEC-002 | Approved v1.0.1; plan approved v1.0.0 | ADR-001; DES-002 DAT-05, CFG-03 | Confirmed | DES-001 MS-02 |
+| MIL-02 | **M2 Home Server Deployment**: runbook, HTTPS through Cloudflare Tunnel, secrets, alerts, backup and restore | SPEC-003 | Approved v1.0.0 | ADR-003 | Confirmed (target) / Proposal (detail) | DES-001 MS-02; ADR-003 |
 | MIL-03 | **M3** Authentication, family and invite links, Admin and Member roles | Not written | — | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
 | MIL-04 | **M4** Photo upload and renditions, including the storage design | Not written | — | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
 | MIL-05 | **M5** Photo posts and timeline, with comments and reactions | Not written | — | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
@@ -166,7 +170,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 |---|---|---|---|
 | ENV-01 | **Local** (SPEC-001): on native Windows (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3; [ADR-002](../adr/ADR-002-windows-native-development.md) |
 | ENV-02 | **CI**: every pull request runs the baseline checks on **GitHub Actions** Ubuntu runners with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. | Confirmed | SPEC-001 FR-013; SPEC-001 OQ-005 (resolved); PLAN-001 §2, §9 |
-| ENV-03 | **Azure** (SPEC-002): one environment only, with no staging, created manually in the Portal from a runbook. | Confirmed | ADR-001; SPEC-002 §6 |
+| ENV-03 | **Home server** (SPEC-003): one environment only, with no staging, set up manually from a runbook. | Confirmed (target) / Proposal (detail) | ADR-003; SPEC-003 §6 |
 | ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Confirmed | DES-002 CFG-01; PLAN-001 R-005; PLAN-001 (#9) |
 | ENV-05 | Local development and CI never need an Azure account. | Confirmed | SPEC-002 NFR-206; SPEC-001 FR-002 |
 | ENV-06 | The supported development environment is **native Windows 11**. CI (ENV-02) and App Service run Linux, so CI is the check for Linux behavior such as case-sensitive paths; other development environments are not verified. | Confirmed | [ADR-002](../adr/ADR-002-windows-native-development.md); PLAN-001 §2, §7 |
@@ -212,7 +216,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | Before | Now | Source |
 |---|---|---|
 | Original ChatGPT Technical Design Document of 2026-10-30 (never exported, not recovered). | This document. | M; Section 2 |
-| Home self-hosting, which the original Technical Design assumed. | Microsoft Azure. | ADR-001 |
+| Home self-hosting, which the original Technical Design assumed. | Microsoft Azure on 2026-11-27; the home server again since 2026-12-10. | ADR-001; ADR-003 |
 | SPEC-001 OQ-001: Milestone 1 scope in the original Technical Design unknown. | Resolved by the agreement in Section 6.3 (BND-01 … BND-05). | M |
 
 ## 10. Open questions
@@ -234,3 +238,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-11-29 | 1.2.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ENV-04, QA-01 (backend part), QA-02, QA-03, QA-06 (exact Debian image tag, same in Compose and Testcontainers), QA-07 (C# part), SEC-06. No other change. |
 | 2026-12-10 | 1.3.0 | Synchronized with [ADR-002](../adr/ADR-002-windows-native-development.md): ENV-01 and ENV-06 now name native Windows 11 instead of WSL2; OQ-T02 annotated. |
 | 2026-12-10 | 1.4.0 | Synchronized with the approved SPEC-002 and its plan (issue #25): MIL-02, ENV-03, OPS-04 and OPS-05 Confirmed. |
+| 2026-12-10 | 1.5.0 | ADR-003: OWN-01f, MIL-02 and ENV-03 name the home server; hosting notice added. |

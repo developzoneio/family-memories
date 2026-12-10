@@ -1,7 +1,7 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.2.0  
+> **Version:** 1.3.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
 > proposals ratified with the SPEC-001 plan (issue #9)  
@@ -9,6 +9,10 @@
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#3](https://github.com/developzoneio/family-memories/issues/3) (DES-002, DOC-02, GAP-03,
 > GAP-06, GAP-12; SPEC-001 OQ-002)
+
+> **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md)); Azure is deferred. Other rows that name Azure describe the deferred
+> design and are replaced when the [SPEC-003](../specs/003-home-server-deployment/spec.md) plan is approved.
 
 ## 1. Purpose and how to read this document
 
@@ -53,7 +57,7 @@ therefore **replaces** those earlier designs; nothing from them is carried over.
 | DRV-03 | **Medium scale:** up to 50 members and about 10,000 photos a year, with few members online at once. | Confirmed | DES-001 QLT-01 |
 | DRV-04 | Photos only (JPEG, PNG, HEIC, up to 25 MB); each kept as an unchanged original plus an optimized rendition. | Confirmed | DES-001 CAP-01, CAP-02, CAP-10 |
 | DRV-05 | Content is **never shared outside the family**; no real family data in Azure before authentication exists. | Confirmed | DES-001 PRV-02, PRV-05 |
-| DRV-06 | Production on Azure App Service (Linux), behind Azure Static Web Apps, which forwards only `/api/*` to the API. Requests through Static Web Apps time out after 45 seconds. | Confirmed | ADR-001 |
+| DRV-06 | Production on the maintainer's Windows home server, published through Cloudflare Tunnel. Requests are limited to 100 MB. | Confirmed | ADR-003 |
 | DRV-07 | The backend is maintained by a very small team, so operational and structural simplicity beats flexibility. | Proposal | This document; follows from DRV-03 |
 
 ## 4. Technology stack
@@ -223,3 +227,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | 2026-11-27 | 1.0.0 | Approved by the maintainer after review of PR #35. No content change from the reviewed draft. Open questions OQ-B01 … OQ-B08 move to the specifications named in Section 15. |
 | 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ARC-03, ARC-06, ARC-07, ARC-08 (UnitTests from Milestone 3), STK-07 (xUnit v3, Testcontainers locally and in CI), STK-08 (synchronized with #6), DAT-01, DAT-06, CFG-01, CFG-02 (no connectivity check at startup), LOG-01 (W3C trace ID), LOG-02, API-05 (health keeps its own shape), ERR-02 (single handler; base classes stay Proposal), CON-10 (analyzer and review split, IDE0100 disabled). Still Proposal, deferred to the milestone that needs them: ARC-04, ARC-05, DAT-02 … DAT-04 (Milestone 3) and the DAT-05 bundle (SPEC-002). |
 | 2026-12-10 | 1.2.0 | Recorded the approved SPEC-002 plan (issue #25): DAT-05 (no migration bundle) and LOG-03 Confirmed; OQ-B06 and OQ-B07 resolved. |
+| 2026-12-10 | 1.3.0 | ADR-003: DRV-06 names the home server; hosting notice added. |

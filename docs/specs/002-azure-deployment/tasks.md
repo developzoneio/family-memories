@@ -7,6 +7,9 @@
 > **Version:** 1.0.0  
 > **Last updated:** 2026-12-10
 
+> **Deferred, 2026-12-10:** production runs on the maintainer's home server instead
+> ([ADR-003](../../adr/ADR-003-home-server-deployment.md)). This document is kept as the starting point if Azure returns. **Do not follow it now.**
+
 ## 1. How to use this document
 
 This file defines the tasks; their status is the checklist of each slice issue. The rules of

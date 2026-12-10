@@ -16,6 +16,9 @@ How to use it:
 - **This repository is public.** Never write a real value from Section 1, a password or a screenshot showing one here,
   in an issue or in a pull request.
 
+> **Deferred, 2026-12-10:** production runs on the maintainer's home server instead
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md)). This document is kept as the starting point if Azure returns. **Do not follow it now.**
+
 ## 1. Prepare
 
 ### 1.1 Values to choose and keep outside the repository

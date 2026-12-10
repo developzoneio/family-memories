@@ -16,15 +16,17 @@ docs/
 │   │   ├── verification.md         # v1.0.0, AT-001 … AT-011 passed (Gate D, issue #16)
 │   │   └── checklists/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
-│   └── 002-azure-deployment/
-│       ├── spec.md                 # SPEC-002 v1.0.1, approved (Gate A, issue #24)
+│   ├── 003-home-server-deployment/
+│   │   └── spec.md                 # SPEC-003 v1.0.0, approved
+│   └── 002-azure-deployment/       # deferred (ADR-003)
+│       ├── spec.md                 # SPEC-002 v1.0.1, deferred (ADR-003)
 │       ├── plan.md                 # v1.0.0, approved (issue #25)
 │       ├── tasks.md                # v1.0.0, approved (Gate C, issue #27)
 │       └── checklists/
 │           └── requirements.md     # review checklist; complete (issue #24)
 ├── operations/
-│   ├── azure-portal-runbook.md     # Azure runbook v1.0.0, approved (issue #26)
-│   └── release-guide.md            # release, rollback, restore; v1.0.0, approved (issue #56)
+│   ├── azure-portal-runbook.md     # Azure runbook, deferred (ADR-003)
+│   └── release-guide.md            # Azure release guide, deferred (ADR-003)
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
 │   ├── frontend-design.md          # frontend design v1.0.0, approved
@@ -38,8 +40,9 @@ docs/
 │       └── family-memories-product-evidence.md  # ChatGPT evidence export (source record)
 └── adr/
     ├── README.md                   # ADR policy and index
-    ├── ADR-001-azure-deployment-target.md  # accepted 2026-11-27
-    └── ADR-002-windows-native-development.md  # accepted 2026-12-10
+    ├── ADR-001-azure-deployment-target.md  # superseded by ADR-003
+    ├── ADR-002-windows-native-development.md  # accepted 2026-12-10
+    └── ADR-003-home-server-deployment.md  # accepted 2026-12-10
 ```
 
 See the register for the authoritative status of each file.
@@ -56,11 +59,11 @@ Whenever a document is generated, renamed, approved, or superseded, **update `do
 
 ## Deployment target
 
-Production runs on **Microsoft Azure** ([ADR-001](docs/adr/ADR-001-azure-deployment-target.md), replacing the earlier
-home self-hosting plan): Azure Static Web Apps for the React frontend, Azure App Service (Linux) for the API, Azure
-Database for PostgreSQL Flexible Server, and Azure Key Vault for secrets, provisioned manually in the Azure Portal.
-Deployment is specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (approved) and is **not** part of the
-local foundation. Local development needs no Azure account and no public exposure. No Azure resources exist yet.
+Production runs on **the maintainer's home server**, a Windows computer published through Cloudflare Tunnel
+([ADR-003](docs/adr/ADR-003-home-server-deployment.md)). It is specified in
+[SPEC-003](docs/specs/003-home-server-deployment/spec.md) (approved) and is **not** part of the local foundation. Azure
+([SPEC-002](docs/specs/002-azure-deployment/spec.md)) is deferred; no Azure resource exists. Local development needs
+neither, and no public exposure.
 
 ## Local development
 
@@ -111,7 +114,7 @@ docker compose -f infra/compose.dev.yml up -d --wait     # database on 127.0.0.1
 dotnet run --project src/backend/FamilyMemories.Api      # API on http://127.0.0.1:5080 (Ctrl+C stops it)
 ```
 
-The API listens on loopback over HTTP only; HTTPS is provided by Azure in production (SPEC-002). It never applies
+The API listens on loopback over HTTP only; HTTPS is provided by Cloudflare in production (SPEC-003). It never applies
 migrations at startup: run Setup step 4 after pulling a change that adds one.
 
 In a second terminal, start the frontend and open <http://localhost:5173>:
@@ -224,8 +227,8 @@ curl.exe -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"}
 Everything above is for **local development only**. The database, the API and the frontend listen on this machine's
 loopback address, so no public exposure, inbound port or router port forwarding is needed, and none should be set up.
 
-**Production** will run on Microsoft Azure, as specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (approved).
-Deployment is not part of this milestone: CI only checks pull requests and deploys nothing. The local database and its
+**Production** will run on the maintainer's home server, as specified in
+[SPEC-003](docs/specs/003-home-server-deployment/spec.md) (approved). CI only checks the code and deploys nothing. The local database and its
 password are never used in production, and no real family data may be stored until sign-in exists.
 
 ## Implementing a slice with Claude Code
@@ -245,9 +248,7 @@ and run, for example:
   ([`verification.md`](docs/specs/001-project-foundation/verification.md)).
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
-- SPEC-002 Azure Deployment: **Approved v1.0.1** and its plan **Approved v1.0.0** by maintainer (2026-12-10,
-  issues #24, #25); the [Portal runbook](docs/operations/azure-portal-runbook.md) and `tasks.md` are approved (issues #26, #27),
-  so Gates A, B and C are complete.
+- SPEC-003 Home Server Deployment: **Approved v1.0.0** (ADR-003, 2026-12-10); SPEC-002 Azure Deployment is **deferred**.
 - `plan.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #9), v1.1.0 after ADR-002; Gate B complete. Every
   technology choice is ratified and recorded in its owning design: native Windows 11 (ADR-002), PostgreSQL 18 in Docker
   Compose with native toolchains, GitHub Actions, xUnit v3 with Testcontainers, pinned toolchains and fixed ports.
