@@ -1,10 +1,11 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.2.0  
+> **Version:** 1.3.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
-> confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
+> confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
+> Sections 7 and 10 with ADR-002 (native Windows development)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#5](https://github.com/developzoneio/family-memories/issues/5) (DES-004, DOC-04, GAP-05;
@@ -163,12 +164,12 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| ENV-01 | **Local** (SPEC-001): inside WSL2 (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3 |
+| ENV-01 | **Local** (SPEC-001): on native Windows (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3; [ADR-002](../adr/ADR-002-windows-native-development.md) |
 | ENV-02 | **CI**: every pull request runs the baseline checks on **GitHub Actions** Ubuntu runners with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. | Confirmed | SPEC-001 FR-013; SPEC-001 OQ-005 (resolved); PLAN-001 §2, §9 |
 | ENV-03 | **Azure** (SPEC-002): one environment only, with no staging, created manually in the Portal from a runbook. | Confirmed (manual Portal) / Proposal (single environment) | ADR-001; SPEC-002 §6 |
 | ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Confirmed | DES-002 CFG-01; PLAN-001 R-005; PLAN-001 (#9) |
 | ENV-05 | Local development and CI never need an Azure account. | Confirmed | SPEC-002 NFR-206; SPEC-001 FR-002 |
-| ENV-06 | The supported development environment is **Windows 11 with WSL2, Ubuntu 24.04 LTS**, with the repository inside the WSL file system. It matches the Linux CI runner and App Service; other environments are not verified. | Confirmed | SPEC-001 OQ-003 (resolved); PLAN-001 §2, §7 |
+| ENV-06 | The supported development environment is **native Windows 11**. CI (ENV-02) and App Service run Linux, so CI is the check for Linux behavior such as case-sensitive paths; other development environments are not verified. | Confirmed | [ADR-002](../adr/ADR-002-windows-native-development.md); PLAN-001 §2, §7 |
 
 ## 8. Cross-cutting rules
 
@@ -219,7 +220,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | ID | Question | Decide in |
 |---|---|---|
 | OQ-T01 | **Partly resolved 2026-11-29:** existing family photos must be imported (BND-06), in their own milestone after M7 (MIL-10). Still open: from which sources, roughly how many photos, and how imported photos get their date on the timeline, given that reading capture dates from photo metadata is out of scope for now (DES-001 OUT-06). | Maintainer, before the import milestone's specification |
-| OQ-T02 | **Resolved 2026-11-29 (issue [#6](https://github.com/developzoneio/family-memories/issues/6)):** Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions (ENV-01, ENV-02, ENV-06). | — |
+| OQ-T02 | **Resolved 2026-11-29 (issue [#6](https://github.com/developzoneio/family-memories/issues/6)):** Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions (ENV-01, ENV-02, ENV-06). The environment is native Windows 11 since 2026-12-10 ([ADR-002](../adr/ADR-002-windows-native-development.md)). | — |
 | OQ-T03 | Where notifications, search and filter, and a possible video capability fit in the milestones. | DES-001 MS-06 (OQ-P17) |
 | OQ-T04 | Data residency, encryption, deletion and retention, and Azure subscription administration. | DES-001 OQ-P15; SPEC-002 OQ-201 |
 
@@ -231,3 +232,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-11-29 | 1.0.0 | Approved by the maintainer in session ("duyệt"). No content change from the reviewed draft. The Milestone 1 boundary agreement (Section 6.3) resolves SPEC-001 OQ-001 and closes GAP-05. Open questions OQ-T01 … OQ-T04 move to the milestone, issue or document named in Section 10. |
 | 2026-11-29 | 1.1.0 | Synchronized with the maintainer decisions of issue #6, recorded in their owner `plan.md` (OWN-01g, OWN-02): ENV-01, ENV-02 and ENV-06 now Confirmed (Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions); OWN-01g Confirmed; Section 6.1 rows updated; OQ-T02 resolved. No new decision. |
 | 2026-11-29 | 1.2.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ENV-04, QA-01 (backend part), QA-02, QA-03, QA-06 (exact Debian image tag, same in Compose and Testcontainers), QA-07 (C# part), SEC-06. No other change. |
+| 2026-12-10 | 1.3.0 | Synchronized with [ADR-002](../adr/ADR-002-windows-native-development.md): ENV-01 and ENV-06 now name native Windows 11 instead of WSL2; OQ-T02 annotated. |

@@ -3,9 +3,9 @@
 > **Project:** Family Memories  
 > **Milestone:** 1 — Project Foundation & Local Development  
 > **Source of truth:** [`spec.md`](./spec.md) — SPEC-001 v1.2.0, approved by the project maintainer on 2026-11-27 (PR #35)  
-> **Version:** 1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (stated in session, issue #9); Gate B exit  
-> **Last updated:** 2026-11-29  
+> **Version:** 1.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (stated in session, issue #9); Gate B exit. v1.1.0 changes only the development OS (ADR-002)  
+> **Last updated:** 2026-12-10  
 > **Planning rule:** Do not implement product features excluded by SPEC-001. Changes to observable requirements must be made in `spec.md` first.
 
 ## 1. Goal and boundaries
@@ -30,8 +30,8 @@ Every row is **Decided** and cites the owning document and IDs where the decisio
 | Code style | **Decided:** `.editorconfig` with `dotnet format --verify-no-changes`; rules without an analyzer are checked in review; IDE0100 disabled | Backend Design CON-01 … CON-10; Technical Design QA-07. |
 | Frontend | **Decided:** React 19, TypeScript ~6.0 (strict), Vite 8, React Router 8, i18next with react-i18next, Node 24 | Responsive browser-first app, fast local developer feedback. [Frontend Design](../../architecture/frontend-design.md) FTC-01 … FTC-12, FTC-24. TypeScript 7 is not used because typescript-eslint does not support it yet. |
 | Styling | **Decided:** Tailwind CSS 4 with shadcn/ui and Lucide icons; fonts self-hosted through Fontsource | Frontend Design FTC-05, FTC-06, FTC-24. Do not substitute a different design library or mockup; implement only the minimal shell described in Frontend Design Section 10. Libraries for later milestones (TanStack Query, Orval, forms, upload, viewer, virtual lists, MSW) are chosen but installed only in the milestone that needs them (FTC-23). |
-| Local infrastructure | **Decided:** PostgreSQL 18 in Docker Compose with a named volume; the API and frontend run with the native .NET and Node toolchains inside WSL2; **Docker Desktop with WSL integration** enabled for the Ubuntu distribution | DB reproducibility and source-level debugging; no public router configuration. Docker is also required by Testcontainers. Decided by the maintainer on 2026-11-29 (OQ-004, issue #6; Docker Desktop, issue #9). Backend Design STK-08. Docker Engine installed inside Ubuntu is an equivalent alternative and changes only the README prerequisites. |
-| Development OS | **Decided:** Windows 11 with WSL2, Ubuntu 24.04 LTS; the repository is cloned inside the WSL file system and all commands run in the Ubuntu shell | Acceptance (AT-001, NFR-005) is verified on this one environment. It matches the Linux CI runner and the Linux App Service (ADR-001), so case-sensitive paths and line endings behave as in CI and production. Windows native, macOS and other Linux distributions are not verified. Decided by the maintainer on 2026-11-29 (OQ-003, issue #6). |
+| Local infrastructure | **Decided:** PostgreSQL 18 in Docker Compose with a named volume; the API and frontend run with the native .NET and Node toolchains on Windows; **Docker Desktop** | DB reproducibility and source-level debugging; no public router configuration. Docker is also required by Testcontainers. Decided by the maintainer on 2026-11-29 (OQ-004, issue #6; Docker Desktop, issue #9); moved from WSL2 to Windows by [ADR-002](../../adr/ADR-002-windows-native-development.md). Backend Design STK-08. |
+| Development OS | **Decided:** native Windows 11; commands run in PowerShell 7, and `scripts/verify.sh` in Git Bash | Acceptance (AT-001, NFR-005) is verified on this one environment. The CI runner and App Service (ADR-001) are Linux, so CI is the check for case-sensitive paths; `.gitattributes` keeps line endings LF. WSL2, macOS and Linux are not verified. Decided by the maintainer on 2026-12-10 ([ADR-002](../../adr/ADR-002-windows-native-development.md)), replacing WSL2 (OQ-003, issue #6). |
 | CI | **Decided:** GitHub Actions on Ubuntu runners; integration tests start PostgreSQL 18 through Testcontainers on the runner's Docker, with **no CI service container** | Pull-request checks without personal credentials; free standard runners for this public repository. Decided by the maintainer on 2026-11-29 (OQ-005, issue #6; database mechanism, issue #9). Technical Design ENV-02. This does not decide how code is deployed to Azure (SPEC-002 OQ-204). |
 | Backend tests | **Decided:** xUnit v3 on Microsoft Testing Platform; `WebApplicationFactory`; Testcontainers with PostgreSQL 18, locally and in CI; Milestone 1 has only `FamilyMemories.IntegrationTests` | A test can stop and restart the database container, which automates AT-003 and AT-005. Backend Design STK-07, ARC-08; Technical Design QA-01. `FamilyMemories.UnitTests` is created with the first Domain or Application code (Milestone 3). |
 | Frontend tests and checks | **Decided:** Vitest / Testing Library; Playwright browser smoke tests; ESLint with Prettier; a lint rule for hard-coded user-visible strings | Validate placeholder behavior, outage resilience and 360/1280 layouts. Frontend Design FTC-09 … FTC-11, TST-01 … TST-05. |
@@ -115,7 +115,7 @@ family-memories/
 ├── infra/
 │   └── compose.dev.yml                # database only; durable volume
 ├── scripts/
-│   └── verify.sh                      # single local entry point (WSL2, OQ-003); no verify.ps1
+│   └── verify.sh                      # single local entry point (Git Bash, ADR-002); no verify.ps1
 ├── .github/workflows/ci.yml
 └── docs/
     ├── SDD-DOCUMENT-REGISTER.md        # SDD document inventory and status
@@ -163,10 +163,10 @@ The initial migration should be **minimal**: no future family, identity, photo, 
 
 ## 7. Local developer workflow (target state)
 
-The README will list exact prerequisites and versions for the supported development environment, **Windows 11 with WSL2 and Ubuntu 24.04 LTS** (OQ-003): the .NET 10 SDK and Node 24 installed inside Ubuntu, and Docker Desktop with WSL integration available in the Ubuntu shell (OQ-004). The repository is cloned inside the WSL file system (for example `~/src/family-memories`), not under `/mnt/c`, so file watching and hot reload are fast and line endings stay LF. It then provides tested commands equivalent to:
+The README will list exact prerequisites and versions for the supported development environment, **native Windows 11** ([ADR-002](../../adr/ADR-002-windows-native-development.md)): PowerShell 7, the .NET 10 SDK, Node 24, Docker Desktop (OQ-004) and Git for Windows. It then provides tested commands equivalent to:
 
-```bash
-# in the Ubuntu (WSL2) shell, from repository root
+```powershell
+# in PowerShell 7, from repository root
 docker compose -f infra/compose.dev.yml up -d
 dotnet tool restore
 # apply baseline DB migration using the documented dotnet ef command
@@ -235,8 +235,8 @@ These are planning slices, **not executable tasks**. Generate `tasks.md` from th
 |---|---|---|
 | OQ-001 | Existing Milestone 1 TDD may include authentication or family management | **Resolved 2026-11-29** in the approved [Technical Design](../../architecture/technical-design.md) (DES-004 v1.0.0, issue #5): the original TDD was not recovered and is replaced; Milestone 1 is exactly SPEC-001 §8, with authentication and family management in M3; no discrepancy and no additional specification (Technical Design Section 6). |
 | OQ-002 | .NET, database, data access, styling may conflict with earlier designs | **Backend part resolved 2026-11-27** in the Backend Design (.NET 10, PostgreSQL 18, EF Core 10 migrations, Clean Architecture). Styling: **decided 2026-11-29** in the approved Frontend Design (v1.0.0, issue #4): Tailwind CSS 4 with shadcn/ui (Frontend Design OQ-F02, resolved). |
-| OQ-003 | Primary developer OS not designated | **Resolved 2026-11-29 (issue #6):** Windows 11 with WSL2, Ubuntu 24.04 LTS (section 2). Validate the clean checkout and tool prerequisites there. |
-| OQ-004 | Container vs native local DB undecided | **Resolved 2026-11-29 (issue #6):** PostgreSQL 18 in Docker Compose with a named volume; API and frontend with the native toolchains inside WSL2 (section 2). |
+| OQ-003 | Primary developer OS not designated | **Resolved 2026-11-29 (issue #6):** Windows 11 with WSL2, Ubuntu 24.04 LTS. **Superseded 2026-12-10 by [ADR-002](../../adr/ADR-002-windows-native-development.md):** native Windows 11 (section 2). Validate the clean checkout and tool prerequisites there. |
+| OQ-004 | Container vs native local DB undecided | **Resolved 2026-11-29 (issue #6):** PostgreSQL 18 in Docker Compose with a named volume; API and frontend with the native toolchains, on Windows since ADR-002 (section 2). |
 | OQ-005 | CI provider unconfirmed | **Resolved 2026-11-29 (issue #6):** GitHub Actions on Ubuntu runners (section 2). |
 | R-001 | API reports ready while DB unavailable | Readiness integration test with DB stopped; process-only liveness. |
 | R-002 | Commit of secrets or private photos | `.gitignore`, examples only, secret scan and fixture audit. |
@@ -265,7 +265,7 @@ Before assigning `plan.md` status **Approved**, the maintainer should:
 
 - [x] Confirm existing Backend/Frontend Design and Milestone 1 TDD have been consulted. Every row of section 2 cites its owner IDs; the original TDD is replaced by the approved Technical Design (OQ-001); reconciliation attested in the SPEC-001 checklist, criterion 7 (issue #7).
 - [x] Ratify the technology and version choices or attach ADRs explaining deviations. Ratified by the maintainer in session on 2026-11-29 in seven groups (issue #9) and recorded as Confirmed in the owners; no deviation from an approved decision, so no ADR is needed (ADR policy, trigger ADR-T1).
-- [x] Designate supported local development OS and exact reproducible commands. The OS is designated (Windows 11 with WSL2, Ubuntu 24.04 LTS; 2026-11-29, issue #6); the target commands and addresses are designated in section 7 (issue #9). Proving the commands from a clean checkout is AT-001 evidence (issue #16).
+- [x] Designate supported local development OS and exact reproducible commands. The OS is designated (Windows 11 with WSL2, Ubuntu 24.04 LTS; 2026-11-29, issue #6; replaced by native Windows 11 in ADR-002, 2026-12-10); the target commands and addresses are designated in section 7 (issue #9). Proving the commands from a clean checkout is AT-001 evidence (issue #16).
 - [x] Approve the local container and CI approach. Approved 2026-11-29 (issue #6): PostgreSQL in Docker Compose with native toolchains, GitHub Actions; database in CI through Testcontainers (issue #9).
 - [x] Confirm every FR/NFR and AT has test/design coverage without scope creep. Section 8 lists AT-001 … AT-011 with the FR/NFR IDs of SPEC-001 §9; every FR-001 … FR-014 and NFR-001 … NFR-006 appears; no row adds behavior beyond SPEC-001 §8.
 
@@ -289,3 +289,4 @@ Before assigning `plan.md` status **Approved**, the maintainer should:
 | 2026-11-11 … 2026-11-29 | 0.1 | Planning draft; path fixes (issue #1), backend rows (issue #3), frontend rows (issue #4), OQ-001 (issue #5), development OS, local infrastructure and CI (issue #6). Details are in the SDD Document Register, SDD-003. |
 | 2026-11-29 | 0.2 | Every technology choice ratified by the maintainer in seven groups (issue #9): backend structure, backend tests (xUnit v3, Testcontainers locally and in CI), data and configuration (startup validation versus readiness), logging, errors and code style, frontend shell, version policy, ports and repository structure. Section 2 rewritten with owner IDs; sections 3, 4, 6, 7, 8, 9 and 11 updated; deferred decisions listed; approval gate completed. |
 | 2026-11-29 | 1.0.0 | Approved by the maintainer in session ("duyệt") after review of draft v0.2. No content change from the draft apart from the status and the section 10 sentence on `tasks.md`. Gate B complete. |
+| 2026-12-10 | 1.1.0 | Development OS changed from WSL2 to native Windows 11 by the maintainer ([ADR-002](../../adr/ADR-002-windows-native-development.md)): sections 2, 4, 7 and 11. No other decision changes; CI stays on Ubuntu. |

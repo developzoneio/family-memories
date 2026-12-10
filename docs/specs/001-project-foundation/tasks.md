@@ -2,10 +2,10 @@
 
 > **Project:** Family Memories  
 > **Milestone:** 1 — Project Foundation & Local Development  
-> **Source:** [`plan.md`](./plan.md) v1.0.0 (approved 2026-11-29, issue #9) and [`spec.md`](./spec.md) v1.2.0  
-> **Version:** 1.0.0  
+> **Source:** [`plan.md`](./plan.md) v1.1.0 (approved 2026-11-29, issue #9; ADR-002) and [`spec.md`](./spec.md) v1.2.0  
+> **Version:** 1.0.1  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (stated in session, issue #10); Gate C exit  
-> **Last updated:** 2026-11-29
+> **Last updated:** 2026-12-10
 
 ## 1. How to use this document
 
@@ -37,7 +37,8 @@ tasks of a slice depend on each other.
 7. **Scope:** no task builds anything SPEC-001 §8 excludes (authentication, families, invitations, media, albums,
    timeline, notifications, Azure provisioning or deployment). No endpoint other than the two health endpoints.
 
-All commands run in the Ubuntu (WSL2) shell from the repository root unless a step says otherwise (plan §7).
+All commands run in PowerShell 7 on Windows from the repository root, and `scripts/*.sh` in Git Bash, unless a step says
+otherwise (plan §7, ADR-002).
 
 ## 2. Slice overview
 
@@ -157,8 +158,7 @@ All commands run in the Ubuntu (WSL2) shell from the repository root unless a st
 - **Do:**
   1. Add a "Local development" part with the sections Prerequisites, Setup, Start, Stop, Test and Troubleshooting
      (FR-001). Later slices fill them in.
-  2. Prerequisites: Windows 11 with WSL2 and Ubuntu 24.04 LTS, the repository inside the WSL file system, Docker
-     Desktop with WSL integration, the .NET SDK and Node versions pinned in T-103.
+  2. Prerequisites: Windows 11 (ADR-002; WSL2 when this task was done), Docker Desktop, the .NET SDK and Node versions pinned in T-103.
 - **Done when:** the six section headings exist, and the versions in Prerequisites match `global.json` and `.nvmrc`.
 - **Traces:** FR-001, NFR-005, AT-001 · plan §7
 
@@ -477,7 +477,7 @@ All commands run in the Ubuntu (WSL2) shell from the repository root unless a st
 - **Do:**
   1. Trigger on pull requests to `main` **and** to `feature/**`, because slice pull requests target
      `feature/001-project-foundation`.
-  2. Runner `ubuntu-24.04` (pinned, like the development OS); `actions/setup-dotnet` with `global-json-file`;
+  2. Runner `ubuntu-24.04` (pinned); `actions/setup-dotnet` with `global-json-file`;
      `actions/setup-node` with `node-version-file: .nvmrc` and the npm cache; Playwright browsers installed.
   3. Jobs that map to the stages of `scripts/verify.sh`, with readable names; integration tests use Testcontainers on
      the runner's Docker (no service container); no repository secret is needed.
@@ -501,7 +501,8 @@ All commands run in the Ubuntu (WSL2) shell from the repository root unless a st
 - **Files:** `README.md` (modify)
 - **Do:**
   1. Test section: `scripts/verify.sh` and the CI job each stage corresponds to.
-  2. Troubleshooting: missing Docker, SDK or Node; port 5173 taken (`strictPort` error); WSL file-system location.
+  2. Troubleshooting: missing Docker, SDK or Node; port 5173 taken (`strictPort` error); which Bash runs `verify.sh` (Git
+     Bash, not WSL).
   3. A "Development and production" paragraph: local development needs no public exposure or router port forwarding;
      production runs on Azure as specified in SPEC-002 and is not part of this milestone.
 - **Done when:** the README covers every FR-001 item (prerequisites, setup, startup, shutdown, test,
@@ -526,7 +527,7 @@ These tasks belong to the verification issue rather than a plan slice; they turn
 - **Slice / issue:** Acceptance / #16
 - **Depends on:** T-504
 - **Files:** none; the result goes into `verification.md` (T-602).
-- **Do:** in a fresh clone inside the WSL file system, follow only the README: prerequisites, setup, start, open the
+- **Do:** in a fresh clone on native Windows 11, follow only the README: prerequisites, setup, start, open the
   frontend at `http://localhost:5173` and the API at `http://127.0.0.1:5080/api/health/ready`, stop, start again
   without changing tracked files.
 - **Done when:** every README step worked as written, or each deviation is fixed in the README and the walkthrough is
@@ -596,3 +597,4 @@ These tasks belong to the verification issue rather than a plan slice; they turn
 |---|---|---|
 | 2026-11-29 | 0.1 | First draft from plan v1.0.0 (issue #10): 38 tasks in five slices and the acceptance issue. Maintainer decisions in session: one issue and one pull request per slice (split above about 600 lines), the task template and size rule, test first for behavior, change rules, status tracked only in the slice issues. |
 | 2026-11-29 | 1.0.0 | Approved by the maintainer in session ("duyệt") after review of draft v0.1, which the checks had corrected (AT-004 trace of T-304, full paths in T-106). Gate C complete. |
+| 2026-12-10 | 1.0.1 | Environment wording follows ADR-002 (native Windows 11 instead of WSL2): §1, T-107, T-502, T-504, T-601. No task, Done when or Traces change. |

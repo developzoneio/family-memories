@@ -138,6 +138,7 @@ Sources: issues, pull requests, documents, external documentation.
 | ADR | Title | Status | Triggers |
 |---|---|---|---|
 | [ADR-001](ADR-001-azure-deployment-target.md) | Production deployment target: Microsoft Azure (replaces home self-hosting) | Accepted — 2026-11-27 | ADR-T1, ADR-T2, ADR-T3 |
+| [ADR-002](ADR-002-windows-native-development.md) | Supported development environment: native Windows 11 (replaces WSL2) | Accepted — 2026-12-10 | ADR-T1, ADR-T2 |
 
 ## 10. Change history
 
