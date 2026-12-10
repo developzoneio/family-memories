@@ -68,7 +68,7 @@ from the repository root unless stated otherwise.
 | .NET SDK | **10.0.115** (`global.json`; later 10.0.1xx patches are accepted) | `winget install Microsoft.DotNet.SDK.10 --version 10.0.115`; add `--force` if a newer SDK is already installed. SDKs install side by side, and `global.json` selects the right one. |
 | Node.js | **24** (`.nvmrc`) with npm | Install with [nvm-windows](https://github.com/coreybutler/nvm-windows), then `nvm install 24` and `nvm use 24`. `nvm use` changes Node for the **whole machine**, so switch back for other projects. |
 | Docker | Docker Desktop | `docker info` must work, and `docker compose version` must print Compose v2 or later. |
-| Git | Git for Windows | Configure `user.name` and `user.email`. Its Git Bash also runs `scripts/verify.sh` (Slice 5). |
+| Git | Git for Windows | Configure `user.name` and `user.email`. Its Git Bash also runs `scripts/verify.sh`. |
 
 ### Setup
 
@@ -134,8 +134,28 @@ docker compose -f infra/compose.dev.yml down -v           # DELETES the data vol
 
 ### Test
 
-Backend tests (Docker must be running: each test run starts its own disposable PostgreSQL containers and never
-touches the Compose database):
+**One command runs every check** before you open a pull request. Docker Desktop must be running, Node 24 must be active
+(`nvm use 24`), and `npm run dev` must be stopped:
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" scripts/verify.sh
+```
+
+It stops at the first failing stage and prints its name after `FAILED:`. Add group names to run only a part, for example
+`scripts/verify.sh frontend browser`. Every pull request runs the same groups in GitHub Actions
+([`ci.yml`](.github/workflows/ci.yml)):
+
+| Group | What it checks | CI job |
+|---|---|---|
+| `repository` | Same PostgreSQL image tag in Compose and the tests; no secrets in the tracked files (gitleaks) | Repository checks |
+| `backend` | Build, format, tests | Backend |
+| `frontend` | Lint, format, types, component tests, build | Frontend |
+| `browser` | Browser tests at 360, 768 and 1280 px | Browser tests |
+
+The `http proxy error` lines of the browser tests are expected: they run without a backend on purpose.
+
+The checks one by one. Backend tests (Docker must be running: each test run starts its own disposable PostgreSQL
+containers and never touches the Compose database):
 
 ```powershell
 dotnet test
@@ -158,11 +178,10 @@ curl.exe -i http://127.0.0.1:5080/api/health/ready    # 200 {"status":"healthy"}
                                                       # 503 {"status":"unhealthy"} if it is not
 ```
 
-The single verification command (`scripts/verify.sh`) is added with Slice 5 (issue #15).
-
 ### Troubleshooting
 
 - **`node --version` is not 24:** run `nvm use 24` (see Prerequisites).
+- **`dotnet`, `node` or `docker` is not recognized:** install it (see Prerequisites) and open a new terminal.
 - **`dotnet --version` is not 10.0.1xx:** another SDK is installed or selected; `global.json` requires the
   10.0.1xx band.
 - **`docker` cannot connect to the Docker daemon:** start Docker Desktop and wait until it reports that it is running.
@@ -180,9 +199,23 @@ The single verification command (`scripts/verify.sh`) is added with Slice 5 (iss
   `NpgsqlException` with no `SqlState`: the database is not running, so start it (see Start). `28P01`: wrong
   password, and `3D000`: wrong database name, so fix the connection string (Setup step 3). Readiness recovers on its
   own, without restarting the API.
+- **The frontend or the browser tests fail because port 5173 is in use:** the port is fixed, so Vite stops instead of
+  moving to another one. Stop the other process, usually a running `npm run dev`
+  (`Get-NetTCPConnection -LocalPort 5173 -State Listen` shows its process ID).
+- **`bash scripts/verify.sh` cannot find `dotnet`, `node` or `docker`:** plain `bash` in PowerShell can start WSL. Use the
+  Git Bash path shown in Test.
 - **`dotnet run` fails with `address already in use` for port 5080:** another process holds the port; stop it
   (`Get-NetTCPConnection -LocalPort 5080 -State Listen` shows its process ID). The same applies to port 5432: a database
   left running in WSL2 also holds it.
+
+## Development and production
+
+Everything above is for **local development only**. The database, the API and the frontend listen on this machine's
+loopback address, so no public exposure, inbound port or router port forwarding is needed, and none should be set up.
+
+**Production** will run on Microsoft Azure, as specified in [SPEC-002](docs/specs/002-azure-deployment/spec.md) (draft).
+Deployment is not part of this milestone: CI only checks pull requests and deploys nothing. The local database and its
+password are never used in production, and no real family data may be stored until sign-in exists.
 
 ## Implementing a slice with Claude Code
 
