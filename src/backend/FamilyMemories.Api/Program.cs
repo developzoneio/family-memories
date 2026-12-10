@@ -1,4 +1,5 @@
 using FamilyMemories.Api.Diagnostics;
+using FamilyMemories.Api.Frontend;
 using FamilyMemories.Api.Health;
 using FamilyMemories.Infrastructure;
 
@@ -8,6 +9,13 @@ var builder = WebApplication.CreateBuilder(args);
 // the console shows it because appsettings.json enables scopes
 builder.Logging.Configure(options => options.ActivityTrackingOptions =
     ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId | ActivityTrackingOptions.ParentId);
+
+// Production secrets are files mounted by Docker, one per setting (SPEC-003 plan §4). They override every other source.
+var secretsDirectory = builder.Configuration["SecretsDirectory"];
+if (string.IsNullOrEmpty(secretsDirectory) == false)
+{
+    builder.Configuration.AddKeyPerFile(secretsDirectory, optional: true);
+}
 
 builder.Services.AddInfrastructure();
 builder.Services.AddHealthEndpoints();
@@ -26,6 +34,7 @@ app.Logger.LogInformation(
 // exception page in Development and no exception detail ever reaches a response.
 app.UseExceptionHandler();
 
+app.UseFrontend();
 app.MapHealthEndpoints();
 
 app.Run();

@@ -1,0 +1,15 @@
+# Only what the image needs goes into the build
+*
+!Directory.Build.props
+!.editorconfig
+!.config/
+!src/
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
+**/*.user
+**/.env*
+**/appsettings.Development.json
