@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.25.0  
+> **Version:** 1.26.0  
 > **Last updated:** 2026-12-10  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -53,6 +53,7 @@ This document is the **single inventory and generation checklist** for Family Me
 | OPS-DOC-002 | Release, rollback and restore guide | `docs/operations/release-guide.md` | Exists (content) | **Deferred 2026-12-10 (ADR-003).** **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #56)** | Release, migration, rollback and restore procedures (T2-106, issue #56). |
 | SDD-201 | SPEC-003 Home Server Deployment requirements | `docs/specs/003-home-server-deployment/spec.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)** | Gate A complete; OQ-305 … OQ-307 resolved in the plan. |
 | SDD-202 | SPEC-003 technical plan | `docs/specs/003-home-server-deployment/plan.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)** | Gate B complete (issue #60). |
+| SDD-203 | SPEC-003 implementation tasks | `docs/specs/003-home-server-deployment/tasks.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)** | Gate C complete; issues #64 to #68. |
 | OPS-DOC-003 | Home server runbook | `docs/operations/home-server-runbook.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)** | Corrected when first run in Gate D. |
 
 ### B. Product, frontend and backend design sources
@@ -70,7 +71,7 @@ This document is the **single inventory and generation checklist** for Family Me
 
 ### Snapshot / status counts (remote GitHub branch, 2026-11-11)
 
-- **29 documentation files** (26 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan, tasks, runbook and release guide, ADR-003, SPEC-003 with its plan and runbook). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
+- **30 documentation files** (27 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan, tasks, runbook and release guide, ADR-003, SPEC-003 with its plan, tasks and runbook). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
 - **2 accepted ADRs** (ADR-002 native Windows development, ADR-003 home server), **1 superseded** (ADR-001 Azure), **1 approved home-server specification** (SPEC-003) and **1 approved Azure specification** (SPEC-002, deferred 2026-12-10).
 - **1 approved requirements specification** (SPEC-001 v1.1.0; approval recorded; current version v1.2.0, approved 2026-11-27; review checklist audit complete 2026-11-29, issue #7).
 - **1 approved technical plan** (`plan.md` v1.0.0, approved 2026-11-29, issue #9; Gate B complete).
@@ -236,7 +237,7 @@ DR rows record SDD process and documentation-governance decisions. Architecture 
 | DOC-13 | Tasks | `docs/specs/001-project-foundation/tasks.md` (content) | **Approved v1.0.0** (2026-11-29, issue #10) | Status lives in the slice issues; follow the change rules of tasks §1 |
 | DOC-14 | ADR-001 Azure deployment target | `docs/adr/ADR-001-azure-deployment-target.md` (content) | Superseded by ADR-003 (2026-12-10) | None |
 | DOC-15 | SPEC-002 Azure Deployment | `docs/specs/002-azure-deployment/spec.md` (content) | **Deferred 2026-12-10** (approved v1.0.1) | None until a new ADR returns to Azure |
-| DOC-16 | SPEC-003 Home Server Deployment | `docs/specs/003-home-server-deployment/spec.md` (content) | Approved v1.0.0; plan and runbook approved v1.0.0 | Write `tasks.md` (Gate C) |
+| DOC-16 | SPEC-003 Home Server Deployment | `docs/specs/003-home-server-deployment/spec.md` (content) | Approved v1.0.0; plan, runbook and tasks approved v1.0.0 | Implement (Gate D) |
 
 ### Remaining Gaps — GAP-01 … GAP-13 closed
 
@@ -300,3 +301,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-10 | 1.23.0 | Added ADR-003 (home server replaces Azure; ADR-001 superseded) and SPEC-003, **approved as v1.0.0** (Milestone 2 Gate A). SPEC-002 and its documents marked deferred. Hosting statements updated in SPEC-001 v1.2.1, Product Requirements v1.1.0, Backend Design v1.3.0, Frontend Design v1.2.0 and Technical Design v1.5.0. Added DR-005. | Maintainer decision in session 2026-12-10 ("tạm hoãn triển khai trên portal azure"); approval of SPEC-003 ("duyệt"). |
 | 2026-12-10 | 1.24.0 | Added the SPEC-003 technical plan (SDD-202, issue #60) as **approved v1.0.0**. Synchronized Backend Design v1.4.0, Frontend Design v1.3.0, Technical Design v1.6.0 and ADR-003. | Maintainer approval in session 2026-12-10 ("duyệt plan, server chạy Windows 11 Pro"). |
 | 2026-12-10 | 1.25.0 | Added the home server runbook (OPS-DOC-003, issue #60) as **approved v1.0.0**; SPEC-003 Gate B complete. | Maintainer approval in session 2026-12-10 ("duyệt runbook"). |
+| 2026-12-10 | 1.26.0 | Added the SPEC-003 tasks (SDD-203, issue #61) as **approved v1.0.0**; SPEC-003 Gate C complete. | Maintainer approval in session 2026-12-10 ("duyệt tasks.md"). |

@@ -18,7 +18,8 @@ docs/
 │   │       └── requirements.md     # review checklist; audit complete (issue #7)
 │   ├── 003-home-server-deployment/
 │   │   ├── spec.md                 # SPEC-003 v1.0.0, approved
-│   │   └── plan.md                 # v1.0.0, approved (issue #60)
+│   │   ├── plan.md                 # v1.0.0, approved (issue #60)
+│   │   └── tasks.md                # v1.0.0, approved (issue #61)
 │   └── 002-azure-deployment/       # deferred (ADR-003)
 │       ├── spec.md                 # SPEC-002 v1.0.1, deferred (ADR-003)
 │       ├── plan.md                 # v1.0.0, approved (issue #25)
