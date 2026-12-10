@@ -14,8 +14,9 @@ router port forwarding.
 
 The maintainer has decided to deploy to **Microsoft Azure** instead.
 
-**Rationale:** The maintainer has not yet recorded detailed reasons. *Maintainer to add the main reasons (for example
-availability, operations effort, cost or remote access) before this ADR is referenced by an approved plan.*
+**Rationale** (added 2026-12-10 with maintainer approval, issue #21; the decision is unchanged): the maintainer wants
+hands-on experience with Azure. Availability, operations effort and remote access were offered as reasons and not
+chosen. No alternatives were recorded when the decision was made.
 
 ## Decision
 

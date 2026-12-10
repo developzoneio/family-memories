@@ -1,9 +1,10 @@
 # SPEC-002 — Azure Deployment
 
 > **Project:** Family Memories  
-> **Milestone:** 2 — Azure deployment (proposed; follows SPEC-001)  
-> **Status:** **Draft — not approved**  
-> **Version:** 0.1.1  
+> **Milestone:** 2 — Azure deployment (follows SPEC-001)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #24)  
+> **Version:** 1.0.0  
+> **Updated:** 2026-12-10  
 > **Created:** 2026-11-27  
 > **Specification owner:** Project maintainer  
 > **Decision basis:** [ADR-001](../../adr/ADR-001-azure-deployment-target.md)
@@ -14,8 +15,8 @@ Run the Family Memories foundation from SPEC-001 on Microsoft Azure, so the appl
 desktop and mobile browsers, with secrets kept out of the repository and a documented, repeatable way to provision,
 deploy, check and recover the environment.
 
-This specification defines observable outcomes. Exact SKUs, region, names and settings belong in a SPEC-002 `plan.md`
-and the Azure Portal runbook.
+This specification defines observable outcomes. The region, tiers and budget that the maintainer chose are recorded in
+§8; exact resource names and settings belong in a SPEC-002 `plan.md` and the Azure Portal runbook.
 
 ## 2. Context
 
@@ -25,7 +26,9 @@ and the Azure Portal runbook.
   Linux for the ASP.NET Core API, linked to the static web app under `/api`; Azure Database for PostgreSQL Flexible
   Server; Azure Key Vault for secrets.
 - **Depends on SPEC-001:** a working frontend, API with `/api/health/live` and `/api/health/ready`, baseline migration and CI.
-  Nothing can be deployed until SPEC-001 is implemented.
+  Met: SPEC-001 is implemented and verified ([verification report](../001-project-foundation/verification.md)).
+- **PostgreSQL version:** the approved Backend Design (STK-03) uses PostgreSQL 18, which Flexible Server supports. The
+  mention of version 17 in ADR-001 is historical context, not a decision.
 
 ## 3. User stories (prioritized)
 
@@ -54,8 +57,8 @@ migrations, so I know exactly what is running.
 
 As a family member, I want to open the application over HTTPS from my phone or computer.
 
-1. **Given** the deployed environment, **when** I open the documented URL, **then** the shell loads over HTTPS and
-   HTTP requests are redirected or refused.
+1. **Given** the deployed environment, **when** I open `https://<custom-domain>`, **then** the shell loads
+   over HTTPS with a valid certificate, and HTTP requests are redirected or refused.
 2. **Given** the deployed environment, **when** I call the liveness and readiness endpoints at their documented Azure
    addresses, **then** they behave as in SPEC-001 FR-003 to FR-005 (route mapping: OQ-209, resolved).
 
@@ -88,7 +91,7 @@ As the maintainer, I want to know when the app is down, be able to restore the d
 | FR-203 | Deployment of the frontend and API MUST be documented and traceable to a specific Git commit. | US-202 |
 | FR-204 | Database migrations in Azure MUST be applied by an explicit, documented step. | US-202 |
 | FR-205 | A rollback procedure for the API, frontend and schema changes MUST be documented. | US-202 |
-| FR-206 | The application MUST be served only over HTTPS. | US-203 |
+| FR-206 | The application MUST be served only over HTTPS, at the custom domain chosen in OQ-203, with a valid certificate. | US-203 |
 | FR-207 | SPEC-001 liveness and readiness MUST be checkable in Azure with unchanged semantics, and the frontend's optional status check MUST work through the Static Web Apps origin. | US-203 |
 | FR-208 | Runtime secrets MUST be stored in Azure Key Vault and read by the API through a managed identity. | US-204 |
 | FR-209 | The database MUST NOT accept connections from all internet addresses. | US-204 |
@@ -110,24 +113,23 @@ As the maintainer, I want to know when the app is down, be able to restore the d
 ## 6. Boundary and non-goals
 
 **Included:** one Azure environment, Portal runbook, deployment and rollback procedure, HTTPS, Key Vault secrets,
-database network restriction, health alerting, backup/restore drill, budget alert.
+database network restriction, custom domain, health alerting, backup/restore drill, budget alert.
 
 **Excluded:** authentication and family membership (own spec), photo upload and Azure Blob Storage (media spec),
-infrastructure as code, multiple environments (staging), custom domain (unless decided in OQ-203), and migration of
-real family data.
+infrastructure as code, multiple environments (staging, deployment slots), and migration of real family data.
 
 ## 7. Acceptance tests
 
 | Test ID | Evidence required | Covers |
 |---|---|---|
 | AT-201 | A second person, or the maintainer in a fresh resource group, follows the runbook and creates a working environment | FR-201, NFR-205 |
-| AT-202 | The settings checklist is run against the live environment and finds no drift | FR-202 |
-| AT-203 | A known commit is deployed; the running version is identifiable as that commit | FR-203 |
+| AT-202 | The settings checklist is run against the live environment and finds no drift; it confirms the chosen region and that the database holds no family data | FR-202, NFR-201, NFR-204 |
+| AT-203 | A known commit is deployed; the running version is identifiable as that commit. The local verification command passes on that commit without an Azure account | FR-203, NFR-206 |
 | AT-204 | The migration step runs twice against Azure; the second run is a no-op | FR-204 |
 | AT-205 | Rollback to the previous version is performed once and the app works | FR-205 |
-| AT-206 | HTTP access is redirected or refused; HTTPS works | FR-206 |
+| AT-206 | HTTP access is redirected or refused; HTTPS works at the custom domain with a valid certificate | FR-206 |
 | AT-207 | Liveness and readiness return SPEC-001 results at their documented Azure addresses; stopping the database gives 503 on ready; the shell's status check works through the SWA origin | FR-207 |
-| AT-208 | App settings show Key Vault references; repository and CI logs contain no secrets | FR-208, NFR-202 |
+| AT-208 | App settings show Key Vault references; the API identity has only its documented roles; repository and CI logs contain no secrets | FR-208, NFR-202, NFR-203 |
 | AT-209 | A connection attempt from an unlisted address to the database fails | FR-209 |
 | AT-210 | Forcing a readiness failure produces an alert | FR-210 |
 | AT-211 | A point-in-time restore to a separate server succeeds | FR-211 |
@@ -137,23 +139,54 @@ real family data.
 
 | ID | Question | Owner |
 |---|---|---|
-| OQ-201 | Which Azure region? (data residency, latency for family members, cost) | Maintainer |
-| OQ-202 | Which tiers/SKUs for App Service plan and PostgreSQL Flexible Server, and what monthly budget? | Maintainer |
-| OQ-203 | Default `*.azurestaticapps.net` URL or a custom domain? | Maintainer |
-| OQ-204 | How is code deployed: GitHub Actions deployment, Portal Deployment Center, or manual upload? (Resources are provisioned manually either way; relates to SPEC-001 OQ-005.) | Maintainer |
+| OQ-201 | **Resolved 2026-12-10 (issue #22):** **Southeast Asia** (Singapore) for the API, database and secrets; it is close to Vietnam and offers every tier needed. Static Web Apps is placed in **East Asia**, because the Azure price list has no Static Web Apps entry for Southeast Asia; it holds the frontend files only, no family data. Original question: which Azure region? | Maintainer |
+| OQ-202 | **Resolved 2026-12-10 (issue #22):** App Service plan **B1** and PostgreSQL Flexible Server **Burstable B1ms** with **32 GB** storage. Estimate about **45.54 USD per month** (§8.1). Budget **60 USD per month**, with alerts at **80%** and **100%**. B1 has no deployment slots, so rollback redeploys the previous version. Backup retention is set in the plan (7 to 35 days). Original question: which tiers, and what monthly budget? | Maintainer |
+| OQ-203 | **Resolved 2026-12-10 (issue #23):** a **custom domain**, written `<custom-domain>` in this public repository. The maintainer keeps the real name outside the repository, as a runbook input. Original question: default `*.azurestaticapps.net` URL or a custom domain? | Maintainer |
+| OQ-204 | **Resolved 2026-12-10 (issue #23):** **GitHub Actions, started manually** by the maintainer for a commit that passed CI. Merging never deploys by itself. The API deployment signs in to Azure with OpenID Connect, so no publish profile is stored (NFR-202). Original question: GitHub Actions, Portal Deployment Center, or manual upload? | Maintainer |
 | OQ-205 | Database network access: firewall rules for App Service outbound addresses, or private access through a virtual network? | Plan |
 | OQ-206 | How are migrations run against Azure: from a CI job, from the maintainer's machine through a temporary firewall rule, or a migration bundle? | Plan |
 | OQ-207 | Monitoring: App Service health check and Azure Monitor alerts, Application Insights, or both? | Plan |
 | OQ-209 | **Resolved 2026-11-27 (issue #3):** option (b). SPEC-001 v1.2.0 moves the health routes to `/api/health/live` and `/api/health/ready`; all API routes live under `/api`, and the App Service health check probes `/api/health/live`. Original question: SPEC-001 FR-003/FR-004 fix the health routes at `/health/live` and `/health/ready`, but Static Web Apps forwards only `/api/*` to a linked App Service and passes the full path unchanged. Options: (a) the API also serves `/api/health/*`; (b) amend SPEC-001 so all API routes, including health, live under `/api`; (c) probe health on the App Service directly and use `/api` only for the frontend status check. Decide **before SPEC-001 is implemented**, because it changes an approved contract. | Maintainer |
 | OQ-208 | Static Web Apps limits a linked-backend request to 45 seconds. How will future large photo uploads avoid it (for example direct upload to Blob Storage)? Record for the media spec. | Plan / media spec |
 
+### 8.1 Cost estimate (OQ-202)
+
+List prices without tax from the Azure Retail Prices API, read on 2026-12-10, for a 730-hour month:
+
+| Item | Price | USD per month |
+|---|---|---|
+| App Service plan B1, Linux, Southeast Asia | 0.018 per hour | 13.14 |
+| PostgreSQL Flexible Server B1ms, Southeast Asia | 0.026 per hour | 18.98 |
+| PostgreSQL storage, 32 GB | 0.138 per GB | 4.42 |
+| Static Web Apps Standard, East Asia | 9.00 per month | 9.00 |
+| **Total** | | **45.54** |
+
+Not included: Key Vault operations, alert rules, Application Insights (if OQ-207 adopts it) and bandwidth above the free
+allowance. A virtual network for OQ-205 may add cost. The 60 USD budget leaves about 14 USD for these.
+
+### 8.2 Constraints for the plan
+
+- A linked App Service accepts only requests proxied through its static web app by default. An outside monitor must
+  therefore call readiness through the public address (FR-207, FR-210). The App Service health check runs inside Azure
+  and needs no extra setting.
+- The App Service health check probes `/api/health/live` (OQ-209), so on its own it does not detect a readiness failure
+  and does not satisfy FR-210.
+
 ## 9. Dependencies
 
-- SPEC-001 implemented and verified (AT-001 to AT-011).
+- SPEC-001 implemented and verified (AT-001 to AT-011; done 2026-12-10).
 - ADR-001 accepted (done 2026-11-27).
 - An authentication/authorization specification is approved before any real family data is deployed (NFR-201).
 
 ## 10. Change control
 
-This is a draft. It does not authorize creating Azure resources or spending money. Approval changes `Status` to
-**Approved** with date and reviewer, and is followed by a SPEC-002 `plan.md` and the Portal runbook.
+Approved v1.0.0 by the project maintainer on 2026-12-10. Next come a SPEC-002 `plan.md` and the Portal runbook (Gate B),
+then `tasks.md` (Gate C). Azure resources are created only in Gate D, from the approved runbook. A requirement change
+needs maintainer approval, a new version and a row below.
+
+| Date | Version | Change |
+|---|---|---|
+| 2026-11-27 | 0.1.0 | First draft. |
+| 2026-11-27 | 0.1.1 | OQ-209 resolved (issue #3). |
+| 2026-12-10 | 0.2.0 | Recorded the maintainer decisions for OQ-201 to OQ-204 (issues #22, #23): custom domain added to US-203, FR-206, §6 and AT-206; cost estimate and plan constraints added (§8.1, §8.2). Every NFR now maps to an acceptance test (AT-202, AT-203, AT-208 extended). Ready for approval (issue #24). |
+| 2026-12-10 | 1.0.0 | **Approved** by the project maintainer (issue #24), with the custom domain written as `<custom-domain>`. |
