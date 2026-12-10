@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.1.0  
+> **Version:** 1.1.1  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -325,7 +325,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
 | OQ-F11 | **Resolved 2026-11-29:** the Tablet class uses the mobile pattern and is checked at 768 px (LAY-04, TST-05). | — |
 | OQ-F12 | Frontend naming conventions beyond STR-13, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
-| OQ-F13 | Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
+| OQ-F13 | **Resolved 2026-12-10:** `staticwebapp.config.json`, added in Milestone 2 Gate D (SPEC-002 plan §5, #25). Original question: Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
 | OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification; **deferred by the maintainer** on 2026-11-29 ("để quyết định sau") |
 | OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification; **deferred by the maintainer** on 2026-11-29 |
 
@@ -360,6 +360,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-11-29 | 0.5.0 | The maintainer approved committing the mockup images (now in `docs/design/mockups/`, record in `docs/design/ui-ux-reference.md`), delegated the color and spacing values to the assistant (decided in Section 8 from pixels sampled from the mockup, with contrast ratios), delegated the Home/Timeline, "Family" label and tablet questions, agreed that the Section 11 differences are decided in the milestone specifications, and deferred the OpenAPI questions (OQ-F14, OQ-F15). Added NAV-06, VIS-07 … VIS-12 with a token table, TST-05 and source PX; changed LAY-04, LAY-07, NAV-02, NAV-03, SHL-02, SHL-07, STR-04 and STR-05. OQ-F01, OQ-F04, OQ-F09 and OQ-F11 resolved. No open question blocks the Milestone 1 shell; the document is still a draft awaiting approval. |
 | 2026-11-29 | 1.0.0 | Approved by the maintainer ("duyệt tài liệu") after review of draft v0.5.0. No content change from the reviewed draft. Open questions OQ-F05 … OQ-F08, OQ-F10 and OQ-F12 … OQ-F15 move to the specifications named in Section 15. |
 | 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): FTC-12 (`.nvmrc` and `engines.node`, npm), SHL-03 ("Sắp ra mắt"), SHL-04 (omitted, not rendered), SHL-05 (`/api/health/ready`), STR-13, TST-04 (lint rule instead of a test). STR-06 enforcement and INT-04 mechanism stay Proposal. |
+| 2026-12-10 | 1.1.1 | OQ-F13 resolved by the SPEC-002 plan (issue #25). |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

@@ -1,7 +1,7 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.1.0  
+> **Version:** 1.2.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
 > proposals ratified with the SPEC-001 plan (issue #9)  
@@ -123,7 +123,7 @@ Browser ──> Azure Static Web Apps ──/api/*──> FamilyMemories.Api
 | DAT-02 | Each module owns its tables in its own PostgreSQL schema (for example `membership`, `media`), so module boundaries are visible in the database. | Proposal | This document |
 | DAT-03 | Identifiers are UUID version 7, generated in the application (`Guid.CreateVersion7()`), so they sort by creation time. | Proposal | This document; VER (PostgreSQL 18 also offers `uuidv7()`) |
 | DAT-04 | Timestamps are stored as UTC `timestamptz` and read through `TimeProvider` so that tests can control time. | Proposal | This document |
-| DAT-05 | Locally, migrations run with a documented `dotnet ef database update` command. For Azure, migrations are packaged as an **EF Core migration bundle** and run as an explicit deployment step; where it runs from is SPEC-002 OQ-206. | Confirmed (explicit, never at startup) / Proposal (bundle) | M; SPEC-001 FR-007; SPEC-002 OQ-206 |
+| DAT-05 | Locally, migrations run with a documented `dotnet ef database update` command. For Azure, the maintainer runs the same command from a checkout of the commit being deployed, through a temporary firewall rule; no migration bundle is used. | Confirmed | M; SPEC-001 FR-007; SPEC-002 plan OQ-206 (#25) |
 | DAT-06 | The baseline migration in Milestone 1 creates **no product tables** (family, identity, photos, albums). Each later specification adds its own tables. | Confirmed | PLAN-001 §6; SPEC-001 §8; PLAN-001 (#9) |
 | DAT-07 | Restarting the API or the database never deletes data; a reset is an explicit, clearly destructive command. | Confirmed | SPEC-001 FR-008 |
 
@@ -158,7 +158,7 @@ Browser ──> Azure Static Web Apps ──/api/*──> FamilyMemories.Api
 | CFG-03 | Secrets are never committed. Locally they live in .NET user secrets or an untracked `.env`; in Azure they come from **Key Vault references** read through a managed identity. | Confirmed | SPEC-001 FR-006, NFR-001; ADR-001 |
 | LOG-01 | Logging uses `Microsoft.Extensions.Logging` with structured message templates and a correlation ID per request. The correlation ID is the W3C trace ID that ASP.NET Core already creates (`Activity`); no custom middleware. | Confirmed | PLAN-001 §3; PLAN-001 (#9) |
 | LOG-02 | Logs never contain secrets, tokens, connection strings or **personal content** (names, emails, captions, photo data). When an error is logged with "the values that caused it" (CS), those values are **identifiers** such as member or photo IDs. | Confirmed | SPEC-001 NFR-001, FR-005; CS; this document; PLAN-001 (#9) |
-| LOG-03 | Monitoring in Azure (App Service health check, Azure Monitor alerts, Application Insights). | Open | SPEC-002 OQ-207 |
+| LOG-03 | Azure monitoring is the App Service health check on `/api/health/live` plus an Application Insights standard test on `/api/health/ready` with an email alert. The API sends no telemetry. | Confirmed | SPEC-002 plan OQ-207 (#25) |
 
 ## 11. Error handling
 
@@ -210,8 +210,8 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | OQ-B03 | Image library that decodes HEIC on Linux, rendition sizes, output format and compression. | M4 specification (DES-001 OQ-P12) |
 | OQ-B04 | Adding Blob Storage to the Azure design (ADR), container layout, and how the browser reads photos (short-lived read signatures or streaming through the API). | M4 specification |
 | OQ-B05 | Final background-job mechanism and retry policy. | M4 specification |
-| OQ-B06 | How the API authenticates to PostgreSQL in Azure: password from Key Vault or Microsoft Entra managed identity. | SPEC-002 |
-| OQ-B07 | Where Azure migrations run from. | SPEC-002 OQ-206 |
+| OQ-B06 | **Resolved 2026-12-10:** password from Key Vault, with a database role separate from the administrator (SPEC-002 plan, #25). Original question: how the API authenticates to PostgreSQL in Azure: password from Key Vault or Microsoft Entra managed identity. | SPEC-002 |
+| OQ-B07 | **Resolved 2026-12-10:** the maintainer's machine (DAT-05). | SPEC-002 OQ-206 |
 | OQ-B08 | Real-time notification delivery or polling. | Notifications specification |
 | OQ-B09 | **Resolved 2026-11-27:** static classes are allowed only to hold extension methods (CON-05). | — |
 
@@ -222,3 +222,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | 2026-11-27 | 0.1.0 | First baseline from maintainer decisions in session (.NET 10; PostgreSQL 18 with EF Core 10 migrations; Clean Architecture; ASP.NET Core Identity; `/api/health/*` routes; extension-method exception CON-05), the maintainer's coding standards, ADR-001, SPEC-001 and the approved Product Requirements. Pending maintainer review. |
 | 2026-11-27 | 1.0.0 | Approved by the maintainer after review of PR #35. No content change from the reviewed draft. Open questions OQ-B01 … OQ-B08 move to the specifications named in Section 15. |
 | 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ARC-03, ARC-06, ARC-07, ARC-08 (UnitTests from Milestone 3), STK-07 (xUnit v3, Testcontainers locally and in CI), STK-08 (synchronized with #6), DAT-01, DAT-06, CFG-01, CFG-02 (no connectivity check at startup), LOG-01 (W3C trace ID), LOG-02, API-05 (health keeps its own shape), ERR-02 (single handler; base classes stay Proposal), CON-10 (analyzer and review split, IDE0100 disabled). Still Proposal, deferred to the milestone that needs them: ARC-04, ARC-05, DAT-02 … DAT-04 (Milestone 3) and the DAT-05 bundle (SPEC-002). |
+| 2026-12-10 | 1.2.0 | Recorded the approved SPEC-002 plan (issue #25): DAT-05 (no migration bundle) and LOG-03 Confirmed; OQ-B06 and OQ-B07 resolved. |

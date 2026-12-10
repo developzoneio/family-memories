@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.3.0  
+> **Version:** 1.4.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -102,7 +102,7 @@ From Milestone 4: Azure Blob Storage for photo files (CTX-05)
 | ID | Milestone | Specification | Status | Design direction already recorded | Label | Source |
 |---|---|---|---|---|---|---|
 | MIL-01 | **M1 Project Foundation**: local development, health checks, baseline database, responsive shell, tests, CI | SPEC-001 | Approved v1.2.0; plan draft | DES-002 ARC-07, DAT-06; DES-003 §10, FTC-23 | Confirmed | DES-001 MS-01 |
-| MIL-02 | **M2 Azure Deployment**: one Azure environment, runbook, HTTPS, secrets, alerts, backup drill, budget | SPEC-002 | Draft v0.1.1 | ADR-001; DES-002 DAT-05, CFG-03 | Proposal | DES-001 MS-02 |
+| MIL-02 | **M2 Azure Deployment**: one Azure environment, runbook, HTTPS, secrets, alerts, backup drill, budget | SPEC-002 | Approved v1.0.1; plan approved v1.0.0 | ADR-001; DES-002 DAT-05, CFG-03 | Confirmed | DES-001 MS-02 |
 | MIL-03 | **M3** Authentication, family and invite links, Admin and Member roles | Not written | — | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
 | MIL-04 | **M4** Photo upload and renditions, including the storage design | Not written | — | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
 | MIL-05 | **M5** Photo posts and timeline, with comments and reactions | Not written | — | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
@@ -166,7 +166,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 |---|---|---|---|
 | ENV-01 | **Local** (SPEC-001): on native Windows (ENV-06), the frontend runs on the Vite dev server and the API with the native .NET SDK; PostgreSQL 18 runs in Docker Compose with a named volume. Everything binds to loopback, and no public exposure or router port forwarding is needed. | Confirmed | SPEC-001 NFR-002; SPEC-001 OQ-004 (resolved); PLAN-001 §2, §3; [ADR-002](../adr/ADR-002-windows-native-development.md) |
 | ENV-02 | **CI**: every pull request runs the baseline checks on **GitHub Actions** Ubuntu runners with pinned toolchains and an ephemeral PostgreSQL 18; it never uses a developer's credentials or real data. | Confirmed | SPEC-001 FR-013; SPEC-001 OQ-005 (resolved); PLAN-001 §2, §9 |
-| ENV-03 | **Azure** (SPEC-002): one environment only, with no staging, created manually in the Portal from a runbook. | Confirmed (manual Portal) / Proposal (single environment) | ADR-001; SPEC-002 §6 |
+| ENV-03 | **Azure** (SPEC-002): one environment only, with no staging, created manually in the Portal from a runbook. | Confirmed | ADR-001; SPEC-002 §6 |
 | ENV-04 | The **same build and the same configuration model** are used everywhere: values come from the .NET configuration system and environment variables, so App Service settings and Key Vault references replace local values without code changes. | Confirmed | DES-002 CFG-01; PLAN-001 R-005; PLAN-001 (#9) |
 | ENV-05 | Local development and CI never need an Azure account. | Confirmed | SPEC-002 NFR-206; SPEC-001 FR-002 |
 | ENV-06 | The supported development environment is **native Windows 11**. CI (ENV-02) and App Service run Linux, so CI is the check for Linux behavior such as case-sensitive paths; other development environments are not verified. | Confirmed | [ADR-002](../adr/ADR-002-windows-native-development.md); PLAN-001 §2, §7 |
@@ -192,8 +192,8 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | OPS-01 | The health contract `GET /api/health/live` and `GET /api/health/ready` has the **same semantics in every environment**; readiness never reports ready while the database is unavailable. | Confirmed | SPEC-001 FR-003, FR-004, NFR-006; SPEC-002 FR-207; DES-002 API-02 |
 | OPS-02 | Schema changes are applied **only by an explicit migration command**, never at application startup, locally and in Azure. | Confirmed | DES-002 STK-06, DAT-05; SPEC-001 FR-007; SPEC-002 FR-204 |
 | OPS-03 | Restarting a service never deletes data; resetting data is an explicit, clearly destructive command. | Confirmed | SPEC-001 FR-008; DES-002 DAT-07 |
-| OPS-04 | Every deployment is traceable to one Git commit and has a documented rollback. | Proposal | SPEC-002 FR-203, FR-205 |
-| OPS-05 | Monitoring and alerting in Azure. | Open | SPEC-002 OQ-207; DES-002 LOG-03 |
+| OPS-04 | Every deployment is traceable to one Git commit and has a documented rollback. | Confirmed | SPEC-002 FR-203, FR-205; plan §5 (#25) |
+| OPS-05 | Azure monitors readiness through the public address and emails the maintainer on failure. | Confirmed | SPEC-002 plan OQ-207 (#25); DES-002 LOG-03 |
 
 ### 8.3 Quality and testing
 
@@ -233,3 +233,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-11-29 | 1.1.0 | Synchronized with the maintainer decisions of issue #6, recorded in their owner `plan.md` (OWN-01g, OWN-02): ENV-01, ENV-02 and ENV-06 now Confirmed (Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions); OWN-01g Confirmed; Section 6.1 rows updated; OQ-T02 resolved. No new decision. |
 | 2026-11-29 | 1.2.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): ENV-04, QA-01 (backend part), QA-02, QA-03, QA-06 (exact Debian image tag, same in Compose and Testcontainers), QA-07 (C# part), SEC-06. No other change. |
 | 2026-12-10 | 1.3.0 | Synchronized with [ADR-002](../adr/ADR-002-windows-native-development.md): ENV-01 and ENV-06 now name native Windows 11 instead of WSL2; OQ-T02 annotated. |
+| 2026-12-10 | 1.4.0 | Synchronized with the approved SPEC-002 and its plan (issue #25): MIL-02, ENV-03, OPS-04 and OPS-05 Confirmed. |
