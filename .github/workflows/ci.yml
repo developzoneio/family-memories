@@ -4,12 +4,15 @@ on:
   pull_request:
     # Slice pull requests target a feature branch.
     branches: [main, 'feature/**']
+  # Every commit of main needs its own result: only a commit with a successful run can be deployed (deploy.yml).
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 # Each job runs one group of scripts/verify.sh, the local verification command (Technical Design QA-03).

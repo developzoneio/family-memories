@@ -15,6 +15,8 @@ public sealed class StartupValidationTests
     [Theory]
     [InlineData(null)]
     [InlineData("Host=localhost;Password=" + FAKE_SECRET + ";NotAConnectionKeyword=1")]
+    // App Service passes the reference text itself when it cannot read the secret from Key Vault (SPEC-002 plan §3)
+    [InlineData("@Microsoft.KeyVault(VaultName=" + FAKE_SECRET + ";SecretName=database-connection-string)")]
     public void Start_WithMissingOrMalformedConnectionString_FailsNamingTheSettingWithoutTheValue(
         string? connectionString)
     {

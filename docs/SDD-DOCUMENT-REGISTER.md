@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.21.0  
+> **Version:** 1.22.0  
 > **Last updated:** 2026-12-10  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -49,6 +49,7 @@ This document is the **single inventory and generation checklist** for Family Me
 | SDD-103 | SPEC-002 technical plan | `docs/specs/002-azure-deployment/plan.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #25)** | Answers OQ-205 … OQ-208 and Backend Design OQ-B06, OQ-B07. Gate B is complete with the runbook (issue #26). |
 | SDD-104 | SPEC-002 implementation tasks | `docs/specs/002-azure-deployment/tasks.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #27)** | Gate C exit. 24 tasks (T2-101 … T2-503); Slice 1 is issue #56. |
 | OPS-DOC-001 | Azure Portal runbook | `docs/operations/azure-portal-runbook.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #26)** | Creation steps, settings checklist and teardown (issue #26). Not yet tried in the Portal (issue #28). |
+| OPS-DOC-002 | Release, rollback and restore guide | `docs/operations/release-guide.md` | Exists (content) | **Approved v1.0.0 — maintainer, 2026-12-10 (stated in session; issue #56)** | Release, migration, rollback and restore procedures (T2-106, issue #56). |
 
 ### B. Product, frontend and backend design sources
 
@@ -65,7 +66,7 @@ This document is the **single inventory and generation checklist** for Family Me
 
 ### Snapshot / status counts (remote GitHub branch, 2026-11-11)
 
-- **24 documentation files** (21 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan, tasks and runbook). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
+- **25 documentation files** (22 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan, tasks, runbook and release guide). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
 - **2 accepted ADRs** (ADR-001 Azure deployment target, ADR-002 native Windows development) and **1 approved Azure specification** (SPEC-002 v1.0.0, 2026-12-10).
 - **1 approved requirements specification** (SPEC-001 v1.1.0; approval recorded; current version v1.2.0, approved 2026-11-27; review checklist audit complete 2026-11-29, issue #7).
 - **1 approved technical plan** (`plan.md` v1.0.0, approved 2026-11-29, issue #9; Gate B complete).
@@ -289,3 +290,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-10 | 1.19.0 | Added the SPEC-002 technical plan (SDD-103, issue #25) as **approved v1.0.0**. SPEC-002 v1.0.1 raises the first budget alert to 90%. Synchronized Backend Design v1.2.0, Frontend Design v1.1.1 and Technical Design v1.4.0. | Maintainer approval in session 2026-12-10 ("duyệt plan và đổi cảnh báo thành 90%"). |
 | 2026-12-10 | 1.20.0 | Added the Azure Portal runbook (OPS-DOC-001, issue #26) as **approved v1.0.0**; Milestone 2 Gate B complete; GAP-13 closed. | Maintainer approval in session 2026-12-10 ("duyệt runbook"). |
 | 2026-12-10 | 1.21.0 | Added the SPEC-002 tasks (SDD-104, issue #27) as **approved v1.0.0**; Milestone 2 Gate C complete. | Maintainer approval in session 2026-12-10 ("duyệt"). |
+| 2026-12-10 | 1.22.0 | Added the release guide (OPS-DOC-002, issue #56) as **approved v1.0.0**. | SPEC-002 tasks T2-106; maintainer approval in session 2026-12-10 ("duyệt phần 1"). |

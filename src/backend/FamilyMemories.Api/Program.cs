@@ -1,3 +1,4 @@
+using FamilyMemories.Api.Diagnostics;
 using FamilyMemories.Api.Health;
 using FamilyMemories.Infrastructure;
 
@@ -15,6 +16,11 @@ builder.Services.AddHealthEndpoints();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+// Identifies the deployed version (SPEC-002 FR-203)
+app.Logger.LogInformation(
+    "Starting the API. Commit={Commit}",
+    new BuildVersion(typeof(Program).Assembly).Commit);
 
 // The single exception handler. It wraps everything after it, so it also takes precedence over the developer
 // exception page in Development and no exception detail ever reaches a response.
