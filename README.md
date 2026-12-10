@@ -21,6 +21,8 @@ docs/
 │       ├── plan.md                 # v1.0.0, approved (issue #25)
 │       └── checklists/
 │           └── requirements.md     # review checklist; complete (issue #24)
+├── operations/
+│   └── azure-portal-runbook.md     # Azure runbook v1.0.0, approved (issue #26)
 ├── architecture/
 │   ├── backend-design.md           # backend design v1.0.0, approved
 │   ├── frontend-design.md          # frontend design v1.0.0, approved
@@ -242,7 +244,8 @@ and run, for example:
 - SPEC-001: v1.2.0 **Approved** by maintainer (2026-11-27, health routes under `/api`, PR #35); v1.1.0 approved
   2026-11-27 (PR #19); v1.0.0 approved 2026-11-11.
 - SPEC-002 Azure Deployment: **Approved v1.0.1** and its plan **Approved v1.0.0** by maintainer (2026-12-10,
-  issues #24, #25); the Portal runbook (issue #26) completes Gate B.
+  issues #24, #25); the [Portal runbook](docs/operations/azure-portal-runbook.md) is approved (issue #26), so Gates A
+  and B are complete.
 - `plan.md`: **Approved v1.0.0** by maintainer (2026-11-29, issue #9), v1.1.0 after ADR-002; Gate B complete. Every
   technology choice is ratified and recorded in its owning design: native Windows 11 (ADR-002), PostgreSQL 18 in Docker
   Compose with native toolchains, GitHub Actions, xUnit v3 with Testcontainers, pinned toolchains and fixed ports.
