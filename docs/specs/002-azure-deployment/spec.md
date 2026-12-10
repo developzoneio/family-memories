@@ -9,6 +9,9 @@
 > **Specification owner:** Project maintainer  
 > **Decision basis:** [ADR-001](../../adr/ADR-001-azure-deployment-target.md)
 
+> **Deferred, 2026-12-10:** production runs on the maintainer's home server instead
+> ([ADR-003](../../adr/ADR-003-home-server-deployment.md)). This document is kept as the starting point if Azure returns. **Do not follow it now.**
+
 ## 1. Intent
 
 Run the Family Memories foundation from SPEC-001 on Microsoft Azure, so the application is reachable over HTTPS from

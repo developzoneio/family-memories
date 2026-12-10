@@ -9,6 +9,9 @@ Commands run in **PowerShell 7** from the repository root. You need the [GitHub 
 **This repository is public.** Never put a password, a real address or an unredacted screenshot in an issue, a pull
 request or a commit. The deployment log is public too: it can show the Azure-generated addresses, but not `<custom-domain>`.
 
+> **Deferred, 2026-12-10:** production runs on the maintainer's home server instead
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md)). This document is kept as the starting point if Azure returns. **Do not follow it now.**
+
 ## 1. Release a version
 
 1. Note what runs now, so you can return to it. Open `https://<custom-domain>/version.json` and keep the SHA.

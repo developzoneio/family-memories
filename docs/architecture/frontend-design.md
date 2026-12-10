@@ -1,12 +1,16 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.1.1  
+> **Version:** 1.2.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#4](https://github.com/developzoneio/family-memories/issues/4) (DES-003, DOC-03, GAP-04;
 > SPEC-001 OQ-002, styling part)
+
+> **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md)); Azure is deferred. Other rows that name Azure describe the deferred
+> design and are replaced when the [SPEC-003](../specs/003-home-server-deployment/spec.md) plan is approved.
 
 ## 1. Purpose and how to read this document
 
@@ -61,7 +65,7 @@ maintainer then revised and accepted (source M).
 | FDR-04 | Content is visible to the family only; the UI must offer no way to share outside it. | Confirmed | UX PRV-05, OUT-07 |
 | FDR-05 | Medium scale: up to 50 members, about 10,000 photos a year. Lists such as a 1,204-photo album (shown in the mockup) must not load every image at once. | Confirmed (scale) / Proposal (paging, lazy loading) | UX QLT-01; MK; this document |
 | FDR-06 | The frontend is maintained by a very small team, so a small dependency set beats flexibility. | Proposal | This document; follows from QLT-01 |
-| FDR-07 | Production serves the built frontend as static files from Azure Static Web Apps, which forwards only `/api/*` to the API. | Confirmed | ADR-001; BD API-01 |
+| FDR-07 | Production serves the built frontend as static files from the home server, on the same origin as `/api`. | Confirmed | ADR-003; BD API-01 |
 
 ## 4. Technology stack
 
@@ -361,6 +365,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-11-29 | 1.0.0 | Approved by the maintainer ("duyệt tài liệu") after review of draft v0.5.0. No content change from the reviewed draft. Open questions OQ-F05 … OQ-F08, OQ-F10 and OQ-F12 … OQ-F15 move to the specifications named in Section 15. |
 | 2026-11-29 | 1.1.0 | Confirmed the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9, source `PLAN-001 (#9)`): FTC-12 (`.nvmrc` and `engines.node`, npm), SHL-03 ("Sắp ra mắt"), SHL-04 (omitted, not rendered), SHL-05 (`/api/health/ready`), STR-13, TST-04 (lint rule instead of a test). STR-06 enforcement and INT-04 mechanism stay Proposal. |
 | 2026-12-10 | 1.1.1 | OQ-F13 resolved by the SPEC-002 plan (issue #25). |
+| 2026-12-10 | 1.2.0 | ADR-003: FDR-07 names the home server; hosting notice added. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

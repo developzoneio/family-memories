@@ -1,13 +1,17 @@
 # Family Memories — Product Requirements Baseline
 
 > **Document ID:** DES-001  
-> **Version:** 1.0.1  
+> **Version:** 1.1.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#34](https://github.com/developzoneio/family-memories/pull/34)). v1.0.1 correction (QLT-07) approved
 > 2026-11-27 (confirmed by merging PR #35)  
 > **Created:** 2026-11-27  
 > **Owner:** Project maintainer  
 > **Tracking:** GitHub issue [#2](https://github.com/developzoneio/family-memories/issues/2) (DES-001, DOC-01, GAP-08)
+
+> **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
+> ([ADR-003](../adr/ADR-003-home-server-deployment.md)); Azure is deferred. Other rows that name Azure describe the deferred
+> design and are replaced when the [SPEC-003](../specs/003-home-server-deployment/spec.md) plan is approved.
 
 ## 1. Purpose and how to read this document
 
@@ -88,7 +92,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | PRV-01 | Content visibility is **family-scoped**: content is visible to the members of the family (the single family of the deployment, FAM-01) and to no one else by default. | Confirmed | P: "B. Phạm vi hiển thị: family"; SPEC-001 §2; M (OQ-P02) |
-| PRV-02 | **No real family data** may be deployed to Azure until an authentication and authorization specification is approved and implemented. | Confirmed | ADR-001 (Consequences); SPEC-002 §9 |
+| PRV-02 | **No real family data** may be stored in production until an authentication and authorization specification is approved and implemented. | Confirmed | ADR-003 (Consequences); SPEC-003 NFR-301 |
 | PRV-03 | No real family member accounts, private photos or secrets appear in source control, test fixtures, screenshots or logs. | Confirmed | SPEC-001 NFR-001 |
 | PRV-04 | Because photos are stored in a public cloud, the privacy model must cover the **Azure region (data residency), encryption, access control, and who can administer the Azure subscription**. The specific answers are Open. | Confirmed (the need) / Open (the answers) | ADR-001 (Consequences); SPEC-002 OQ-201; OQ-P15 |
 | PRV-05 | Content is **never shared outside the family**: there are no public links, guest links or guest accounts. Anyone who needs to see content must be invited as a member (FAM-03). This decision replaces whatever interview option C ("Câu 3. Cách thức chia sẻ và kiểm soát quyền truy cập => C") said; that option's text was not recovered. | Confirmed | M (OQ-P06: "Never, family only"); P |
@@ -120,7 +124,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | OUT-01 | A **native mobile app** is not part of the product; phones use the web application in a mobile browser. This records the current design; no decision was found about a native app in the far future. | Confirmed | U: "I mean user will open the web app in mobile brower, not create the native app"; SPEC-001 §2 |
-| OUT-02 | **Home self-hosting** is no longer a deployment target. | Confirmed | ADR-001 (see Section 13) |
+| OUT-02 | **Microsoft Azure** is deferred as a deployment target. | Confirmed | ADR-003 (see Section 13) |
 | OUT-03 | The exclusions in SPEC-001 §8 and SPEC-002 §6 bound **those increments only**. Several excluded items are Confirmed later capabilities (for example uploads, albums and notifications); external sharing is now a product non-goal (OUT-07). | Confirmed | SPEC-001 §2, §8, §13; SPEC-002 §6 |
 | OUT-04 | **Hosting several families in one deployment** is out of scope (FAM-01). | Confirmed | M (OQ-P02) |
 | OUT-05 | **Tagging people** in photos or posts is out of scope for now. It was not chosen with comments and reactions, and can be revisited by a new decision. | Confirmed | M (OQ-P10) |
@@ -136,7 +140,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | QLT-01a | At typical phone photo sizes this is roughly **40–60 GB of originals a year**, plus the optimized renditions. This is a planning estimate, not a measured figure. | Proposal | This document; derived from QLT-01 |
 | QLT-02 | The frontend is built with **React** ("Frontend: react"). | Confirmed | P; SPEC-001 §2 |
 | QLT-03 | The UI is **responsive** and usable in desktop and mobile browsers. For the foundation shell this is tested at 360 and 1280 CSS px. | Confirmed | U; SPEC-001 NFR-003 |
-| QLT-04 | Production runs on **Microsoft Azure**: Static Web Apps (frontend), App Service on Linux (API), Azure Database for PostgreSQL Flexible Server, Key Vault (secrets), provisioned manually in the Portal. | Confirmed | ADR-001 |
+| QLT-04 | Production runs on **the maintainer's Windows home server**, published through Cloudflare Tunnel. | Confirmed | ADR-003 |
 | QLT-05 | Azure has a recurring monthly cost, so a budget and cost alerts are needed. The interview answer on storage and operating cost was option A ("Câu 4. Lưu trữ hình ảnh và chi phí vận hành => A"), whose text was not recovered. | Confirmed (the need) / Open (budget, option A) | ADR-001 (Consequences); P; OQ-P07 |
 | QLT-06 | Large original-photo uploads will probably need direct-to-storage upload (for example Azure Blob Storage), because requests proxied through Static Web Apps are limited to 45 seconds. To be decided in a media specification. | Proposal | ADR-001 (Consequences) |
 | QLT-07 | The backend is built with **ASP.NET Core on .NET 10**. Details are in the [Backend Design](../architecture/backend-design.md). | Confirmed | ADR-001 (Decision: "ASP.NET Core API"); Backend Design STK-01, STK-02 |
@@ -157,7 +161,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | ID | Milestone | Label | Source |
 |---|---|---|---|
 | MS-01 | **Milestone 1 — Project Foundation** (SPEC-001): reproducible local development, health checks, baseline database, responsive shell, tests and CI. No product features and no real family data. | Confirmed | SPEC-001 (approved v1.1.0) |
-| MS-02 | **Milestone 2 — Azure Deployment** (SPEC-002): one Azure environment, runbook, HTTPS, secrets, alerts, backup drill, budget alert. Follows SPEC-001; no real family data. | Proposal | SPEC-002 (draft v0.1.0) |
+| MS-02 | **Milestone 2 — Home Server Deployment** (SPEC-003): runbook, HTTPS, secrets, alerts, backup and restore. Follows SPEC-001; no real family data. | Confirmed (target) / Proposal (detail) | ADR-003; SPEC-003 (approved v1.0.0) |
 | MS-03 | Each later user-facing capability (authentication, albums, uploads and so on) gets its **own numbered specification**. | Confirmed | SPEC-001 §13 |
 | MS-04 | Authentication and family membership must come before any real family data is deployed. | Confirmed | ADR-001; SPEC-002 §9 |
 | MS-05 | Order after Milestone 2: **M3** authentication, family and invite links; **M4** photo upload and renditions, including the storage design; **M5** photo posts and timeline, with comments and reactions; **M6** event albums; **M7** original-photo download. Real family data can be used from M4 onward, once M3 is in place (PRV-02). Each milestone still needs its own approved specification (MS-03). | Confirmed | M (OQ-P17: "Auth → Upload → Timeline → Albums → Download"); S (deferred list) |
@@ -190,6 +194,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | Decision | Replaced by | Source |
 |---|---|---|
 | Production is self-hosted at home ("Deployment: home"). | Microsoft Azure, 2026-11-27. | P; ADR-001 |
+| Microsoft Azure (2026-11-27). | The maintainer's home server again, 2026-12-10; Azure deferred. | ADR-003 |
 
 ## 14. Change history
 
@@ -200,3 +205,4 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | 2026-11-27 | 0.1.0 | Third round of maintainer decisions M, before review: OQ-P06 (no sharing outside the family), OQ-P11 (notifications and search in; photo date/location metadata and slideshows out for now), OQ-P13 (up to 50 members, about 10,000 photos a year) and OQ-P17 (milestones M3 auth → M4 upload → M5 timeline → M6 albums → M7 download). |
 | 2026-11-27 | 1.0.0 | Approved by the maintainer after review of PR #34. No content change from the reviewed draft. Open questions remain open and move to the specifications of the milestones they affect. |
 | 2026-11-27 | 1.0.1 | Correction: QLT-07 relabeled from Proposal to Confirmed. ADR-001 (accepted) already names the ASP.NET Core API, and .NET 10 was decided in the Backend Design (issue #3). No other change. |
+| 2026-12-10 | 1.1.0 | ADR-003: home server instead of Azure (PRV-02, OUT-02, QLT-04, MS-02, Section 13); hosting notice added. |

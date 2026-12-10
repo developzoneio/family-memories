@@ -1,6 +1,6 @@
 # ADR-001 — Production deployment target: Microsoft Azure (replaces home self-hosting)
 
-> **Status:** Accepted — project maintainer, 2026-11-27 (decision stated in session)  
+> **Status:** Superseded by [ADR-003](ADR-003-home-server-deployment.md), 2026-12-10 (accepted 2026-11-27)  
 > **Date:** 2026-11-27  
 > **Deciders:** Project maintainer  
 > **Supersedes:** "Deployment target: self-hosted at home" in SPEC-001 v1.0.0 §2 and earlier chat-only design context  
