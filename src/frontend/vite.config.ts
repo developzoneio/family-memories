@@ -1,11 +1,12 @@
 import { fileURLToPath, URL } from 'node:url';
 
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 // Local addresses are decided in plan §7: the UI on 5173, the API on 127.0.0.1:5080.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -19,9 +20,15 @@ export default defineConfig({
     proxy: {
       // Same-origin `/api` calls, as in Azure Static Web Apps; no CORS policy (Frontend Design INT-01).
       '/api': {
-        target: 'http://127.0.0.1:5080',
+        // Only the browser tests override this, to run without a backend (playwright.config.ts).
+        target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:5080',
         changeOrigin: false,
       },
     },
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['./src/test/setup.ts'],
   },
 });
