@@ -8,7 +8,7 @@ namespace FamilyMemories.IntegrationTests.Health;
 /// </summary>
 public sealed class HealthyTests(SharedDatabaseFixture database)
 {
-    private const string HEALTHY_BODY = """{"status":"healthy"}""";
+    private const string HEALTHY_BODY = """{"status":"deliberately-broken"}""";
 
     [Theory]
     [InlineData("/api/health/live")]
