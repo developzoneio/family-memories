@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "Family Memories",
+    "tagline": "Kho ký ức gia đình"
+  },
+  "nav": {
+    "main": "Điều hướng chính",
+    "tabs": "Thanh điều hướng",
+    "drawer": "Menu điều hướng",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "home": "Trang chủ",
+    "albums": "Album",
+    "timeline": "Dòng thời gian",
+    "members": "Thành viên",
+    "comingSoon": "Sắp ra mắt"
+  },
+  "home": {
+    "title": "Chào mừng đến với Family Memories",
+    "description": "Album, dòng thời gian và danh sách thành viên đang được xây dựng và sẽ sớm ra mắt."
+  },
+  "apiStatus": {
+    "checking": "Đang kiểm tra kết nối máy chủ…",
+    "available": "Máy chủ đang hoạt động bình thường.",
+    "unavailable": "Chưa kết nối được máy chủ. Vui lòng thử lại sau."
+  }
+}

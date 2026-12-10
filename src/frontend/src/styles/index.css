@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/noto-sans';
+
+/* Design tokens: Frontend Design Section 8. A changed value is a new version of that document. */
+@theme {
+  --color-primary: #5e27ce;
+  --color-primary-foreground: #fdfcfe;
+  /* Decoration only, never text (3.0:1 on the background). */
+  --color-primary-light: #a67af5;
+  --color-accent: #dfd3fd;
+  --color-warm: #fee0bf;
+  --color-background: #fafafd;
+  --color-card: #fdfcfe;
+  --color-muted: #f0f0f7;
+  --color-muted-foreground: #4f4f69;
+  /* Decoration only (1.3:1). */
+  --color-border: #ddddeb;
+  --color-foreground: #1b1730;
+  --color-destructive: #e30908;
+  --color-viewer: #1a1f23;
+
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --radius-pill: 9999px;
+
+  --font-sans:
+    'Inter Variable', 'Noto Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Size classes of LAY-01 (STR-04): mobile up to 576 px, tablet from 577 px, desktop from 993 px. */
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 36.0625rem;
+  --breakpoint-desktop: 62.0625rem;
+}
+
+@layer base {
+  :root {
+    /* There is no dark theme (VIS-12). */
+    color-scheme: light;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}

@@ -1,0 +1,30 @@
+using FamilyMemories.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace FamilyMemories.Infrastructure;
+
+/// <summary>
+/// Registers the Infrastructure services. A static class only because C# requires one for extension methods
+/// (Backend Design CON-05).
+/// </summary>
+public static class InfrastructureServiceCollectionExtensions
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    {
+        // Read lazily from the final configuration, so environment variables and test settings override files
+        services.AddOptions<DatabaseOptions>()
+            .Configure<IConfiguration>((options, configuration) =>
+                options.ConnectionString = configuration.GetConnectionString(DatabaseOptions.CONNECTION_STRING_NAME))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
+
+        // Migrations are applied only by an explicit 'dotnet ef database update', never here (Backend Design STK-06)
+        services.AddDbContext<FamilyMemoriesDbContext>((serviceProvider, builder) =>
+            builder.UseNpgsql(serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+
+        return services;
+    }
+}

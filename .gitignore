@@ -1,0 +1,58 @@
+
+# .NET
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+*.user
+*.suo
+
+# React / Node.js
+**/node_modules/
+**/dist/
+**/coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# Playwright output
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/playwright/.cache/
+
+# Logs
+*.log
+
+# Environment variables
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local and production settings
+**/appsettings.Local.json
+**/appsettings.Production.json
+
+# Keys and certificates
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Family images and private data
+storage/
+uploads/
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# IDE
+.idea/
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db

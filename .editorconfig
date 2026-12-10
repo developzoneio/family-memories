@@ -1,0 +1,84 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{ts,tsx,js,mjs,cjs,json,jsonc,yml,yaml,css,html}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{csproj,props,targets,slnx,xml}]
+indent_size = 2
+
+# C# coding standards (Backend Design CON-01 … CON-10).
+# Rules that have an analyzer are enforced by the build (EnforceCodeStyleInBuild, Directory.Build.props) and by
+# `dotnet format --verify-no-changes`. Rule IDs checked against the .NET documentation on 2026-11-29 (issue #11).
+# Rules without an analyzer are checked in review: maximum line length 120 (CON-03, max_line_length below is only
+# a hint for editors) and `== false` instead of `!` (CON-01).
+[*.cs]
+max_line_length = 120
+
+# CON-02: `if` blocks always use braces (IDE0011)
+csharp_prefer_braces = true
+dotnet_diagnostic.IDE0011.severity = error
+
+# CON-01 asks for `== true` / `== false`; IDE0100 (remove redundant equality) would flag exactly that, so it is off.
+dotnet_diagnostic.IDE0100.severity = none
+
+# CON-06: naming (IDE1006). The first matching rule wins, so the specific rules come first.
+dotnet_diagnostic.IDE1006.severity = error
+
+dotnet_naming_rule.constants_are_all_upper.symbols = constant_fields
+dotnet_naming_rule.constants_are_all_upper.style = all_upper
+dotnet_naming_rule.constants_are_all_upper.severity = error
+
+dotnet_naming_rule.interfaces_start_with_i.symbols = interfaces
+dotnet_naming_rule.interfaces_start_with_i.style = prefix_i
+dotnet_naming_rule.interfaces_start_with_i.severity = error
+
+dotnet_naming_rule.private_fields_are_underscore_camel.symbols = private_fields
+dotnet_naming_rule.private_fields_are_underscore_camel.style = underscore_camel
+dotnet_naming_rule.private_fields_are_underscore_camel.severity = error
+
+dotnet_naming_rule.types_and_members_are_pascal.symbols = types_and_public_members
+dotnet_naming_rule.types_and_members_are_pascal.style = pascal
+dotnet_naming_rule.types_and_members_are_pascal.severity = error
+
+dotnet_naming_rule.parameters_and_locals_are_camel.symbols = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals_are_camel.style = camel
+dotnet_naming_rule.parameters_and_locals_are_camel.severity = error
+
+dotnet_naming_symbols.constant_fields.applicable_kinds = field
+dotnet_naming_symbols.constant_fields.applicable_accessibilities = *
+dotnet_naming_symbols.constant_fields.required_modifiers = const
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = *
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private, protected, internal, protected_internal, private_protected
+
+dotnet_naming_symbols.types_and_public_members.applicable_kinds = class, struct, enum, delegate, method, property, event, field
+dotnet_naming_symbols.types_and_public_members.applicable_accessibilities = public
+
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+
+dotnet_naming_style.all_upper.capitalization = all_upper
+dotnet_naming_style.all_upper.word_separator = _
+
+dotnet_naming_style.prefix_i.capitalization = pascal_case
+dotnet_naming_style.prefix_i.required_prefix = I
+
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+dotnet_naming_style.camel.capitalization = camel_case
