@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.3.0  
+> **Version:** 1.3.1  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -322,7 +322,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | OQ-F03 | **Resolved 2026-11-29:** the revised library list of Section 4 was accepted, with TypeScript 6.0, React Router 8, yet-another-react-lightbox, no Zustand in the baseline, i18next, and ESLint with Prettier. | — |
 | OQ-F04 | **Resolved 2026-11-29:** colors, radius, spacing and touch targets are decided in Section 8 (VIS-07 … VIS-12), sampled from the mockup with the maintainer's delegation. | — |
 | OQ-F05 | The "Chia sẻ" action (CNF-01). | Posts specification (M5); agreed 2026-11-29 |
-| OQ-F06 | Per-member permissions or roles only (CNF-02). | Authentication and family specification (M3); agreed 2026-11-29 |
+| OQ-F06 | **Resolved 2026-12-11:** roles only (SPEC-004 §7). Original question: per-member permissions or roles only (CNF-02). | — |
 | OQ-F07 | Storage quota and usage display (CNF-03). | Media specification (M4); DES-001 OQ-P07; agreed 2026-11-29 |
 | OQ-F08 | Saved, Trash, Recent photos, captions and multi-photo posts (CNF-04 … CNF-06). | Specification of the milestone that builds them; agreed 2026-11-29 |
 | OQ-F09 | **Resolved 2026-11-29:** Home is the family feed and Timeline a separate page; the navigation label for "Family" is "Thành viên" (NAV-02, NAV-03). | — |
@@ -367,6 +367,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-10 | 1.1.1 | OQ-F13 resolved by the SPEC-002 plan (issue #25). |
 | 2026-12-10 | 1.2.0 | ADR-003: FDR-07 names the home server; hosting notice added. |
 | 2026-12-10 | 1.3.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
+| 2026-12-11 | 1.3.1 | OQ-F06 resolved by SPEC-004. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

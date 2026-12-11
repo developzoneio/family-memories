@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.6.0  
+> **Version:** 1.7.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -103,7 +103,7 @@ PostgreSQL 18 container, named volume               PostgreSQL 18 container, nam
 |---|---|---|---|---|---|---|
 | MIL-01 | **M1 Project Foundation**: local development, health checks, baseline database, responsive shell, tests, CI | SPEC-001 | Approved v1.2.0; plan draft | DES-002 ARC-07, DAT-06; DES-003 §10, FTC-23 | Confirmed | DES-001 MS-01 |
 | MIL-02 | **M2 Home Server Deployment**: runbook, HTTPS through Cloudflare Tunnel, secrets, alerts, backup and restore | SPEC-003 | Approved v1.0.0 | ADR-003 | Confirmed | DES-001 MS-02; SPEC-003 plan (#60) |
-| MIL-03 | **M3** Authentication, family and invite links, Admin and Member roles | Not written | — | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
+| MIL-03 | **M3** Family access: personal links, one Admin, Admin and Member roles | SPEC-004 | Approved v1.0.0 | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
 | MIL-04 | **M4** Photo upload and renditions, including the storage design | Not written | — | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
 | MIL-05 | **M5** Photo posts and timeline, with comments and reactions | Not written | — | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
 | MIL-06 | **M6** Event albums | Not written | — | DES-003 FTC-21 | Confirmed | DES-001 MS-05 |
@@ -135,7 +135,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | SPEC-001 §8 excluded item | Delivered in | Label | Source |
 |---|---|---|---|
 | Login, user registration | M3 | Confirmed | DES-001 MS-05 |
-| Family creation and invites | M3 | Confirmed | DES-001 MS-05, CAP-09 |
+| Family setup and personal links | M3 | Confirmed | DES-001 MS-05, CAP-09 |
 | Role enforcement | M3 | Confirmed | DES-001 MS-05, CAP-07; DES-002 AUT-03 |
 | Media upload and optimization, object storage integration | M4 | Confirmed | DES-001 MS-05 |
 | Timeline and posts | M5 | Confirmed | DES-001 MS-05 |
@@ -236,3 +236,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-12-10 | 1.4.0 | Synchronized with the approved SPEC-002 and its plan (issue #25): MIL-02, ENV-03, OPS-04 and OPS-05 Confirmed. |
 | 2026-12-10 | 1.5.0 | ADR-003: OWN-01f, MIL-02 and ENV-03 name the home server; hosting notice added. |
 | 2026-12-10 | 1.6.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
+| 2026-12-11 | 1.7.0 | MIL-03 names the approved SPEC-004. |

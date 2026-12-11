@@ -20,6 +20,8 @@ docs/
 │   │   ├── spec.md                 # SPEC-003 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved (issue #60)
 │   │   └── tasks.md                # v1.0.0, approved (issue #61)
+│   ├── 004-family-access/
+│   │   └── spec.md                 # SPEC-004 v1.0.0, approved
 │   └── 002-azure-deployment/       # deferred (ADR-003)
 │       ├── spec.md                 # SPEC-002 v1.0.1, deferred (ADR-003)
 │       ├── plan.md                 # v1.0.0, approved (issue #25)

@@ -1,7 +1,7 @@
 # Family Memories — Product Requirements Baseline
 
 > **Document ID:** DES-001  
-> **Version:** 1.1.0  
+> **Version:** 1.2.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#34](https://github.com/developzoneio/family-memories/pull/34)). v1.0.1 correction (QLT-07) approved
 > 2026-11-27 (confirmed by merging PR #35)  
@@ -69,20 +69,20 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | USR-01 | Users are **members of a family**, and content is visible only within the family. | Confirmed | P: "B. Phạm vi hiển thị: family"; SPEC-001 §2 |
 | USR-02 | The product has **membership and access management** as a later capability. | Confirmed | SPEC-001 §2 |
 | USR-03 | Users must be authenticated, and access must be authorized, before the application handles real family data. Each application endpoint requires a dedicated authentication/authorization specification. | Confirmed | SPEC-001 §6; ADR-001 (Consequences) |
-| USR-04 | There are two roles. **Admin** manages members, invitations and family settings. **Member** posts, views, creates albums and downloads. | Confirmed | M (OQ-P03: "Admin + Member") |
-| USR-05 | An Admin can also do everything a Member can. The family has at least one Admin at all times. | Proposal | This document; follows from USR-04 |
+| USR-04 | There are two roles. **Admin** manages members, personal links and family settings. **Member** posts, views, creates albums and downloads. | Confirmed | M (OQ-P03: "Admin + Member") |
+| USR-05 | An Admin can also do everything a Member can. The family has **exactly one Admin**, the maintainer. | Confirmed | SPEC-004 (M, 2026-12-11) |
 | USR-06 | Finer-grained roles (for example a read-only viewer, a child role or a single owner above Admins) are not part of the first role model. They can be added later by a new decision. | Confirmed | M (OQ-P03; the Viewer and Owner options were not chosen) |
-| USR-07 | How many Admins a family may have, how a Member becomes an Admin, and how the first Admin is created. | Open | OQ-P03 |
+| USR-07 | The Admin is created, and their password replaced, by a command on the server. A Member cannot become Admin. | Confirmed | SPEC-004 (M, 2026-12-11) FR-401 |
 
 ## 5. Family model and membership
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | FAM-01 | **One deployment serves exactly one family.** Multi-family hosting (multi-tenant) is not planned; it would need a new decision and its own specification. Because there is only one family, a person cannot belong to several families. | Confirmed | M (OQ-P02: "One family"). The earlier request for a recommendation (P: "Câu 1. Mô hình gia đình và quyền riêng tư => bạn gợi ý giúp tôi") is answered by this decision. |
-| FAM-02 | The single family is set up once, when the deployment is initialized, together with its first Admin. There is no user-facing "create a family" feature. | Proposal | This document; follows from FAM-01 (S and SPEC-001 §8 mention "family creation") |
-| FAM-03 | New members join through an **invite link or code** that an Admin generates and sends through any channel (for example Zalo or Messenger). The link **expires** and the Admin can **revoke** it. | Confirmed | M (OQ-P04: "Admin shares an invite link"); S and SPEC-001 §8 name invitations |
-| FAM-04 | There is no open self-registration: an account can only be created through a valid invite link. | Proposal | This document; follows from FAM-03 |
-| FAM-05 | Whether an invite link is single-use, how long it stays valid, the sign-in method, and account recovery. | Open | OQ-P04 |
+| FAM-02 | The single family is set up once, when the deployment is initialized, together with its Admin. There is no user-facing "create a family" feature. | Confirmed | FAM-01; SPEC-004 (M, 2026-12-11) FR-401 |
+| FAM-03 | Each member enters with **their own personal link**, which the Admin creates and sends through any channel (for example Zalo or Messenger). It works until the Admin **revokes or replaces** it. This replaces the expiring invite link of 2026-11-27. | Confirmed | SPEC-004 (M, 2026-12-11) |
+| FAM-04 | There is no self-registration: only the Admin adds people. | Confirmed | SPEC-004 (M, 2026-12-11) FR-402 |
+| FAM-05 | A link works on several devices; a device stays signed in for 90 days after its last use. The Admin signs in with a username and password. | Confirmed | SPEC-004 (M, 2026-12-11) FR-409, FR-410, FR-415 |
 | FAM-06 | Sub-groups within the family, such as households or branches. | Open | OQ-P02 |
 | FAM-07 | When a member is removed or leaves, their account **loses access**, but the posts and photos they uploaded **stay** in the family's timeline and albums, still attributed to them. | Confirmed | M (OQ-P05: "Content stays") |
 | FAM-08 | Whether a departed member's content can still be deleted later, and by whom (for example on the member's request or by an Admin). | Open | OQ-P05 |
@@ -109,9 +109,9 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | CAP-04 | **Family activity timeline** ("Xem dòng thời gian hoạt động của gia đình" — view the family activity timeline). | Confirmed | P; SPEC-001 §2 | Ordering, grouping, filtering and paging. |
 | CAP-05 | **Albums by event** ("Tạo album ảnh theo sự kiện (sinh nhật, tốt nghiệp, du lịch...)" — create albums by event: birthdays, graduations, travel). | Confirmed | P; SPEC-001 §2 ("albums/events") | Editing, deleting, ordering, cover photo; whether an event is separate from an album. |
 | CAP-06 | **Download original photos**, including to a phone ("Tải ảnh gốc về điện thoại"). | Confirmed | P; SPEC-001 §2 | Bulk download; who may download. |
-| CAP-07 | **Membership and access management**, with the Admin and Member roles. | Confirmed | SPEC-001 §2; M (OQ-P03) | Admin count and promotion (USR-07); removal (FAM-07). |
-| CAP-08 | **Authentication and authorization.** | Confirmed (required) | SPEC-001 §6; ADR-001 | Sign-in method and recovery (OQ-P04). |
-| CAP-09 | **Invite links**: an Admin generates, sends and revokes expiring invite links. | Confirmed | M (OQ-P04) | Single use and validity period (FAM-05). |
+| CAP-07 | **Membership and access management**, with the Admin and Member roles. | Confirmed | SPEC-001 §2; M (OQ-P03); SPEC-004 (M, 2026-12-11) | — |
+| CAP-08 | **Authentication and authorization.** | Confirmed | SPEC-001 §6; SPEC-004 (M, 2026-12-11) | — |
+| CAP-09 | **Personal links**: the Admin creates, sends, replaces and revokes one link per person. | Confirmed | SPEC-004 (M, 2026-12-11) | — |
 | CAP-10 | **Photos only** in the first media specification. Video is a possible later capability, not a permanent non-goal. | Confirmed | M (OQ-P09: "Photos only now") | When, or whether, video is added. |
 | CAP-11 | **Comments**: members can comment on a photo post. | Confirmed | M (OQ-P10) | Editing and deleting comments, and whether an Admin can remove them. |
 | CAP-12 | **Reactions**: members can react to a photo post. | Confirmed | M (OQ-P10) | A single "like" or a small set of emoji. |
@@ -164,7 +164,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | MS-02 | **Milestone 2 — Home Server Deployment** (SPEC-003): runbook, HTTPS, secrets, alerts, backup and restore. Follows SPEC-001; no real family data. | Confirmed (target) / Proposal (detail) | ADR-003; SPEC-003 (approved v1.0.0) |
 | MS-03 | Each later user-facing capability (authentication, albums, uploads and so on) gets its **own numbered specification**. | Confirmed | SPEC-001 §13 |
 | MS-04 | Authentication and family membership must come before any real family data is deployed. | Confirmed | ADR-001; SPEC-002 §9 |
-| MS-05 | Order after Milestone 2: **M3** authentication, family and invite links; **M4** photo upload and renditions, including the storage design; **M5** photo posts and timeline, with comments and reactions; **M6** event albums; **M7** original-photo download. Real family data can be used from M4 onward, once M3 is in place (PRV-02). Each milestone still needs its own approved specification (MS-03). | Confirmed | M (OQ-P17: "Auth → Upload → Timeline → Albums → Download"); S (deferred list) |
+| MS-05 | Order after Milestone 2: **M3** authentication, family and personal links; **M4** photo upload and renditions, including the storage design; **M5** photo posts and timeline, with comments and reactions; **M6** event albums; **M7** original-photo download. Real family data can be used from M4 onward, once M3 is in place (PRV-02). Each milestone still needs its own approved specification (MS-03). | Confirmed | M (OQ-P17: "Auth → Upload → Timeline → Albums → Download"); S (deferred list) |
 | MS-06 | Where notifications (CAP-13), search and filter (CAP-14) and a possible video capability (CAP-10) fit after M7 or inside M5–M7. | Open | OQ-P17 |
 
 ## 12. Open questions
@@ -173,8 +173,8 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 |---|---|---|
 | OQ-P01 | What problem does the product solve, for whom, and how is success measured? | VIS-05 |
 | OQ-P02 | **Partly resolved 2026-11-27:** one deployment serves one family (FAM-01). Still open: are there sub-groups such as households or branches? | FAM-01, FAM-06 |
-| OQ-P03 | **Partly resolved 2026-11-27:** roles are Admin and Member (USR-04). Still open: how many Admins, how a Member becomes an Admin, and how the first Admin is created. | USR-04 … USR-07 |
-| OQ-P04 | **Partly resolved 2026-11-27:** members join through an Admin-generated, expiring, revocable invite link (FAM-03). Still open: is the link single-use, how long is it valid, which sign-in method is used, and how is an account recovered? | FAM-03 … FAM-05 |
+| OQ-P03 | **Resolved 2026-12-11:** roles are Admin and Member (USR-04); one Admin, created by a command on the server (USR-05, USR-07). | USR-04 … USR-07 |
+| OQ-P04 | **Resolved 2026-12-11:** personal links until revoked (FAM-03, FAM-05); a lost link is replaced by the Admin. | FAM-03 … FAM-05 |
 | OQ-P05 | **Partly resolved 2026-11-27:** a departed member's content stays, attributed to them (FAM-07). Still open: can that content be deleted later, and by whom? | FAM-07, FAM-08 |
 | OQ-P06 | **Partly resolved 2026-11-27:** no sharing outside the family (PRV-05). Still open: is visibility finer than the family needed (per album, per post)? The text of interview option C is only of historical interest now. | PRV-05, PRV-06 |
 | OQ-P07 | What did interview option A (photo storage and operating cost) say? What is the monthly budget? | QLT-05 |
@@ -206,3 +206,4 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | 2026-11-27 | 1.0.0 | Approved by the maintainer after review of PR #34. No content change from the reviewed draft. Open questions remain open and move to the specifications of the milestones they affect. |
 | 2026-11-27 | 1.0.1 | Correction: QLT-07 relabeled from Proposal to Confirmed. ADR-001 (accepted) already names the ASP.NET Core API, and .NET 10 was decided in the Backend Design (issue #3). No other change. |
 | 2026-12-10 | 1.1.0 | ADR-003: home server instead of Azure (PRV-02, OUT-02, QLT-04, MS-02, Section 13); hosting notice added. |
+| 2026-12-11 | 1.2.0 | SPEC-004: personal links replace invite links; one Admin with a username and password (USR-05, USR-07, FAM-02 … FAM-05, CAP-07 … CAP-09, OQ-P03, OQ-P04). |
