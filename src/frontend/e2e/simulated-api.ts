@@ -53,7 +53,8 @@ export async function expectUsableControls(page: Page, area: Locator) {
   const controls = area
     .locator('a, button, input, textarea')
     .locator('visible=true');
-  expect(await controls.count()).toBeGreaterThan(0);
+  // Waits, because a page that is still loading can have the area without its controls
+  await expect(controls).not.toHaveCount(0);
 
   for (const control of await controls.all()) {
     const box = await control.boundingBox();
