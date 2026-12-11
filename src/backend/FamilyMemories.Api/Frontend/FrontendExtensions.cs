@@ -30,10 +30,11 @@ public static class FrontendExtensions
 
         // The address of a page inside the app returns the app, which then shows that page. An unknown address under
         // /api stays an error.
-        app.MapFallback(UNKNOWN_API_PATTERN, () => Results.NotFound());
+        // Both are open: the frontend files hold no data (SPEC-004 plan §4).
+        app.MapFallback(UNKNOWN_API_PATTERN, () => Results.NotFound()).AllowAnonymous();
         app.MapFallbackToFile(
             INDEX_FILE,
-            new StaticFileOptions { OnPrepareResponse = context => SetCacheControl(context, NEVER_CACHED) });
+            new StaticFileOptions { OnPrepareResponse = context => SetCacheControl(context, NEVER_CACHED) }).AllowAnonymous();
         return app;
     }
 

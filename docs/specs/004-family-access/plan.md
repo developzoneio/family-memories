@@ -2,8 +2,8 @@
 
 > **Milestone:** 3 — Authentication and family membership  
 > **Source of truth:** [spec.md](spec.md) — SPEC-004 v1.0.0, approved 2026-12-11  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-11 (stated in session)  
-> **Version:** 1.0.0  
+> **Status:** **Approved v1.0.1** — project maintainer, 2026-12-11 (stated in session)  
+> **Version:** 1.0.1  
 > **Last updated:** 2026-12-11
 
 ## 1. How it works
@@ -44,6 +44,7 @@ https://<custom-domain>/#<code>               https://<custom-domain>/admin
 | `role` | `Admin` or `Member`. A database rule allows only one `Admin` |
 | `link_hash` | SHA-256 of the code; empty for the Admin and after revoking |
 | `username`, `password_hash` | Admin only |
+| `access_changed_at` | When the link was created, replaced or revoked. Older sessions no longer count, and a device entering at that very moment is refused |
 | `created_at`, `entered_at`, `last_used_at`, `revoked_at` | The state in FR-404 is worked out from these |
 
 **`sessions`** — `id`, `member_id`, `token_hash`, `created_at`, `last_used_at`.
@@ -142,3 +143,4 @@ before reopening the site, delete all sessions, and compare the list of people w
 |---|---|---|
 | 2026-12-11 | 0.1.0 | First draft. |
 | 2026-12-11 | 1.0.0 | **Approved** by the project maintainer, who also confirmed that Zalo keeps the link intact (OQ-405). |
+| 2026-12-11 | 1.0.1 | Added `members.access_changed_at` (§3), approved with Slice 1. |

@@ -1,3 +1,4 @@
+using FamilyMemories.Application.Access;
 using FamilyMemories.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,8 @@ public static class InfrastructureServiceCollectionExtensions
         // Migrations are applied only by an explicit 'dotnet ef database update', never here (Backend Design STK-06)
         services.AddDbContext<FamilyMemoriesDbContext>((serviceProvider, builder) =>
             builder.UseNpgsql(serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+
+        services.AddScoped<IAccessStore, AccessStore>();
 
         return services;
     }

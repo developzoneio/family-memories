@@ -30,8 +30,9 @@ public static class HealthEndpointExtensions
         var writer = endpoints.ServiceProvider.GetRequiredService<HealthResponseWriter>();
 
         // Liveness runs no dependency check: it answers while the process serves HTTP
-        endpoints.MapHealthChecks(LIVE_PATH, CreateOptions(writer, _ => false));
-        endpoints.MapHealthChecks(READY_PATH, CreateOptions(writer, check => check.Tags.Contains(READY_TAG)));
+        endpoints.MapHealthChecks(LIVE_PATH, CreateOptions(writer, _ => false)).AllowAnonymous();
+        endpoints.MapHealthChecks(READY_PATH, CreateOptions(writer, check => check.Tags.Contains(READY_TAG)))
+            .AllowAnonymous();
         return endpoints;
     }
 

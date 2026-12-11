@@ -1,0 +1,59 @@
+namespace FamilyMemories.Api.Security;
+
+/// <summary>
+/// Protects the browser side of the app (SPEC-004 plan §4). A static class only because C# requires one for extension
+/// methods (Backend Design CON-05).
+/// </summary>
+public static class SecurityExtensions
+{
+    /// <summary>
+    /// Every request that changes something carries this header, with any value. Pages of other sites cannot add it,
+    /// so they cannot act in a member's name (DEC-403).
+    /// </summary>
+    public const string CHANGE_HEADER = "X-Family-Memories";
+
+    private const string API_PATH = "/api";
+
+    // Only the app's own scripts run. Styles may be inline, because the dialog components add some.
+    private const string CONTENT_SECURITY_POLICY =
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
+        + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app)
+    {
+        return app.Use((context, next) =>
+        {
+            // At the last moment, because the exception handler clears the headers set before it
+            context.Response.OnStarting(() =>
+            {
+                var headers = context.Response.Headers;
+                headers.ContentSecurityPolicy = CONTENT_SECURITY_POLICY;
+                headers["Referrer-Policy"] = "no-referrer";
+                headers["X-Robots-Tag"] = "noindex";
+                if (context.Request.Path.StartsWithSegments(API_PATH) == true)
+                {
+                    headers.CacheControl = "no-store";
+                }
+
+                return Task.CompletedTask;
+            });
+            return next(context);
+        });
+    }
+
+    public static IApplicationBuilder UseChangeHeaderCheck(this IApplicationBuilder app)
+    {
+        return app.Use((context, next) =>
+        {
+            var method = context.Request.Method;
+            var isChange = HttpMethods.IsGet(method) == false && HttpMethods.IsHead(method) == false;
+            if (isChange == true && context.Request.Headers.ContainsKey(CHANGE_HEADER) == false)
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+
+            return next(context);
+        });
+    }
+}

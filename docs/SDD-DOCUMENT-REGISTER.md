@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.30.0  
+> **Version:** 1.31.0  
 > **Last updated:** 2026-12-11  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -55,7 +55,7 @@ This document is the **single inventory and generation checklist** for Family Me
 | SDD-202 | SPEC-003 technical plan | `docs/specs/003-home-server-deployment/plan.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)** | Gate B complete (issue #60). |
 | SDD-203 | SPEC-003 implementation tasks | `docs/specs/003-home-server-deployment/tasks.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)** | Gate C complete; issues #64 to #68. |
 | SDD-301 | SPEC-004 Family Access requirements | `docs/specs/004-family-access/spec.md` | Exists (content) | **Approved v1.0.0 (2026-12-11)** | Milestone 3 Gate A complete; plan next. |
-| SDD-302 | SPEC-004 technical plan | `docs/specs/004-family-access/plan.md` | Exists (content) | **Approved v1.0.0 (2026-12-11)** | Milestone 3 Gate B complete; tasks next. |
+| SDD-302 | SPEC-004 technical plan | `docs/specs/004-family-access/plan.md` | Exists (content) | **Approved v1.0.1 (2026-12-11)** | Milestone 3 Gate B complete; tasks approved. |
 | SDD-303 | SPEC-004 implementation tasks | `docs/specs/004-family-access/tasks.md` | Exists (content) | **Approved v1.0.0 (2026-12-11)** | Milestone 3 Gate C complete; issues #74 to #78. |
 | OPS-DOC-003 | Home server runbook | `docs/operations/home-server-runbook.md` | Exists (content) | **Approved v1.0.0 (2026-12-10)**; v1.0.1 | v1.0.1 matches the scripts (issue #65). Corrected when first run in Gate D. |
 
@@ -309,3 +309,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-11 | 1.28.0 | Added SPEC-004 Family Access (SDD-301, Milestone 3) as **approved v1.0.0**. Updated Product Requirements v1.2.0, Backend Design v1.5.0, Frontend Design v1.3.1 and Technical Design v1.7.0. | Maintainer decisions in session 2026-12-11: personal links, one Admin with a username and password. |
 | 2026-12-11 | 1.29.0 | Added the SPEC-004 technical plan (SDD-302) as **approved v1.0.0**; Milestone 3 Gate B complete. Updated Backend Design v1.6.0 and Frontend Design v1.3.2. | Maintainer approval in session 2026-12-11 ("duyệt plan"). |
 | 2026-12-11 | 1.30.0 | Added the SPEC-004 tasks (SDD-303) as **approved v1.0.0**; Milestone 3 Gate C complete. | Maintainer approval in session 2026-12-11 ("duyệt tasks.md"). |
+| 2026-12-11 | 1.31.0 | SPEC-004 technical plan v1.0.1: one more column in `members` (SDD-302). | Maintainer approval of Slice 1 in session 2026-12-11 ("duyệt phần 1"). |

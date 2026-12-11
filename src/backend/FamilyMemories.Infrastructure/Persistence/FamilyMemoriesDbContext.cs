@@ -1,3 +1,4 @@
+using FamilyMemories.Domain.Access;
 using Microsoft.EntityFrameworkCore;
 
 namespace FamilyMemories.Infrastructure.Persistence;
@@ -5,10 +6,14 @@ namespace FamilyMemories.Infrastructure.Persistence;
 /// <summary>
 /// The single application database context (Backend Design DAT-01).
 /// </summary>
-/// <remarks>
-/// Empty in SPEC-001: the baseline migration creates no product tables (DAT-06). Each later specification adds
-/// its own entities.
-/// </remarks>
 public sealed class FamilyMemoriesDbContext(DbContextOptions<FamilyMemoriesDbContext> options) : DbContext(options)
 {
+    public DbSet<Member> Members => Set<Member>();
+
+    public DbSet<Session> Sessions => Set<Session>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(FamilyMemoriesDbContext).Assembly);
+    }
 }
