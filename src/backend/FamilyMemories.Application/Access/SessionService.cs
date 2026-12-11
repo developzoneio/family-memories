@@ -13,6 +13,7 @@ public sealed class SessionService(IAccessStore store, SecretGenerator secrets, 
     /// <param name="member">Who signed in.</param>
     /// <param name="previousToken">The session this device had before, which the new one replaces.</param>
     /// <returns>The value for the device's cookie.</returns>
+    /// <exception cref="AccessChangedException">The member's access changed at this very moment.</exception>
     public async Task<string> StartAsync(Member member, string? previousToken, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -22,7 +23,15 @@ public sealed class SessionService(IAccessStore store, SecretGenerator secrets, 
         var token = secrets.CreateSessionValue();
         member.RecordEntry(now);
         store.Add(Session.Start(member, token.Hash, now));
-        await store.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await store.SaveChangesAsync(cancellationToken);
+        }
+        catch (MemberChangedException)
+        {
+            throw new AccessChangedException();
+        }
+
         return token.Value;
     }
 

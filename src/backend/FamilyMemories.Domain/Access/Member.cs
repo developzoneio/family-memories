@@ -6,6 +6,7 @@ namespace FamilyMemories.Domain.Access;
 public sealed class Member
 {
     public const int MAX_NAME_LENGTH = 60;
+    public const int MIN_PASSWORD_LENGTH = 12;
 
     private Member(Guid id, string name, MemberRole role, DateTimeOffset createdAt)
     {
@@ -26,9 +27,10 @@ public sealed class Member
 
     public static Member CreateAdmin(string username, string passwordHash, DateTimeOffset now)
     {
-        return new Member(Guid.CreateVersion7(now), NormalizeName(username), MemberRole.Admin, now)
+        var name = NormalizeName(username);
+        return new Member(Guid.CreateVersion7(now), name, MemberRole.Admin, now)
         {
-            Username = username,
+            Username = name,
             PasswordHash = passwordHash,
         };
     }
@@ -51,7 +53,8 @@ public sealed class Member
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>
-    /// When the link was last created, replaced or revoked. Sessions started before this no longer count.
+    /// When the link, or the Admin's password, was last created, replaced or revoked. Sessions started before this
+    /// no longer count.
     /// </summary>
     public DateTimeOffset AccessChangedAt { get; private set; }
 
@@ -80,6 +83,17 @@ public sealed class Member
     public void Rename(string name)
     {
         Name = NormalizeName(name);
+    }
+
+    /// <summary>
+    /// Replaces the username and password of the Admin.
+    /// </summary>
+    public void ReplaceCredentials(string username, string passwordHash, DateTimeOffset now)
+    {
+        Rename(username);
+        Username = Name;
+        PasswordHash = passwordHash;
+        AccessChangedAt = now;
     }
 
     /// <summary>

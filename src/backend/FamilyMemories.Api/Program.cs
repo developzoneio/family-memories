@@ -28,7 +28,20 @@ builder.Services.AddAccess();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
+var isSetAdmin = args.FirstOrDefault() == SetAdminCommand.NAME;
+if (isSetAdmin == true)
+{
+    // The person at the keyboard sees the questions only
+    builder.Logging.ClearProviders();
+}
+
 var app = builder.Build();
+
+if (isSetAdmin == true)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    return await scope.ServiceProvider.GetRequiredService<SetAdminCommand>().RunAsync(CancellationToken.None);
+}
 
 // Identifies the deployed version (SPEC-002 FR-203)
 app.Logger.LogInformation(
@@ -52,8 +65,10 @@ app.UseAuthorization();
 
 app.MapHealthEndpoints();
 app.MapAccessEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();
+return 0;
 
 // Exposes the entry point to WebApplicationFactory in the integration tests
 public partial class Program

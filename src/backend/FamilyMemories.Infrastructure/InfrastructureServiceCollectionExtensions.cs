@@ -1,5 +1,6 @@
 using FamilyMemories.Application.Access;
 using FamilyMemories.Infrastructure.Persistence;
+using FamilyMemories.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ public static class InfrastructureServiceCollectionExtensions
             builder.UseNpgsql(serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
 
         services.AddScoped<IAccessStore, AccessStore>();
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 
         return services;
     }
