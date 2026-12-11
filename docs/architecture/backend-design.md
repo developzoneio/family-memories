@@ -1,7 +1,7 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.4.0  
+> **Version:** 1.5.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
 > proposals ratified with the SPEC-001 plan (issue #9)  
@@ -53,7 +53,7 @@ therefore **replaces** those earlier designs; nothing from them is carried over.
 | ID | Driver | Label | Source |
 |---|---|---|---|
 | DRV-01 | One deployment serves **one family**; no multi-tenancy. | Confirmed | DES-001 FAM-01 |
-| DRV-02 | Two roles, **Admin** and **Member**; members join through expiring, revocable invite links. | Confirmed | DES-001 USR-04, FAM-03 |
+| DRV-02 | Two roles, **Admin** (exactly one) and **Member**; members enter through personal, revocable links. | Confirmed | DES-001 USR-04, USR-05, FAM-03 |
 | DRV-03 | **Medium scale:** up to 50 members and about 10,000 photos a year, with few members online at once. | Confirmed | DES-001 QLT-01 |
 | DRV-04 | Photos only (JPEG, PNG, HEIC, up to 25 MB); each kept as an unchanged original plus an optimized rendition. | Confirmed | DES-001 CAP-01, CAP-02, CAP-10 |
 | DRV-05 | Content is **never shared outside the family**; no real family data in production before authentication exists. | Confirmed | DES-001 PRV-02, PRV-05 |
@@ -135,12 +135,12 @@ Browser ──> Cloudflare Tunnel ──────────────> Fa
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| AUT-01 | Authentication uses **ASP.NET Core Identity inside the application**, with accounts stored in the application's PostgreSQL database. No external identity provider and no extra service. | Confirmed | M ("ASP.NET Core Identity in-app") |
+| AUT-01 | Members enter with a personal link and only the single Admin has a password, so whether ASP.NET Core Identity (chosen 2026-11-27) is still used is decided in the SPEC-004 plan. Access data stays in the application's PostgreSQL database; no external identity provider. | Confirmed (no external provider) / Open (Identity) | SPEC-004 (M, 2026-12-11); M |
 | AUT-02 | The browser session is a **secure, HttpOnly cookie** issued by the API. Because the frontend and `/api` share one origin, no CORS policy is needed. | Proposal | This document; follows from API-01 |
 | AUT-03 | Authorization is role-based with the two roles **Admin** and **Member**, expressed as ASP.NET Core authorization policies. Every endpoint except health requires an authenticated member. | Confirmed (roles) / Proposal (mechanism) | DES-001 USR-04; SPEC-001 §6 |
-| AUT-04 | Invite links carry a random token. Only a hash of the token is stored; the link expires and an Admin can revoke it. | Confirmed (expiry, revocation) / Proposal (hashing) | DES-001 FAM-03; this document |
+| AUT-04 | Personal links carry a random code of at least 128 bits. Only a hash is stored. The Admin can revoke or replace a link. | Confirmed | SPEC-004 (M, 2026-12-11) NFR-401, NFR-402 |
 | AUT-05 | No endpoint that writes data is exposed without authentication. | Confirmed | SPEC-001 §6; PLAN-001 §1 |
-| AUT-06 | Sign-in method, password rules, multi-factor or passkeys, account recovery and CSRF protection for cookie requests. | Open | OQ-B01, OQ-B02 (M3 specification) |
+| AUT-06 | Members have no password; the Admin has one, replaced by a command on the server. No second step. CSRF protection is decided in the SPEC-004 plan. | Confirmed / Open (CSRF) | SPEC-004 (M, 2026-12-11); OQ-B02 |
 
 ## 9. Media, background work and other capabilities (direction for M4 and later)
 
@@ -209,7 +209,7 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 
 | ID | Question | Decide in |
 |---|---|---|
-| OQ-B01 | Sign-in method (email and password, passkeys, ...), password rules, multi-factor authentication and account recovery. | M3 specification (DES-001 OQ-P04) |
+| OQ-B01 | **Resolved 2026-12-11:** personal links for members, username and password for the Admin (SPEC-004). | — |
 | OQ-B02 | CSRF protection for cookie-authenticated requests (antiforgery tokens or a required custom header with strict SameSite cookies). | M3 specification |
 | OQ-B03 | Image library that decodes HEIC on Linux, rendition sizes, output format and compression. | M4 specification (DES-001 OQ-P12) |
 | OQ-B04 | Adding Blob Storage to the Azure design (ADR), container layout, and how the browser reads photos (short-lived read signatures or streaming through the API). | M4 specification |
@@ -229,3 +229,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | 2026-12-10 | 1.2.0 | Recorded the approved SPEC-002 plan (issue #25): DAT-05 (no migration bundle) and LOG-03 Confirmed; OQ-B06 and OQ-B07 resolved. |
 | 2026-12-10 | 1.3.0 | ADR-003: DRV-06 names the home server; hosting notice added. |
 | 2026-12-10 | 1.4.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). DAT-05 returns to a migration program. MED-01 and MED-02 wait for Milestone 4. |
+| 2026-12-11 | 1.5.0 | SPEC-004 approved: AUT-01, AUT-04, AUT-06; OQ-B01 resolved. |
