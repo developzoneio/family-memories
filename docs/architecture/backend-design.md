@@ -1,7 +1,7 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.5.0  
+> **Version:** 1.6.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
 > proposals ratified with the SPEC-001 plan (issue #9)  
@@ -90,7 +90,7 @@ therefore **replaces** those earlier designs; nothing from them is carried over.
 src/backend/
 ├── FamilyMemories.Domain/           # entities, value objects, domain exceptions; no dependencies
 ├── FamilyMemories.Application/      # use cases, interfaces (ports); depends on Domain
-├── FamilyMemories.Infrastructure/   # EF Core DbContext, migrations, Identity, storage; implements Application
+├── FamilyMemories.Infrastructure/   # EF Core DbContext, migrations, storage; implements Application
 └── FamilyMemories.Api/              # Minimal API endpoints, health checks, DI composition root
 tests/backend/
 ├── FamilyMemories.UnitTests/          # from Milestone 3 (ARC-08)
@@ -124,7 +124,7 @@ Browser ──> Cloudflare Tunnel ──────────────> Fa
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | DAT-01 | One application database on PostgreSQL 18, accessed through one EF Core `DbContext` in Infrastructure. | Confirmed | This document; PLAN-001 (#9) |
-| DAT-02 | Each module owns its tables in its own PostgreSQL schema (for example `membership`, `media`), so module boundaries are visible in the database. | Proposal | This document |
+| DAT-02 | All tables stay in the `public` schema, the only one where the production database role has rights. A schema per module was proposed and not adopted. | Confirmed | SPEC-004 plan DEC-406 |
 | DAT-03 | Identifiers are UUID version 7, generated in the application (`Guid.CreateVersion7()`), so they sort by creation time. | Proposal | This document; VER (PostgreSQL 18 also offers `uuidv7()`) |
 | DAT-04 | Timestamps are stored as UTC `timestamptz` and read through `TimeProvider` so that tests can control time. | Proposal | This document |
 | DAT-05 | Locally, migrations run with a documented `dotnet ef database update` command. In production, the release script runs the migration program contained in the image. | Confirmed | M; SPEC-001 FR-007; SPEC-003 plan (#60) §5 |
@@ -135,12 +135,12 @@ Browser ──> Cloudflare Tunnel ──────────────> Fa
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| AUT-01 | Members enter with a personal link and only the single Admin has a password, so whether ASP.NET Core Identity (chosen 2026-11-27) is still used is decided in the SPEC-004 plan. Access data stays in the application's PostgreSQL database; no external identity provider. | Confirmed (no external provider) / Open (Identity) | SPEC-004 (M, 2026-12-11); M |
-| AUT-02 | The browser session is a **secure, HttpOnly cookie** issued by the API. Because the frontend and `/api` share one origin, no CORS policy is needed. | Proposal | This document; follows from API-01 |
-| AUT-03 | Authorization is role-based with the two roles **Admin** and **Member**, expressed as ASP.NET Core authorization policies. Every endpoint except health requires an authenticated member. | Confirmed (roles) / Proposal (mechanism) | DES-001 USR-04; SPEC-001 §6 |
+| AUT-01 | Members enter with a personal link, and the single Admin with a username and password. Both get a **session stored in the application's PostgreSQL database**. **ASP.NET Core Identity is not used,** except its password hashing; this replaces the decision of 2026-11-27. No external identity provider. | Confirmed | SPEC-004 plan DEC-401, DEC-402 |
+| AUT-02 | The browser session is a **secure, HttpOnly cookie** holding a random value. Because the frontend and `/api` share one origin, no CORS policy is needed. | Confirmed | SPEC-004 plan DEC-401, DEC-403 |
+| AUT-03 | Two roles, **Admin** and **Member**, as ASP.NET Core authorization policies. **Every route requires a session by default;** only health, entering and the Admin sign-in are open. | Confirmed | DES-001 USR-04; SPEC-004 plan §4 |
 | AUT-04 | Personal links carry a random code of at least 128 bits. Only a hash is stored. The Admin can revoke or replace a link. | Confirmed | SPEC-004 (M, 2026-12-11) NFR-401, NFR-402 |
 | AUT-05 | No endpoint that writes data is exposed without authentication. | Confirmed | SPEC-001 §6; PLAN-001 §1 |
-| AUT-06 | Members have no password; the Admin has one, replaced by a command on the server. No second step. CSRF protection is decided in the SPEC-004 plan. | Confirmed / Open (CSRF) | SPEC-004 (M, 2026-12-11); OQ-B02 |
+| AUT-06 | Members have no password; the Admin has one, replaced by a command on the server. No second step. Requests that change something need a custom header, besides a `SameSite=Strict` cookie. | Confirmed | SPEC-004; SPEC-004 plan DEC-403 |
 
 ## 9. Media, background work and other capabilities (direction for M4 and later)
 
@@ -210,7 +210,7 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | ID | Question | Decide in |
 |---|---|---|
 | OQ-B01 | **Resolved 2026-12-11:** personal links for members, username and password for the Admin (SPEC-004). | — |
-| OQ-B02 | CSRF protection for cookie-authenticated requests (antiforgery tokens or a required custom header with strict SameSite cookies). | M3 specification |
+| OQ-B02 | **Resolved 2026-12-11:** a custom header and a `SameSite=Strict` cookie (SPEC-004 plan DEC-403). | — |
 | OQ-B03 | Image library that decodes HEIC on Linux, rendition sizes, output format and compression. | M4 specification (DES-001 OQ-P12) |
 | OQ-B04 | Adding Blob Storage to the Azure design (ADR), container layout, and how the browser reads photos (short-lived read signatures or streaming through the API). | M4 specification |
 | OQ-B05 | Final background-job mechanism and retry policy. | M4 specification |
@@ -230,3 +230,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | 2026-12-10 | 1.3.0 | ADR-003: DRV-06 names the home server; hosting notice added. |
 | 2026-12-10 | 1.4.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). DAT-05 returns to a migration program. MED-01 and MED-02 wait for Milestone 4. |
 | 2026-12-11 | 1.5.0 | SPEC-004 approved: AUT-01, AUT-04, AUT-06; OQ-B01 resolved. |
+| 2026-12-11 | 1.6.0 | SPEC-004 plan approved: AUT-01 (no ASP.NET Core Identity), AUT-02, AUT-03, AUT-06 and DAT-02 Confirmed; OQ-B02 resolved. |

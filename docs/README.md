@@ -24,6 +24,7 @@ This folder holds the Spec-Driven Development (SDD) documents for Family Memorie
 | SPEC-003 | [specs/003-home-server-deployment/plan.md](specs/003-home-server-deployment/plan.md) | Home server technical plan |
 | SPEC-003 | [specs/003-home-server-deployment/tasks.md](specs/003-home-server-deployment/tasks.md) | Home server implementation tasks |
 | SPEC-004 | [specs/004-family-access/spec.md](specs/004-family-access/spec.md) | Family access requirements |
+| SPEC-004 | [specs/004-family-access/plan.md](specs/004-family-access/plan.md) | Family access technical plan |
 | SPEC-001 | [specs/001-project-foundation/spec.md](specs/001-project-foundation/spec.md) | Project Foundation behavioral requirements |
 | SPEC-001 | [specs/001-project-foundation/plan.md](specs/001-project-foundation/plan.md) | Technical implementation plan (approved v1.0.0) |
 | SPEC-001 | [specs/001-project-foundation/tasks.md](specs/001-project-foundation/tasks.md) | Implementation task breakdown (approved v1.0.0) |

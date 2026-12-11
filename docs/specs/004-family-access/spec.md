@@ -153,7 +153,7 @@ permissions per person, deleting a person, and everything about photos (Mileston
 | OQ-402 | **Resolved 2026-12-11: 90 days after its last use.** Original question: how long does a family member's device stay signed in? | Maintainer |
 | OQ-403 | **Resolved 2026-12-11: no.** The Admin signs in on a separate page with a username and password. Original question: does the Admin also enter with a link? | Maintainer |
 | OQ-404 | Can family members only view, or also post photos? Today's requirement is that they post (USR-04). It does not affect this specification. | Milestone 4 |
-| OQ-405 | The exact shape of the link. `<custom-domain>/<code>` can clash with the addresses of the app's own pages. | Plan |
+| OQ-405 | **Resolved 2026-12-11:** `<custom-domain>/#<code>` (plan §2). Original question: the exact shape of the link. | Plan |
 
 ## 10. Dependencies
 
