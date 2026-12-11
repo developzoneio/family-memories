@@ -158,7 +158,10 @@ test('asks before replacing a link', async ({ page }) => {
   expect(api.changes()).toEqual([]);
   await question.getByRole('button', { name: 'Đổi link' }).click();
 
-  await expect(page.getByLabel('Đường link')).toHaveValue(
+  const link = page.getByLabel('Đường link');
+  // Before the answer, the last code is still an older one
+  await expect(link).toBeVisible();
+  await expect(link).toHaveValue(
     `${new URL(page.url()).origin}/#${api.lastCode()}`,
   );
 });
