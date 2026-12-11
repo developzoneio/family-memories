@@ -21,6 +21,8 @@ public sealed class DomainExceptionHandler(IProblemDetailsService problemDetails
                 Status = StatusCodes.Status400BadRequest,
                 Detail = exception.Message,
             },
+            NotFoundException => new ProblemDetails { Status = StatusCodes.Status404NotFound },
+            ConflictException => new ProblemDetails { Status = StatusCodes.Status409Conflict },
             _ => null,
         };
         if (problem is null)

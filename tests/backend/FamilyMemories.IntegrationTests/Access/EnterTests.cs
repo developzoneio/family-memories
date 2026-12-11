@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FamilyMemories.Api.Access;
+using FamilyMemories.Application.Access;
 using FamilyMemories.Domain.Access;
 using FamilyMemories.Infrastructure.Persistence;
 using FamilyMemories.IntegrationTests.Infrastructure;
@@ -105,17 +106,16 @@ public sealed class EnterTests : IClassFixture<MigratedDatabase>, IDisposable
     }
 
     [Fact]
-    public async Task Save_WhenTheLinkWasReplacedMeanwhile_IsRefused()
+    public async Task Start_WhenTheLinkWasReplacedMeanwhile_IsRefused()
     {
         var (id, _) = await _people.AddAsync();
         await using var context = _database.CreateContext();
         var entering = (await context.Members.FindAsync([id], TestContext.Current.CancellationToken))!;
         await _people.ReplaceLinkAsync(id);
 
-        entering.RecordEntry(TimeProvider.System.GetUtcNow());
-
+        var sessions = new SessionService(new AccessStore(context), new SecretGenerator(), TimeProvider.System);
         await Assert.ThrowsAsync<AccessChangedException>(() =>
-            new AccessStore(context).SaveChangesAsync(TestContext.Current.CancellationToken));
+            sessions.StartAsync(entering, null, TestContext.Current.CancellationToken));
     }
 
     private async Task AssertTesterAsync(HttpResponseMessage response)

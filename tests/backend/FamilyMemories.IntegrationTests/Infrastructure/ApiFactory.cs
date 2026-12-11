@@ -1,6 +1,8 @@
 using FamilyMemories.Api.Access;
+using FamilyMemories.Application.Access;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -46,9 +48,31 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public TimeSpan? AttemptWindow { get; init; }
 
     /// <summary>
+    /// How passwords are hashed, or <c>null</c> for the real way.
+    /// </summary>
+    public IPasswordHasher? PasswordHasher { get; init; }
+
+    /// <summary>
     /// Every log entry the API wrote, in addition to its normal logging.
     /// </summary>
     public LogCaptureProvider Logs { get; } = new();
+
+    /// <summary>
+    /// Every route of the API. One that answers every method is listed with GET.
+    /// </summary>
+    public IReadOnlyList<(HttpMethod Method, string Address)> FindRoutes()
+    {
+        return Services.GetServices<EndpointDataSource>()
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .SelectMany(endpoint =>
+                (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is { Count: > 0 } methods
+                    ? methods.Select(method => HttpMethod.Parse(method))
+                    : [HttpMethod.Get])
+                .Select(method => (method, endpoint.RoutePattern.RawText!)))
+            .Distinct()
+            .ToList();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -78,6 +102,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             if (AttemptWindow is not null)
             {
                 services.AddSingleton(new AttemptLimits { Window = AttemptWindow.Value });
+            }
+
+            if (PasswordHasher is not null)
+            {
+                services.AddSingleton(PasswordHasher);
             }
         });
 

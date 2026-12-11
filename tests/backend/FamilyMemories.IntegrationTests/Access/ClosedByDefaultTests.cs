@@ -1,7 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
 using FamilyMemories.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyMemories.IntegrationTests.Access;
 
@@ -10,8 +9,6 @@ namespace FamilyMemories.IntegrationTests.Access;
 /// </summary>
 public sealed class ClosedByDefaultTests : IDisposable
 {
-    private const string ANY_METHOD = "ANY";
-
     private const string CONNECTION_STRING =
         "Host=127.0.0.1;Port=1;Database=family_memories;Username=test;Password=test";
 
@@ -21,6 +18,7 @@ public sealed class ClosedByDefaultTests : IDisposable
         "/api/health/live",
         "/api/health/ready",
         "/api/access/enter",
+        "/api/admin/sign-in",
         "/api/{**path}",
         "{*path:nonfile}",
     ];
@@ -42,7 +40,7 @@ public sealed class ClosedByDefaultTests : IDisposable
     {
         using var factory = new ApiFactory(CONNECTION_STRING) { WebRoot = _webRoot.FolderPath };
         using var device = new Device(factory);
-        var routes = FindRoutes(factory);
+        var routes = factory.FindRoutes();
 
         // Guards against a mistake in this test that would leave nothing to check
         var addresses = routes.Select(route => route.Address).ToList();
@@ -52,8 +50,8 @@ public sealed class ClosedByDefaultTests : IDisposable
         {
             var path = address.Replace("{id}", Guid.Empty.ToString(), StringComparison.Ordinal);
 
-            using var response = await device.SendAsync(
-                method == ANY_METHOD ? HttpMethod.Get : HttpMethod.Parse(method), path);
+            // A body, because without one a route that expects it is not found
+            using var response = await device.SendAsync(method, path, JsonContent.Create(new { }));
 
             Assert.True(
                 response.StatusCode == HttpStatusCode.Unauthorized, $"{method} {address}: {response.StatusCode}");
@@ -72,19 +70,5 @@ public sealed class ClosedByDefaultTests : IDisposable
         using var response = await device.SendAsync(HttpMethod.Get, path);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    private List<(string Method, string Address)> FindRoutes(ApiFactory factory)
-    {
-        return factory.Services.GetServices<EndpointDataSource>()
-            .SelectMany(source => source.Endpoints)
-            .OfType<RouteEndpoint>()
-            .SelectMany(endpoint =>
-                (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is { Count: > 0 } methods
-                    ? methods
-                    : [ANY_METHOD])
-                .Select(method => (method, endpoint.RoutePattern.RawText!)))
-            .Distinct()
-            .ToList();
     }
 }

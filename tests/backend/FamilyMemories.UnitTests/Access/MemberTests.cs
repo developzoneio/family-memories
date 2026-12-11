@@ -37,6 +37,32 @@ public sealed class MemberTests
         Assert.Equal(MemberRole.Member, person.Role);
     }
 
+    [Fact]
+    public void CreateAdmin_HasATrimmedUsername()
+    {
+        var admin = Member.CreateAdmin("  tester ", "hash", _now);
+
+        Assert.Equal("tester", admin.Username);
+        Assert.Equal("tester", admin.Name);
+        Assert.Equal(MemberRole.Admin, admin.Role);
+    }
+
+    [Fact]
+    public void ReplaceCredentials_KeepsTheSameAdmin_AndEndsTheSessions()
+    {
+        var admin = Member.CreateAdmin("tester", "hash", _now);
+        var id = admin.Id;
+        var later = _now.AddSeconds(1);
+
+        admin.ReplaceCredentials(" other ", "other hash", later);
+
+        Assert.Equal(id, admin.Id);
+        Assert.Equal("other", admin.Username);
+        Assert.Equal("other", admin.Name);
+        Assert.Equal("other hash", admin.PasswordHash);
+        Assert.Equal(later, admin.AccessChangedAt);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

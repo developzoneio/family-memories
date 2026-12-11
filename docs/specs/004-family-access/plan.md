@@ -2,8 +2,8 @@
 
 > **Milestone:** 3 — Authentication and family membership  
 > **Source of truth:** [spec.md](spec.md) — SPEC-004 v1.0.0, approved 2026-12-11  
-> **Status:** **Approved v1.0.1** — project maintainer, 2026-12-11 (stated in session)  
-> **Version:** 1.0.1  
+> **Status:** **Approved v1.0.2** — project maintainer, 2026-12-11 (stated in session)  
+> **Version:** 1.0.2  
 > **Last updated:** 2026-12-11
 
 ## 1. How it works
@@ -68,11 +68,14 @@ already public.
 | `POST /api/access/sign-out` | Signed in | Ends this session |
 | `POST /api/admin/sign-in` | Anyone | Exchanges username and password for a session |
 | `GET /api/admin/people` | Admin | Lists people, without the Admin |
-| `POST /api/admin/people` | Admin | Adds a person and returns the link |
+| `POST /api/admin/people` | Admin | Adds a person and returns the code of the link |
 | `PATCH /api/admin/people/{id}` | Admin | Corrects the name |
-| `POST /api/admin/people/{id}/link` | Admin | Creates a new link; also gives access back |
+| `POST /api/admin/people/{id}/link` | Admin | Creates a new link and returns its code; also gives access back |
 | `POST /api/admin/people/{id}/revoke` | Admin | Revokes access |
 
+- The API returns only the code of a link, because it does not know its own address. The page completes the link.
+- A change to a person who is changed elsewhere at the same moment, for example in another tab, gets 409. It does not get
+  401, which would look like the Admin being signed out.
 - Refusals are the same whatever the reason (FR-413, FR-415). An unknown username takes as long as a wrong password.
 - The cookie is `__Host-` prefixed, `HttpOnly`, `Secure` and `SameSite=Strict`.
 - Every answer says `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex`. A content security policy lets the page
@@ -144,3 +147,4 @@ before reopening the site, delete all sessions, and compare the list of people w
 | 2026-12-11 | 0.1.0 | First draft. |
 | 2026-12-11 | 1.0.0 | **Approved** by the project maintainer, who also confirmed that Zalo keeps the link intact (OQ-405). |
 | 2026-12-11 | 1.0.1 | Added `members.access_changed_at` (§3), approved with Slice 1. |
+| 2026-12-11 | 1.0.2 | The API returns the code of a link, and 409 for a simultaneous change (§4), approved with Slice 2. |

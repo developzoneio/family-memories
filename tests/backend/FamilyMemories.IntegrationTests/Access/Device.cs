@@ -17,6 +17,7 @@ public sealed class Device(ApiFactory factory) : IDisposable
     public const string ENTER_PATH = "/api/access/enter";
     public const string ME_PATH = "/api/access/me";
     public const string SIGN_OUT_PATH = "/api/access/sign-out";
+    public const string ADMIN_SIGN_IN_PATH = "/api/admin/sign-in";
 
     private readonly HttpClient _client =
         factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
@@ -28,6 +29,11 @@ public sealed class Device(ApiFactory factory) : IDisposable
     public Task<HttpResponseMessage> EnterAsync(string? code)
     {
         return SendAsync(HttpMethod.Post, ENTER_PATH, JsonContent.Create(new { code }));
+    }
+
+    public Task<HttpResponseMessage> SignInAsync(string? username, string? password)
+    {
+        return SendAsync(HttpMethod.Post, ADMIN_SIGN_IN_PATH, JsonContent.Create(new { username, password }));
     }
 
     public async Task<HttpResponseMessage> SendAsync(
