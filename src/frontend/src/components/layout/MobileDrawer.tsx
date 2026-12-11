@@ -1,5 +1,5 @@
 import { MenuIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,13 @@ import {
 import { Brand } from './Brand';
 import { NavList } from './NavList';
 
+type MobileDrawerProps = {
+  isAdmin: boolean;
+  account: ReactNode;
+};
+
 /** The menu button and the drawer it opens, below the Desktop class (LAY-03). */
-export function MobileDrawer() {
+export function MobileDrawer({ isAdmin, account }: MobileDrawerProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const close = () => setIsOpen(false);
@@ -47,8 +52,9 @@ export function MobileDrawer() {
           <Brand hasTagline />
         </div>
         <nav aria-label={t('nav.drawer')}>
-          <NavList layout="rows" onNavigate={close} />
+          <NavList layout="rows" isAdmin={isAdmin} onNavigate={close} />
         </nav>
+        <div className="mt-auto">{account}</div>
       </SheetContent>
     </Sheet>
   );

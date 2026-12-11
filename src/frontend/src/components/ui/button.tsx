@@ -10,11 +10,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        outline: 'border border-input bg-card text-foreground hover:bg-muted',
+        destructive:
+          'bg-destructive text-primary-foreground hover:bg-destructive/90',
         ghost: 'text-foreground hover:bg-muted',
       },
       // Every size is at least 44 px high (VIS-11).
       size: {
         default: 'h-11 px-4',
+        lg: 'h-14 px-6 text-lg',
         icon: 'size-11',
       },
     },

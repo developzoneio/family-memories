@@ -2,8 +2,12 @@ import { useTranslation } from 'react-i18next';
 
 import { NavList } from './NavList';
 
+type BottomTabBarProps = {
+  isAdmin: boolean;
+};
+
 /** Navigation of the Mobile and Tablet classes; hidden from the Desktop class (LAY-03, LAY-04). */
-export function BottomTabBar() {
+export function BottomTabBar({ isAdmin }: BottomTabBarProps) {
   const { t } = useTranslation();
 
   return (
@@ -11,7 +15,7 @@ export function BottomTabBar() {
       aria-label={t('nav.tabs')}
       className="sticky bottom-0 border-t bg-card pb-[env(safe-area-inset-bottom)] desktop:hidden"
     >
-      <NavList layout="tabs" />
+      <NavList layout="tabs" isAdmin={isAdmin} />
     </nav>
   );
 }

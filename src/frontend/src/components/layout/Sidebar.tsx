@@ -1,10 +1,16 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Brand } from './Brand';
 import { NavList } from './NavList';
 
+type SidebarProps = {
+  isAdmin: boolean;
+  account: ReactNode;
+};
+
 /** Navigation of the Desktop class; hidden below it (LAY-02). */
-export function Sidebar() {
+export function Sidebar({ isAdmin, account }: SidebarProps) {
   const { t } = useTranslation();
 
   return (
@@ -13,8 +19,9 @@ export function Sidebar() {
         <Brand hasTagline />
       </div>
       <nav aria-label={t('nav.main')}>
-        <NavList layout="rows" />
+        <NavList layout="rows" isAdmin={isAdmin} />
       </nav>
+      <div className="mt-auto">{account}</div>
     </aside>
   );
 }

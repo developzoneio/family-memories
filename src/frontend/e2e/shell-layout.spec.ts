@@ -1,15 +1,14 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-const NAV_ITEMS = ['Trang chủ', 'Album', 'Dòng thời gian', 'Thành viên'];
+import { ADMIN, MEMBER } from '../src/test/fake-api';
+import { expectNoHorizontalOverflow, simulateApi } from './simulated-api';
 
-async function expectNoHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
+const NAV_ITEMS = ['Trang chủ', 'Album', 'Dòng thời gian'];
+
+test.beforeEach(async ({ page }) => {
+  const api = await simulateApi(page);
+  api.session = MEMBER;
+});
 
 test('shows the brand and a readable navigation without horizontal overflow', async ({
   page,
@@ -29,7 +28,26 @@ test('shows the brand and a readable navigation without horizontal overflow', as
   for (const item of NAV_ITEMS) {
     await expect(visibleNav.getByText(item, { exact: true })).toBeInViewport();
   }
+  await expect(page.getByText('Thành viên')).toHaveCount(0);
 
+  await expectNoHorizontalOverflow(page);
+});
+
+test('shows the Admin one entry more, without horizontal overflow', async ({
+  page,
+}, testInfo) => {
+  const api = await simulateApi(page);
+  api.session = ADMIN;
+  await page.goto('/');
+  const name =
+    testInfo.project.name === 'desktop-1280'
+      ? 'Điều hướng chính'
+      : 'Thanh điều hướng';
+
+  const navigation = page.getByRole('navigation', { name });
+  for (const item of [...NAV_ITEMS, 'Thành viên']) {
+    await expect(navigation.getByText(item, { exact: true })).toBeInViewport();
+  }
   await expectNoHorizontalOverflow(page);
 });
 
