@@ -2,8 +2,8 @@
 
 > **Milestone:** 3 — Authentication and family membership  
 > **Source of truth:** [spec.md](spec.md) — SPEC-004 v1.0.0, approved 2026-12-11  
-> **Status:** **Approved v1.0.2** — project maintainer, 2026-12-11 (stated in session)  
-> **Version:** 1.0.2  
+> **Status:** **Approved v1.0.3** — project maintainer, 2026-12-11 (stated in session)  
+> **Version:** 1.0.3  
 > **Last updated:** 2026-12-11
 
 ## 1. How it works
@@ -111,8 +111,11 @@ for the password, hidden; it refuses fewer than 12 characters, and signs the Adm
 
 The release adds two tables and changes nothing existing, so rolling back needs no database change.
 
-**A restored backup brings back old access:** a link revoked after that backup would work again. The runbook gains a step:
-before reopening the site, delete all sessions, and compare the list of people with what it should be.
+**A restored backup brings back old access:** links revoked or replaced after that backup, and an older Admin password,
+would work again. The list of people does not show a replaced link, so comparing it is not enough. The runbook therefore
+closes all access before the restored database is used: it deletes every session and the Admin's password hash, and
+revokes everyone. Afterwards the Admin sets a new password, and gives each person a new link. A restore drill changes
+nothing.
 
 ## 9. Traceability
 
@@ -138,7 +141,7 @@ before reopening the site, delete all sessions, and compare the list of people w
 |---|---|---|
 | R-401 | A messaging app breaks links that contain `#` | Checked on Zalo (OQ-405). Another app: send the link another way |
 | R-402 | An attacker floods the Admin sign-in, so the Admin is slowed down too | Passes when the flood stops; an Admin already signed in is not affected |
-| R-403 | A restored backup reopens revoked access | Runbook step (§8) |
+| R-403 | A restored backup reopens old access | The runbook closes all access first (§8) |
 
 ## 11. Change history
 
@@ -148,3 +151,4 @@ before reopening the site, delete all sessions, and compare the list of people w
 | 2026-12-11 | 1.0.0 | **Approved** by the project maintainer, who also confirmed that Zalo keeps the link intact (OQ-405). |
 | 2026-12-11 | 1.0.1 | Added `members.access_changed_at` (§3), approved with Slice 1. |
 | 2026-12-11 | 1.0.2 | The API returns the code of a link, and 409 for a simultaneous change (§4), approved with Slice 2. |
+| 2026-12-11 | 1.0.3 | A restore closes all access (§8), approved with Slice 4. |

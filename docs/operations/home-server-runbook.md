@@ -1,9 +1,9 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
-> [plan](../specs/003-home-server-deployment/plan.md)  
-> **Last updated:** 2026-12-10
+> [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
+> **Last updated:** 2026-12-11
 
 Sets up the Family Memories server, releases a version, and restores the database. Its scripts are in
 [`infra/home-server/`](../../infra/home-server/).
@@ -156,6 +156,20 @@ Do **not** turn on *Always Use HTTPS*: it would change every site of the parent 
 2. Do the restore drill of Section 5.
 3. Complete the checklist of Section 6.
 
+### Step 12 — Create the Admin
+
+Until then, nobody can enter. If `C:\FamilyMemories\set-admin.ps1` does not exist, repeat Step 3 first.
+
+1. Run this. It asks for a username, then twice for a password of at least 12 characters, which stays hidden while you
+   type or paste it. Let the password manager create the password:
+
+   ```powershell
+   C:\FamilyMemories\set-admin.ps1
+   ```
+
+   It must say `The Admin is saved.`
+2. Sign in at `https://<custom-domain>/admin`, and add people on the page **Thành viên**.
+
 ## 3. After a power cut or a restart
 
 1. Sign in to Windows.
@@ -185,6 +199,7 @@ and stops. The running version is at `https://<custom-domain>/version.json`.
 | The new version is broken | `release.ps1 <previous-sha>`. Do not touch the database: the previous version works with the new schema |
 | A migration is wrong, data intact | Release a corrective migration |
 | Data is lost or damaged | Section 5 |
+| The Admin's username or password is forgotten | Step 12, item 1, with new ones. It signs the Admin out on every device; the family notices nothing |
 | The server is dead | Section 2 on another computer, then Section 5. Skip the format in Step 4: unlock the drive instead |
 
 ## 5. Restore the database
@@ -220,10 +235,32 @@ A backup is restored into a **new** database beside the current one, so a mistak
    docker compose exec -u root db rm /tmp/restore.dump
    ```
 
-4. **If this is a real recovery,** stop the application and swap the databases. The damaged one is kept:
+4. **If this is a real recovery,** stop the application and open the restored database:
 
    ```powershell
    docker compose stop app
+   docker compose exec db psql -U family_memories_admin family_memories_restored
+   ```
+
+   > **Warning: do not skip this.** The backup also brings back old access: people revoked, links replaced and an Admin
+   > password changed after it was made. The site does not show which links are old. So this closes **all** access, and
+   > item 7 gives it again.
+
+   ```sql
+   BEGIN;
+   DELETE FROM sessions;
+   UPDATE members SET password_hash = NULL, access_changed_at = now() WHERE role = 'Admin';
+   UPDATE members SET link_hash = NULL, access_changed_at = now(), revoked_at = now()
+       WHERE role = 'Member' AND revoked_at IS NULL RETURNING name;
+   COMMIT;
+   ```
+
+   It lists the people who had access when the backup was made, and must end with `COMMIT`. If it ends with anything
+   else, nothing was closed: stop here. Otherwise, type `\q`.
+
+5. Swap the databases. The damaged one is kept:
+
+   ```powershell
    docker compose exec db psql -U family_memories_admin postgres
    ```
 
@@ -239,8 +276,15 @@ A backup is restored into a **new** database beside the current one, so a mistak
    docker compose start app
    ```
 
-5. Confirm that `https://<custom-domain>/api/health/ready` answers, and look at the site. Delete
-   `family_memories_damaged` only when you are certain.
+6. Confirm that `https://<custom-domain>/api/health/ready` answers.
+7. Give access again:
+
+   1. Run `C:\FamilyMemories\set-admin.ps1` and choose a **new** password.
+   2. Sign in at `https://<custom-domain>/admin`. On the page **Thành viên**, everyone is **Đã thu hồi**.
+   3. For each person who should have access today, choose **Cho vào lại** and send them the new link. Leave out anyone
+      you had revoked, and add again anyone added after the backup.
+
+8. Look at the site. Delete `family_memories_damaged` only when you are certain.
 
 ## 6. Settings checklist
 
@@ -291,3 +335,4 @@ Read 2026-12-10:
 | 2026-12-10 | 0.1.0 | First draft (issue #60). |
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Corrected when the steps are first run in Gate D. |
 | 2026-12-10 | 1.0.1 | Matched to the scripts (T3-205, issue #65): `-SkipPublicCheck` for the first release, and the whole folder is protected. |
+| 2026-12-11 | 1.1.0 | The Admin account (Step 12), and closing old access after a restore (Section 5). SPEC-004 T4-401, issue #77. **Approved** by the project maintainer. |
