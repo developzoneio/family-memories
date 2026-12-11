@@ -8,6 +8,7 @@ import { navItems } from './nav-items';
 type NavListProps = {
   /** `rows` for the sidebar and the drawer, `tabs` for the bottom tab bar. */
   layout: 'rows' | 'tabs';
+  isAdmin: boolean;
   onNavigate?: () => void;
 };
 
@@ -21,12 +22,19 @@ const BADGE_CLASSES = {
   tabs: 'px-1.5 text-[0.6875rem] leading-4',
 };
 
-export function NavList({ layout, onNavigate }: NavListProps) {
+export function NavList({ layout, isAdmin, onNavigate }: NavListProps) {
   const { t } = useTranslation();
+  const items = navItems.filter(
+    (item) => item.isForAdminOnly === false || isAdmin === true,
+  );
 
   return (
-    <ul className={layout === 'rows' ? 'space-y-1' : 'grid grid-cols-4'}>
-      {navItems.map((item) => (
+    <ul
+      className={
+        layout === 'rows' ? 'space-y-1' : 'grid auto-cols-fr grid-flow-col'
+      }
+    >
+      {items.map((item) => (
         <li key={item.labelKey}>
           {item.isPlaceholder === true ? (
             <button

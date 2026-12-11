@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.3.2  
+> **Version:** 1.4.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -157,11 +157,11 @@ Section 11, not by its presence here.
 | ID | Statement | Label | Source |
 |---|---|---|---|
 | NAV-01 | Primary sections shown in the mockup: **Trang chủ** (Home), **Ảnh gần đây** (Recent photos), **Album**, **Dòng thời gian** (Timeline), **Thành viên** (Members). | Confirmed | MK |
-| NAV-02 | SPEC-001 and the draft plan call the placeholder sections **Timeline, Albums and Family**. They map to *Dòng thời gian*, *Album* and *Thành viên*. The navigation label for "Family" is **"Thành viên"**, as in the mockup; routes use English names (`/timeline`, `/albums`, `/members`). | Confirmed | SPEC-001 §10; UX-04; MK; M (delegated) |
+| NAV-02 | SPEC-001 and the draft plan call the placeholder sections **Timeline, Albums and Family**. They map to *Dòng thời gian*, *Album* and *Thành viên*. The navigation label for "Family" is **"Thành viên"**, as in the mockup; routes use English names (`/timeline`, `/albums`); **Thành viên** is the management page at `/admin` (SPEC-004 plan §6). | Confirmed | SPEC-001 §10; UX-04; MK; M (delegated) |
 | NAV-03 | **Trang chủ** (Home) is the family feed: posts, the composer and recent activity. **Dòng thời gian** (Timeline) is a separate page that browses the family's photos by date. This keeps both entries of the mockup. Their content is specified in the milestone that builds them (CAP-03, CAP-04). | Confirmed | MK; M (delegated); UX CAP-03, CAP-04 |
 | NAV-04 | The mobile bottom bar holds the four most-used sections plus the upload action; everything else is in the drawer. | Confirmed | MK (SCR-11, SCR-12) |
 | NAV-05 | The upload action is reachable from the home composer ("Thêm ảnh") and, on mobile, from the center "+" tab. | Confirmed | MK |
-| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt", "Đăng xuất") are not rendered (SHL-04). | Confirmed | M (delegated); SPEC-001 §10, FR-010 |
+| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt") are not rendered (SHL-04). **Since Milestone 3**, **Thành viên** is enabled and shown to the Admin only, and everyone has "Đăng xuất" (SHL-04). | Confirmed | M (delegated); SPEC-001 §10, FR-010; SPEC-004 T4-302, T4-304 |
 
 ## 8. Visual language
 
@@ -176,7 +176,7 @@ Section 11, not by its presence here.
 | VIS-07 | **Palette.** The five colors of the mockup's palette panel are used as sampled: deep violet `#5e27ce`, lighter violet `#a67af5`, pale violet `#dfd3fd`, near-white `#fdfcfe` and peach `#fee0bf`. Their roles are in the token table below. | Confirmed | M; PX |
 | VIS-08 | **Primary buttons use deep violet `#5e27ce`, not the lighter shade the mockup paints on its "Đăng" button.** That button is `#8a59e9`; with near-white text it reaches 4.4:1, below the 4.5:1 that WCAG AA asks of normal text. `#5e27ce` reaches 7.7:1. | Confirmed | M; PX |
 | VIS-09 | **Violet text and links use deep violet.** The mockup draws links and the active navigation item in a darker indigo (about `#1501b6` to `#1601cb`, the darkest pixels of that text). One violet keeps the palette at five colors, and it keeps 5.6:1 on the pale violet background of the active item. | Confirmed | M; PX |
-| VIS-10 | **Text and neutrals.** The mockup's text renders as black; body text uses a near-black with a slight violet cast, `#1b1730` (16.9:1 on cards). Secondary text `#4f4f69`, borders and dividers `#ddddeb`, soft fields `#f0f0f7` and the app and sidebar background `#fafafd` are sampled. The pale border is for card and divider lines only: the boundary of a form field must reach 3:1 against its background (WCAG 1.4.11), and its value is set with the first form in Milestone 3. | Confirmed | M; PX |
+| VIS-10 | **Text and neutrals.** The mockup's text renders as black; body text uses a near-black with a slight violet cast, `#1b1730` (16.9:1 on cards). Secondary text `#4f4f69`, borders and dividers `#ddddeb`, soft fields `#f0f0f7` and the app and sidebar background `#fafafd` are sampled. The pale border is for card and divider lines only: the boundary of a form field must reach 3:1 against its background (WCAG 1.4.11), so it has its own token, `--color-input` (added with the first form, Milestone 3). | Confirmed | M; PX; SPEC-004 #76 |
 | VIS-11 | **Shape, spacing and touch targets.** Cards use a 1 rem radius, controls (buttons, inputs, selects) 0.75 rem, and the search field, composer, chips and avatars are fully rounded. These values are chosen to match the rounded cards and pill-shaped fields of the mockup, not measured from it. Spacing is Tailwind's default scale (0.25 rem steps) with no custom scale. Base text is 16 px. On the Mobile class every interactive control is at least 44 px high. | Confirmed | M (delegated); MK |
 | VIS-12 | **Typeface and theme.** `--font-sans` is Inter Variable, then Noto Sans Variable, then the system font (FTC-24). There is **no dark theme**: surfaces are light, and only the photo viewer is dark (`#1a1f23`, sampled; 16.2:1 for near-white text on it). | Confirmed | M; PX; MK |
 
@@ -194,6 +194,7 @@ Design tokens (VIS-07 … VIS-12). Contrast ratios use the WCAG 2.x formula.
 | `--color-muted` | `#f0f0f7` | Soft field backgrounds (search, composer) | Sampled |
 | `--color-muted-foreground` | `#4f4f69` | Secondary text | Sampled; 7.6:1 on the background |
 | `--color-border` | `#ddddeb` | Card outlines, dividers, progress tracks | Sampled; decoration only (1.3:1) |
+| `--color-input` | `#7f7f9e` | Boundary of form fields | Chosen; 3.8:1 on cards |
 | `--color-foreground` | `#1b1730` | Body text and headings | Chosen (the mockup's text renders black); 16.6:1 on the background |
 | `--color-destructive` | `#e30908` | Like heart, destructive actions | Sampled (heart icon); 4.8:1 on cards |
 | `--color-viewer` | `#1a1f23` | Photo viewer background | Sampled |
@@ -218,8 +219,8 @@ SPEC-001 asks for a minimal shell, not the screens in Section 5. This section fi
 | SHL-01 | The shell renders at 360 px and 1280 px with readable navigation and **no horizontal overflow**. | Confirmed | SPEC-001 FR-009, NFR-003, AT-007 |
 | SHL-02 | The shell reproduces the **structure** of LAY-02 to LAY-04: a sidebar from 993 px, and below that a top bar, a drawer and a bottom tab bar, with the brand name and the items of NAV-06. | Confirmed | M; SPEC-001 §10; MK |
 | SHL-03 | The sections Timeline, Albums and Family are **disabled** and visibly labeled *Coming soon* (Vietnamese text in translation resources, for example "Sắp ra mắt"). | Confirmed | SPEC-001 §10, FR-010; PLAN-001 §3; PLAN-001 (#9) |
-| SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9) |
-| SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9) |
+| SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. **Since Milestone 3** the shell shows the person's name and a sign-out button (in the drawer on small screens), and the Admin has the members list. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9); SPEC-004 T4-302, T4-304 |
+| SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. **Since Milestone 3** the shell opens only once the API has said who is signed in: a failure at that moment shows a message and a retry button instead of the shell, and is not taken for being signed out. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9); SPEC-004 T4-301 |
 | SHL-06 | Fixtures contain no family photographs, names, emails or other personal data. | Confirmed | SPEC-001 NFR-001 |
 | SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). | Confirmed | M; PX |
 
@@ -255,7 +256,7 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 |---|---|---|---|
 | TST-01 | Playwright runs the shell at **360 px** and **1280 px** and asserts that the shell is visible and the page does not overflow horizontally (AT-007). | Confirmed | SPEC-001 AT-007; FTC-10 |
 | TST-02 | Component tests (Vitest and Testing Library) check that placeholder sections are disabled and labeled and that no mutation is simulated (AT-008). | Confirmed | SPEC-001 AT-008; FTC-09 |
-| TST-03 | A browser test with the backend stopped checks that the shell stays visible and the status message is understandable (AT-009). | Confirmed | SPEC-001 AT-009; FTC-10 |
+| TST-03 | A browser test with the backend stopped checks that the status message is understandable (AT-009), and, since Milestone 3, that the retry button opens the app once the backend is back (SHL-05). | Confirmed | SPEC-001 AT-009; FTC-10; SPEC-004 T4-301 |
 | TST-04 | Hard-coded user-visible strings fail the quality gate through a **lint rule** (for example `no-literal-string` from `eslint-plugin-i18next`); if no rule supports ESLint 10, a test makes the same check. The rule is verified when the frontend is created (Slice 4). | Confirmed | UX QLT-08; this document; PLAN-001 (#9) |
 | TST-05 | The browser test of TST-01 also runs at **768 px** (Tablet class) and asserts that there is no horizontal overflow and that the mobile navigation pattern is shown (LAY-04). This goes beyond AT-007 and can be dropped without affecting SPEC-001. | Confirmed | M (delegated); LAY-04 |
 
@@ -310,7 +311,8 @@ src/frontend/
     └── test/                           # setup.ts (jest-dom)
 ```
 
-Later milestones add, for example, `features/auth` (Milestone 3), `features/upload` (Milestone 4) and the albums and
+Milestone 3 added `features/session` and `features/people`, the API modules of `src/api/` that use `http-client.ts`, and
+the simulated API of the tests. Later milestones add, for example, `features/upload` (Milestone 4) and the albums and
 timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The names are indicative only (STR-05).
 
 ## 15. Open questions
@@ -369,6 +371,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-10 | 1.3.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
 | 2026-12-11 | 1.3.1 | OQ-F06 resolved by SPEC-004. |
 | 2026-12-11 | 1.3.2 | OQ-F14 and OQ-F15: no generated API client in Milestone 3 (SPEC-004 plan). |
+| 2026-12-11 | 1.4.0 | Pages of SPEC-004 (issue #76): NAV-02, NAV-06, SHL-04, SHL-05, VIS-10, TST-03, the token `--color-input` and Section 14. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

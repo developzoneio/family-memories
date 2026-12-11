@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './AppShell';
 
-const PLACEHOLDERS = ['Album', 'Dòng thời gian', 'Thành viên'];
+const PLACEHOLDERS = ['Album', 'Dòng thời gian'];
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -14,10 +14,14 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 
-function renderShell() {
+function renderShell({ isAdmin = false } = {}) {
   return render(
     <MemoryRouter>
-      <AppShell>
+      <AppShell
+        isAdmin={isAdmin}
+        userName="Bà Thử"
+        account={<button type="button">Đăng xuất</button>}
+      >
         <p>Nội dung</p>
       </AppShell>
     </MemoryRouter>,
@@ -72,13 +76,56 @@ describe('AppShell', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('renders nothing outside the Milestone 1 shell', () => {
+  it('shows the name and the account', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    expect(screen.getByText('Bà Thử')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Đăng xuất' })).toHaveLength(
+      1,
+    );
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Đăng xuất',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the management page to the Admin', async () => {
+    const user = userEvent.setup();
+    renderShell({ isAdmin: true });
+
+    const links = screen.getAllByRole('link', { name: 'Thành viên' });
+    expect(links).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+    links.push(
+      within(screen.getByRole('dialog')).getByRole('link', {
+        name: 'Thành viên',
+      }),
+    );
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', '/admin');
+    }
+  });
+
+  it('does not show the management page to a member', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+
+    expect(document.body).not.toHaveTextContent('Thành viên');
+  });
+
+  it('shows a member nothing that does not exist yet', () => {
     const { container } = renderShell();
 
     const enabledButtons = screen
       .getAllByRole('button')
       .filter((button) => button.hasAttribute('disabled') === false);
     expect(enabledButtons).toEqual([
+      screen.getByRole('button', { name: 'Đăng xuất' }),
       screen.getByRole('button', { name: 'Mở menu' }),
     ]);
     for (const link of screen.getAllByRole('link')) {
@@ -88,7 +135,7 @@ describe('AppShell', () => {
       container.querySelector('input, textarea, select, form, img'),
     ).toBeNull();
     expect(container).not.toHaveTextContent(
-      /tìm|thông báo|tải ảnh|thêm ảnh|đăng|mời|dung lượng|đã lưu|thùng rác|cài đặt/i,
+      /tìm|thông báo|tải ảnh|thêm ảnh|đăng(?! xuất)|mời|dung lượng|đã lưu|thùng rác|cài đặt/i,
     );
   });
 });

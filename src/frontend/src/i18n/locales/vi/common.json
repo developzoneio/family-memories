@@ -17,11 +17,94 @@
   },
   "home": {
     "title": "Chào mừng đến với Family Memories",
-    "description": "Album, dòng thời gian và danh sách thành viên đang được xây dựng và sẽ sớm ra mắt."
+    "description": "Album và dòng thời gian đang được xây dựng và sẽ sớm ra mắt."
   },
   "apiStatus": {
     "checking": "Đang kiểm tra kết nối máy chủ…",
     "available": "Máy chủ đang hoạt động bình thường.",
     "unavailable": "Chưa kết nối được máy chủ. Vui lòng thử lại sau."
+  },
+  "session": {
+    "loading": "Đang mở Family Memories…",
+    "offlineTitle": "Chưa kết nối được",
+    "offlineDescription": "Vui lòng kiểm tra mạng rồi bấm nút bên dưới.",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại…",
+    "signOut": "Đăng xuất",
+    "signOutFailed": "Chưa đăng xuất được. Vui lòng kiểm tra mạng rồi bấm lại."
+  },
+  "entry": {
+    "title": "Chào mừng đến với Family Memories",
+    "askForLink": "Trang này chỉ dành cho người trong gia đình. Để vào xem, bạn hãy nhờ người quản lý gửi cho bạn một đường link riêng, rồi bấm vào link đó.",
+    "ready": "Mời bạn bấm nút bên dưới để vào.",
+    "enter": "Vào Family Memories",
+    "entering": "Đang vào…",
+    "refused": "Link này không còn dùng được. Bạn hãy nhờ người quản lý gửi cho bạn một link mới.",
+    "tooManyAttempts": "Bạn đã bấm quá nhiều lần. Vui lòng đợi một phút rồi bấm lại.",
+    "connection": "Chưa kết nối được. Vui lòng kiểm tra mạng rồi bấm lại."
+  },
+  "signIn": {
+    "title": "Đăng nhập quản lý",
+    "username": "Tên đăng nhập",
+    "usernameRequired": "Vui lòng nhập tên đăng nhập.",
+    "password": "Mật khẩu",
+    "passwordRequired": "Vui lòng nhập mật khẩu.",
+    "submit": "Đăng nhập",
+    "submitting": "Đang đăng nhập…",
+    "refused": "Tên đăng nhập hoặc mật khẩu không đúng.",
+    "tooManyAttempts": "Bạn đã thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.",
+    "connection": "Chưa kết nối được. Vui lòng kiểm tra mạng rồi thử lại."
+  },
+  "people": {
+    "title": "Thành viên",
+    "description": "Mỗi người có một link riêng để vào xem. Bạn gửi link đó cho họ, ví dụ qua Zalo.",
+    "name": "Tên",
+    "nameInvalid": "Tên phải có từ 1 đến 60 ký tự.",
+    "addTitle": "Thêm người",
+    "add": "Thêm và tạo link",
+    "listTitle": "Danh sách",
+    "loading": "Đang tải danh sách…",
+    "loadFailed": "Chưa tải được danh sách. Vui lòng kiểm tra mạng rồi thử lại.",
+    "empty": "Chưa có ai trong danh sách.",
+    "state": {
+      "NeverEntered": "Chưa vào lần nào",
+      "Active": "Đang dùng",
+      "Revoked": "Đã thu hồi"
+    },
+    "lastUsed": "Dùng lần cuối: {{time}}",
+    "working": "Đang xử lý…",
+    "cancel": "Không",
+    "close": "Đóng",
+    "rename": "Đổi tên",
+    "renameOf": "Đổi tên {{name}}",
+    "renameSave": "Lưu",
+    "renamed": "Đã đổi tên thành {{name}}.",
+    "replace": "Đổi link",
+    "replaceOf": "Đổi link của {{name}}",
+    "replaceQuestion": "Đổi link của {{name}}?",
+    "replaceWarning": "Link cũ sẽ không dùng được nữa, và mọi thiết bị của {{name}} sẽ bị đăng xuất. Bạn cần gửi link mới cho {{name}}.",
+    "revoke": "Thu hồi",
+    "revokeOf": "Thu hồi quyền vào của {{name}}",
+    "revokeQuestion": "Thu hồi quyền vào của {{name}}?",
+    "revokeWarning": "{{name}} sẽ không vào được nữa, kể cả trên các thiết bị đang dùng. Sau này bạn có thể cho vào lại.",
+    "revoked": "Đã thu hồi quyền vào của {{name}}.",
+    "giveBack": "Cho vào lại",
+    "giveBackTo": "Cho vào lại: {{name}}"
+  },
+  "link": {
+    "title": "Link của {{name}}",
+    "warning": "Link này chỉ hiện một lần. Bạn hãy chép và gửi cho {{name}} trước khi đóng. Ai có link này cũng vào được, nên chỉ gửi cho đúng người.",
+    "label": "Đường link",
+    "copy": "Chép link",
+    "copied": "Đã chép. Bạn có thể dán vào tin nhắn để gửi.",
+    "copyFailed": "Trình duyệt không cho chép tự động. Link ở trên đã được chọn sẵn, bạn hãy tự chép.",
+    "done": "Xong"
+  },
+  "problems": {
+    "invalidName": "Tên phải có từ 1 đến 60 ký tự.",
+    "notFound": "Không tìm thấy người này. Danh sách đã được tải lại.",
+    "changedElsewhere": "Người này vừa được thay đổi ở nơi khác. Vui lòng xem lại rồi thử lại.",
+    "tooManyAttempts": "Bạn đã thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.",
+    "connection": "Chưa thực hiện được. Vui lòng kiểm tra mạng rồi thử lại."
   }
 }

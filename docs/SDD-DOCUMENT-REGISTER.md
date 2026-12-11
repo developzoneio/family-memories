@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.32.0  
+> **Version:** 1.33.0  
 > **Last updated:** 2026-12-11  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -311,3 +311,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-11 | 1.30.0 | Added the SPEC-004 tasks (SDD-303) as **approved v1.0.0**; Milestone 3 Gate C complete. | Maintainer approval in session 2026-12-11 ("duyệt tasks.md"). |
 | 2026-12-11 | 1.31.0 | SPEC-004 technical plan v1.0.1: one more column in `members` (SDD-302). | Maintainer approval of Slice 1 in session 2026-12-11 ("duyệt phần 1"). |
 | 2026-12-11 | 1.32.0 | SPEC-004 technical plan v1.0.2: link codes and simultaneous changes in the API (SDD-302). | Maintainer approval of Slice 2 in session 2026-12-11 ("duyệt"). |
+| 2026-12-11 | 1.33.0 | Frontend Design v1.4.0: the pages of SPEC-004 (DES-003). | Maintainer approval of Slice 3 in session 2026-12-11 ("duyệt"). |

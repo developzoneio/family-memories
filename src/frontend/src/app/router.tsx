@@ -1,18 +1,5 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter } from 'react-router';
 
-import { AppShell } from '@/components/layout/AppShell';
+import { routes } from './routes';
 
-import { HomePage } from './HomePage';
-
-export const router = createBrowserRouter([
-  {
-    path: '/',
-    element: (
-      <AppShell>
-        <HomePage />
-      </AppShell>
-    ),
-  },
-  // The other sections have no page yet, so every other address leads home.
-  { path: '*', element: <Navigate to="/" replace /> },
-]);
+export const router = createBrowserRouter(routes);

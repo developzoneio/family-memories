@@ -6,11 +6,11 @@ export type ApiStatusValue = 'checking' | 'available' | 'unavailable';
 
 async function readApiStatus(signal: AbortSignal): Promise<ApiStatusValue> {
   try {
-    const response = await httpGet('/api/health/ready', signal);
+    await httpGet('/api/health/ready', signal);
 
-    return response.ok === true ? 'available' : 'unavailable';
+    return 'available';
   } catch {
-    // A network error and a timeout mean the same to the user, and the details must not be displayed (SHL-05).
+    // A network error, a timeout and an unhealthy answer mean the same to the user, and the details must not be displayed (SHL-05).
     return 'unavailable';
   }
 }

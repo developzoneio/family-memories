@@ -17,6 +17,8 @@
   --color-muted-foreground: #4f4f69;
   /* Decoration only (1.3:1). */
   --color-border: #ddddeb;
+  /* Outline of fields and buttons, 3.8:1 on cards (VIS-10). */
+  --color-input: #7f7f9e;
   --color-foreground: #1b1730;
   --color-destructive: #e30908;
   --color-viewer: #1a1f23;
