@@ -1,6 +1,9 @@
+using FamilyMemories.Api.Access;
 using FamilyMemories.Api.Diagnostics;
+using FamilyMemories.Api.Errors;
 using FamilyMemories.Api.Frontend;
 using FamilyMemories.Api.Health;
+using FamilyMemories.Api.Security;
 using FamilyMemories.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,9 +22,11 @@ if (string.IsNullOrEmpty(secretsDirectory) == false)
 
 builder.Services.AddInfrastructure();
 builder.Services.AddHealthEndpoints();
+builder.Services.AddAccess();
 
 // Errors are RFC 9457 Problem Details; unknown exceptions become HTTP 500 without details (API-05, ERR-02)
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 var app = builder.Build();
 
@@ -30,12 +35,23 @@ app.Logger.LogInformation(
     "Starting the API. Commit={Commit}",
     new BuildVersion(typeof(Program).Assembly).Commit);
 
+app.UseSecurityHeaders();
+
 // The single exception handler. It wraps everything after it, so it also takes precedence over the developer
 // exception page in Development and no exception detail ever reaches a response.
 app.UseExceptionHandler();
 
+// Gives a Problem Details body to the refusals that have none
+app.UseStatusCodePages();
+
 app.UseFrontend();
+app.UseChangeHeaderCheck();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapHealthEndpoints();
+app.MapAccessEndpoints();
 
 app.Run();
 

@@ -1,5 +1,8 @@
+using FamilyMemories.Api.Access;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FamilyMemories.IntegrationTests.Infrastructure;
@@ -33,6 +36,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public string? SecretsDirectory { get; init; }
 
     /// <summary>
+    /// The clock of the API, or <c>null</c> for the real time.
+    /// </summary>
+    public TimeProvider? Clock { get; init; }
+
+    /// <summary>
+    /// How long attempts to get in are counted, or <c>null</c> for the real time.
+    /// </summary>
+    public TimeSpan? AttemptWindow { get; init; }
+
+    /// <summary>
     /// Every log entry the API wrote, in addition to its normal logging.
     /// </summary>
     public LogCaptureProvider Logs { get; } = new();
@@ -54,6 +67,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             builder.UseSetting(SECRETS_DIRECTORY_KEY, SecretsDirectory);
         }
+
+        builder.ConfigureTestServices(services =>
+        {
+            if (Clock is not null)
+            {
+                services.AddSingleton(Clock);
+            }
+
+            if (AttemptWindow is not null)
+            {
+                services.AddSingleton(new AttemptLimits { Window = AttemptWindow.Value });
+            }
+        });
 
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
     }
