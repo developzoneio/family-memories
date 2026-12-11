@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.3.1  
+> **Version:** 1.3.2  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -330,8 +330,8 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | OQ-F11 | **Resolved 2026-11-29:** the Tablet class uses the mobile pattern and is checked at 768 px (LAY-04, TST-05). | — |
 | OQ-F12 | Frontend naming conventions beyond STR-13, and the ESLint rule set. Formatting is decided (Prettier, FTC-11); the C# standards do not apply. | Maintainer, with `tasks.md` |
 | OQ-F13 | **Resolved 2026-12-10:** the API returns the app for unknown addresses outside `/api` (SPEC-003 plan §6, #60). Original question: Static Web Apps routing fallback so that deep links load the single-page app. | SPEC-002 |
-| OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification; **deferred by the maintainer** on 2026-11-29 ("để quyết định sau") |
-| OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification; **deferred by the maintainer** on 2026-11-29 |
+| OQ-F14 | Does the API publish an OpenAPI document, so that Orval can generate the TypeScript client (FTC-17)? .NET 10 supports it out of the box (`AddOpenApi()`, `MapOpenApi()`), but the approved Backend Design does not adopt it. | Backend Design update or the M3 specification; **deferred by the maintainer** on 2026-11-29 ("để quyết định sau"); **not in Milestone 3** (SPEC-004 plan DEC-405) |
+| OQ-F15 | Is the Orval-generated client (`src/api/generated/`) committed, or generated in CI and ignored by Git (STR-12)? | M3 specification; **deferred by the maintainer** on 2026-11-29; **not in Milestone 3** (SPEC-004 plan DEC-405) |
 
 ## 16. Superseded and changed decisions
 
@@ -368,6 +368,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-10 | 1.2.0 | ADR-003: FDR-07 names the home server; hosting notice added. |
 | 2026-12-10 | 1.3.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
 | 2026-12-11 | 1.3.1 | OQ-F06 resolved by SPEC-004. |
+| 2026-12-11 | 1.3.2 | OQ-F14 and OQ-F15: no generated API client in Milestone 3 (SPEC-004 plan). |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
