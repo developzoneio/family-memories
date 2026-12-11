@@ -88,7 +88,8 @@ expect /version.json 200 "\"$COMMIT\""
 expect /api/unknown 404 ''
 expect /api/health/live 200 healthy
 expect /api/health/ready 200 healthy
-docker logs "$RUN_ID-app" 2>&1 | grep -q "Commit=$COMMIT" || fail "the startup log does not name the commit"
+# Without -q, which stops reading early: docker would then fail to write, and pipefail would report that
+docker logs "$RUN_ID-app" 2>&1 | grep "Commit=$COMMIT" >/dev/null || fail "the startup log does not name the commit"
 docker stop "$RUN_ID-db" >/dev/null
 expect /api/health/live 200 healthy
 expect /api/health/ready 503 unhealthy
