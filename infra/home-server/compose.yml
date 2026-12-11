@@ -1,0 +1,105 @@
+# The home server (SPEC-003 plan §3). Installed in C:\FamilyMemories; see docs/operations/home-server-runbook.md.
+#
+# FM_COMMIT is the version to run. release.ps1 sets it and records it in the file .env next to this one.
+# No service publishes a port: only cloudflared, inside Docker, reaches the application.
+name: family-memories-server
+
+x-service: &service
+  # Starting Docker brings everything back (FR-312)
+  restart: always
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  db:
+    <<: *service
+    # The tag must stay identical to infra/compose.dev.yml and the tests; scripts/verify.sh checks it
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: family_memories
+      POSTGRES_USER: family_memories_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-admin-password
+    secrets: [db-admin-password, db-app-password]
+    volumes:
+      - db-data:/var/lib/postgresql
+      # Runs once, when the database is created
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    networks: [database]
+    healthcheck:
+      # Over TCP: the temporary server that initializes the database listens on a socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "family_memories_admin", "-d", "family_memories"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  app:
+    <<: *service
+    image: ${FM_IMAGE:-ghcr.io/developzoneio/family-memories}:${FM_COMMIT:?Run release.ps1}
+    environment:
+      SecretsDirectory: /run/secrets
+    secrets:
+      - source: app-connection-string
+        target: ConnectionStrings__Database
+    networks: [database, web]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /api/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
+  cloudflared:
+    <<: *service
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel-token
+    secrets: [tunnel-token]
+    networks: [web]
+
+  # Runs once per release and stops (FR-304)
+  migrate:
+    image: ${FM_IMAGE:-ghcr.io/developzoneio/family-memories}:${FM_COMMIT:?Run release.ps1}
+    profiles: [release]
+    entrypoint: ["/migrate/migrate"]
+    environment:
+      SecretsDirectory: /run/secrets
+      # Hides the SQL, including a harmless error when the database is still empty. A real error still stops it.
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: None
+    secrets:
+      - source: migration-connection-string
+        target: ConnectionStrings__Database
+    networks: [database]
+
+networks:
+  # No way out to the internet, and cloudflared is not on it
+  database:
+    internal: true
+  web:
+
+volumes:
+  db-data:
+
+# Created by init-secrets.ps1
+secrets:
+  db-admin-password:
+    file: ./secrets/db-admin-password
+  db-app-password:
+    file: ./secrets/db-app-password
+  app-connection-string:
+    file: ./secrets/app-connection-string
+  migration-connection-string:
+    file: ./secrets/migration-connection-string
+  tunnel-token:
+    file: ./secrets/tunnel-token

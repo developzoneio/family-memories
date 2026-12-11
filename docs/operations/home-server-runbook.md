@@ -1,16 +1,16 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md)  
 > **Last updated:** 2026-12-10
 
-Sets up the Family Memories server, releases a version, and restores the database. **It cannot be followed yet:** the
-files of `infra/home-server/` are written in Gate D.
+Sets up the Family Memories server, releases a version, and restores the database. Its scripts are in
+[`infra/home-server/`](../../infra/home-server/).
 
 - Follow the steps in order, on the server. Commands run in **PowerShell**, opened normally unless a step says
   **as administrator**. It is included in Windows.
-- The SQL and restore commands of Section 5 were tried on a local PostgreSQL 18.7; the rest has not been run yet.
+- The scripts and the restore of Section 5 were tried on a development computer. The other steps have not been run yet.
 - **[verify]** marks a label that the official documentation did not confirm. Correct it when you try the step.
 - **This repository is public.** Never put a password, a token, the real domain or a screenshot showing one here, in an
   issue or in a pull request.
@@ -49,7 +49,7 @@ files of `infra/home-server/` are written in Gate D.
 
 ### Step 3 — Get the server files
 
-1. Choose a commit of `main` whose CI run is green, and note its `<sha>`.
+1. Choose a commit of `main` whose CI run is green, including **Publish the image**, and note its `<sha>`.
 2. Run this. It downloads the files of that commit into `C:\FamilyMemories`:
 
    ```powershell
@@ -103,16 +103,16 @@ C:\FamilyMemories\init-secrets.ps1
 ```
 
 It asks for `<custom-domain>`, the tunnel token and the two ping addresses, creates the database passwords, and stores
-everything in `C:\FamilyMemories\secrets`, which only your account and administrators can read. It refuses to overwrite
+everything in `C:\FamilyMemories\secrets`. From then on, only your account and administrators can open
+`C:\FamilyMemories`. What you type for the token and the ping addresses stays hidden. It refuses to overwrite
 existing secrets: new database passwords would no longer match the database.
 
 ### Step 8 — First release
 
-1. Run this and confirm that the database and application start. The public check at the end **fails** this time,
-   because the address does not exist yet:
+1. Run this. It skips the check of the public address, which does not exist yet, and must end with `Released`:
 
    ```powershell
-   C:\FamilyMemories\release.ps1 <sha>
+   C:\FamilyMemories\release.ps1 <sha> -SkipPublicCheck
    ```
 
 2. In the Cloudflare dashboard, **Networking > Tunnels > `family-memories`**, confirm that the tunnel is connected.
@@ -120,7 +120,7 @@ existing secrets: new database passwords would no longer match the database.
    `http://app:8080`, then **Add route**.
 4. In the DNS page of the parent domain, confirm that a **proxied** record now exists for `<custom-domain>`. **[verify]**
    Change no other record: they belong to other sites.
-5. Run `release.ps1 <sha>` again. It must now succeed.
+5. Run `C:\FamilyMemories\release.ps1 <sha>`, this time with the check. It must end with `Released`.
 
 ### Step 9 — Redirect HTTP to HTTPS
 
@@ -253,7 +253,7 @@ and then this file.
 | C-02 | The same, column **Ports** | No entry with `->`: no port is published |
 | C-03 | `docker inspect` of each container | Restart policy `always` |
 | C-04 | `docker compose exec app id` | Not `uid=0` |
-| C-05 | `C:\FamilyMemories\secrets` > Properties > Security | Only your account, Administrators and SYSTEM |
+| C-05 | `C:\FamilyMemories` and its folder `secrets` > Properties > Security | Only your account, Administrators and SYSTEM |
 | C-06 | Home router | No port is forwarded to the server |
 | C-07 | Docker Desktop > Settings > General | *Expose daemon on tcp://localhost:2375* is off |
 | C-08 | Windows power settings | Never sleeps |
@@ -290,3 +290,4 @@ Read 2026-12-10:
 |---|---|---|
 | 2026-12-10 | 0.1.0 | First draft (issue #60). |
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Corrected when the steps are first run in Gate D. |
+| 2026-12-10 | 1.0.1 | Matched to the scripts (T3-205, issue #65): `-SkipPublicCheck` for the first release, and the whole folder is protected. |
