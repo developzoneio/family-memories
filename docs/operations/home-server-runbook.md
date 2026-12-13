@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 is approved when the maintainer merges the pull request of issue #78  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
 > **Last updated:** 2026-12-13
@@ -313,6 +313,7 @@ A backup is restored into a **new** database beside the current one, so a mistak
    ```
 
    ```powershell
+   docker compose exec -u root db rm /tmp/restore.dump
    docker compose start app
    ```
 
@@ -377,3 +378,4 @@ Read 2026-12-10:
 | 2026-12-10 | 1.0.1 | Matched to the scripts (T3-205, issue #65): `-SkipPublicCheck` for the first release, and the whole folder is protected. |
 | 2026-12-11 | 1.1.0 | The Admin account (Step 12), and closing old access after a restore (Section 5). SPEC-004 T4-401, issue #77. **Approved** by the project maintainer. |
 | 2026-12-13 | 1.2.0 | From the first run on the server (issue #66): an existing `cloudflared` (Step 6), the route fields (Step 8), the redirect filter (Step 9), and the backup deviation (Step 4). The DNS record of Step 8 is confirmed. **Approved** by the project maintainer. |
+| 2026-12-13 | 1.2.1 | A real recovery also deletes the copy of the backup from the database container (Section 5 item 5), as the drill already did. From the SPEC-004 security review, finding I1 (issue #78). |

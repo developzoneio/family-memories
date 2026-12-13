@@ -1,8 +1,8 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.34.0  
-> **Last updated:** 2026-12-11  
+> **Version:** 1.35.0  
+> **Last updated:** 2026-12-13  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
 > **Canonical repository path:** `docs/SDD-DOCUMENT-REGISTER.md`
@@ -57,7 +57,8 @@ This document is the **single inventory and generation checklist** for Family Me
 | SDD-301 | SPEC-004 Family Access requirements | `docs/specs/004-family-access/spec.md` | Exists (content) | **Approved v1.0.0 (2026-12-11)** | Milestone 3 Gate A complete; plan next. |
 | SDD-302 | SPEC-004 technical plan | `docs/specs/004-family-access/plan.md` | Exists (content) | **Approved v1.0.3 (2026-12-11)** | Milestone 3 Gate B complete; tasks approved. |
 | SDD-303 | SPEC-004 implementation tasks | `docs/specs/004-family-access/tasks.md` | Exists (content) | **Approved v1.0.0 (2026-12-11)** | Milestone 3 Gate C complete; issues #74 to #78. |
-| OPS-DOC-003 | Home server runbook | `docs/operations/home-server-runbook.md` | Exists (content) | **Approved v1.1.0 (2026-12-11)** | v1.1.0 adds the Admin account and closing old access after a restore (issue #77). Corrected when first run in Gate D. |
+| SDD-304 | SPEC-004 implementation verification report | `docs/specs/004-family-access/verification.md` | Exists (content) | **v1.0.0 — evidence complete, 2026-12-13 (issue #78)**; accepted by merging its pull request | AT-401 … AT-414 all pass with no exception. Independent security review (T4-501): no Critical, High or Medium finding; F1, F2, I1 and I2 fixed, F3, F4, I3 and I4 recorded with a decision. **Milestone 3 Gate D complete** when the pull request is merged. |
+| OPS-DOC-003 | Home server runbook | `docs/operations/home-server-runbook.md` | Exists (content) | **Approved v1.2.0 (2026-12-13, issue #66)**; v1.2.1 approved by merging the pull request of issue #78 | v1.1.0 adds the Admin account and closing old access after a restore (issue #77). v1.2.0 from the first run on the server (issue #66). v1.2.1: a real recovery also deletes the copy of the backup from the database container (SPEC-004 security review I1, issue #78). |
 
 ### B. Product, frontend and backend design sources
 
@@ -313,3 +314,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-11 | 1.32.0 | SPEC-004 technical plan v1.0.2: link codes and simultaneous changes in the API (SDD-302). | Maintainer approval of Slice 2 in session 2026-12-11 ("duyệt"). |
 | 2026-12-11 | 1.33.0 | Frontend Design v1.4.0: the pages of SPEC-004 (DES-003). | Maintainer approval of Slice 3 in session 2026-12-11 ("duyệt"). |
 | 2026-12-11 | 1.34.0 | Home server runbook v1.1.0 (OPS-DOC-003): the Admin account, and closing all access after a restore. SPEC-004 technical plan v1.0.3 (SDD-302) to match. | Maintainer approval in session 2026-12-11 ("duyệt runbook và cách đóng hết quyền"). |
+| 2026-12-13 | 1.35.0 | Added the SPEC-004 verification report (SDD-304): AT-401 … AT-414 pass, security review recorded; **Milestone 3 Gate D complete** on merge. Home server runbook v1.2.0 recorded (approved 2026-12-13, issue #66) and v1.2.1 (OPS-DOC-003). | Maintainer decisions on the security findings in session 2026-12-13 ("go ahead with your proposal"); acceptance by merging the pull request of issue #78. |

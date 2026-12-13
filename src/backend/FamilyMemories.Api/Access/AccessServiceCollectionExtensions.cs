@@ -18,13 +18,12 @@ public static class AccessServiceCollectionExtensions
     /// </summary>
     public const string ADMIN_POLICY = "admin";
 
-    private const string CLIENT_ADDRESS_HEADER = "CF-Connecting-IP";
-    private const string UNKNOWN_ADDRESS = "unknown";
-
     // Never the same as an address, which is not empty
     private const string EVERYONE = "";
 
     private const int WINDOW_SEGMENTS = 6;
+
+    private static readonly ClientAddress _clientAddress = new();
 
     public static IServiceCollection AddAccess(this IServiceCollection services)
     {
@@ -70,7 +69,7 @@ public static class AccessServiceCollectionExtensions
         services.AddOptions<RateLimiterOptions>().Configure<AttemptLimits>((options, limits) =>
         {
             options.AddPolicy(AttemptLimits.LINK_POLICY, context =>
-                CreateLimit(GetClientAddress(context), AttemptLimits.LINK_ATTEMPTS, limits));
+                CreateLimit(_clientAddress.GetPartition(context), AttemptLimits.LINK_ATTEMPTS, limits));
 
             // A route can have one policy only. The Admin's second limit, per address, is therefore the global one,
             // which is also the one counted first: an address that is refused must not use up the limit for all.
@@ -78,7 +77,7 @@ public static class AccessServiceCollectionExtensions
                 CreateLimit(EVERYONE, AttemptLimits.ADMIN_ATTEMPTS_IN_TOTAL, limits));
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 IsAdminSignIn(context) == true
-                    ? CreateLimit(GetClientAddress(context), AttemptLimits.ADMIN_ATTEMPTS, limits)
+                    ? CreateLimit(_clientAddress.GetPartition(context), AttemptLimits.ADMIN_ATTEMPTS, limits)
                     : RateLimitPartition.GetNoLimiter(EVERYONE));
         });
     }
@@ -99,14 +98,5 @@ public static class AccessServiceCollectionExtensions
     {
         var limit = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>();
         return limit?.PolicyName == AttemptLimits.ADMIN_POLICY;
-    }
-
-    private static string GetClientAddress(HttpContext context)
-    {
-        // Trustworthy because only the Cloudflare tunnel can reach the app (plan DEC-404). Never logged or stored.
-        var address = context.Request.Headers[CLIENT_ADDRESS_HEADER].ToString();
-        return string.IsNullOrEmpty(address) == false
-            ? address
-            : context.Connection.RemoteIpAddress?.ToString() ?? UNKNOWN_ADDRESS;
     }
 }

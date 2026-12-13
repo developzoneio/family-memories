@@ -108,6 +108,23 @@ public sealed class AdminSignInTests(MigratedDatabase database, SharedDatabaseFi
     }
 
     [Fact]
+    public async Task SignIn_FromAnotherAddressOfTheSameIpv6Network_SharesTheLimit()
+    {
+        using var factory = CreateFastFactory();
+        await new AdminAccount(factory).SetAsync();
+        using var guesser = new Device(factory) { Address = "2001:db8:1:2::1" };
+        using var neighbour = new Device(factory) { Address = "2001:db8:1:2:ffff::9" };
+        using var otherNetwork = new Device(factory) { Address = "2001:db8:1:3::1" };
+
+        // Starts the application first, so that the attempts are quick enough to fall within the time
+        Assert.Equal(HttpStatusCode.OK, await TryAsync(otherNetwork, AdminAccount.PASSWORD));
+        await AssertRefusedAsync(guesser, 5);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync(neighbour, AdminAccount.PASSWORD));
+        Assert.Equal(HttpStatusCode.OK, await TryAsync(otherNetwork, AdminAccount.PASSWORD));
+    }
+
+    [Fact]
     public async Task SignIn_ThirtyFirstAttemptOfAll_IsRefusedForEveryAddress_AndWorksAgainLater()
     {
         using var factory = CreateFastFactory();
