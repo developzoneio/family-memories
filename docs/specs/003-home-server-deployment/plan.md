@@ -2,9 +2,9 @@
 
 > **Milestone:** 2 — Home Server Deployment  
 > **Source of truth:** [spec.md](spec.md) — SPEC-003 v1.0.0, approved 2026-12-10  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60)  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-10
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.1.0 decided by the maintainer 2026-12-13 (issue #66)  
+> **Version:** 1.1.0  
+> **Last updated:** 2026-12-13
 
 This plan changes nothing on the server. The server is set up in Gate D, from a reviewed runbook.
 
@@ -34,7 +34,7 @@ Browser ── HTTPS ──> Cloudflare  (<custom-domain>)
 |---|---|---|
 | OQ-305 | **CI builds one image per commit of `main`,** after every check passes, and publishes it to GitHub Container Registry, tagged with the commit SHA. On the server, the maintainer runs `release.ps1 <sha>`. | An image exists only if its commit passed CI. The server needs no Git, .NET or Node. The image is public like the code and holds no secret. A self-hosted GitHub runner is unsafe with a public repository. |
 | OQ-306 | **Healthchecks.io, free plan, as a "dead man's switch".** Every 5 minutes the server opens the readiness address through `<custom-domain>` and, only if it is healthy, sends a ping. If pings stop for 15 minutes, Healthchecks.io emails the maintainer. | The alarm is outside the home, so it works when the server, power or internet is down (FR-313). The same service watches the backup. A service that calls the site from outside would also need to know `<custom-domain>` and could not watch backups. |
-| OQ-307 | **Daily at 03:00, keep 30 copies, BitLocker on the external drive.** A missed run starts as soon as possible. | The database is tiny in Milestone 2. The server runs Windows 11 **Pro**, which BitLocker needs. |
+| OQ-307 | **Daily at 03:00, keep 30 copies, on the external drive labelled `FM-BACKUP`.** A missed run starts as soon as possible. **The drive is not encrypted in Milestone 2** (maintainer, 2026-12-13). | The database is tiny in Milestone 2. Not encrypting: the backups hold names and hashes that give no access (SPEC-004 NFR-402), and no photos (NFR-409); the drive stays at home. BitLocker (Windows 11 Pro) was the earlier choice; encryption is decided again before Milestone 4 stores real photos. |
 | DEP-01 | **The API serves the frontend files.** | One address and one container, no CORS. A separate web server would be one more program to maintain (NFR-304). |
 | DEP-02 | **Delete `deploy.yml` and `staticwebapp.config.json`.** | They work only with Azure. Git history keeps them. |
 
@@ -140,3 +140,4 @@ Local development does not change (NFR-306).
 |---|---|---|
 | 2026-12-10 | 0.1.0 | First draft. |
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Windows 11 Pro confirmed, so the drive uses BitLocker. |
+| 2026-12-13 | 1.1.0 | OQ-307: the backup drive is not encrypted in Milestone 2, by decision of the maintainer (issue #66). Encryption is decided again before Milestone 4. |

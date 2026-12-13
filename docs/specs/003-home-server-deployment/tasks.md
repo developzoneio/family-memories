@@ -3,9 +3,9 @@
 > **Milestone:** 2 — Home Server Deployment  
 > **Source:** [plan.md](plan.md) v1.0.0, [spec.md](spec.md) v1.0.0 and the
 > [home server runbook](../../operations/home-server-runbook.md) v1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, tracking issue #61); Gate C exit  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-10
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, tracking issue #61); Gate C exit; v1.1.0 follows plan v1.1.0 (issue #66)  
+> **Version:** 1.1.0  
+> **Last updated:** 2026-12-13
 
 ## 1. How to use this document
 
@@ -135,8 +135,8 @@ All in `infra/home-server/`. Scripts run in the Windows PowerShell included in W
 ### T3-301 — Windows, Docker, files and backup drive
 
 - **Who:** M · **Depends on:** Slice 2 merged, T3-105 · **Runbook:** Steps 1 to 4
-- **Done when:** C-07 and C-08 hold, `docker version` works, and the drive has BitLocker on with its recovery key in the
-  password manager.
+- **Done when:** C-07 and C-08 hold, `docker version` works, and the drive is labelled `FM-BACKUP` (not encrypted in
+  Milestone 2, plan v1.1.0 OQ-307).
 - **Traces:** FR-301, FR-314
 
 ### T3-302 — Alerts, tunnel and secrets
@@ -254,3 +254,4 @@ All in `infra/home-server/`. Scripts run in the Windows PowerShell included in W
 |---|---|---|
 | 2026-12-10 | 0.1.0 | First draft from plan v1.0.0: 22 tasks in four slices and acceptance. |
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Issues created. |
+| 2026-12-13 | 1.1.0 | T3-301: the drive is labelled `FM-BACKUP` and not encrypted, following plan v1.1.0 (issue #66). |

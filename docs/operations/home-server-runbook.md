@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 is approved when the maintainer merges the pull request of issue #78  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 is approved when the maintainer merges the pull request of issue #66 (no encryption)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
 > **Last updated:** 2026-12-13
@@ -20,9 +20,9 @@ Sets up the Family Memories server, releases a version, and restores the databas
 | You need | Notes |
 |---|---|
 | The server | Windows 11 Pro, your own account with administrator rights |
-| An external drive | **Step 4 erases it** |
+| An external drive | Step 4 renames it; nothing on it is erased |
 | A Cloudflare account | It already manages the DNS of the parent domain |
-| A password manager | For the BitLocker recovery key and the Section 1 values |
+| A password manager | For the Section 1 values |
 
 `<custom-domain>` is the public address of the site. `<sha>` is the full 40-character SHA of a commit.
 
@@ -67,43 +67,22 @@ Repeat item 2 whenever a release changes `infra/home-server/`. It does not touch
 
 ### Step 4 — Prepare the backup drive
 
-> **Warning: this erases the drive.** Check that it holds nothing you need.
+The drive is **not encrypted** in Milestone 2 (plan OQ-307, decided 2026-12-13): anyone who has the drive can read the
+backups. They hold the people's names and the hashes of codes, sessions and the Admin password, which give no access
+(SPEC-004 NFR-402), and no photos yet. Keep the drive at home, and decide on encryption again before Milestone 4 stores
+real photos.
 
-1. In File Explorer, right-click the drive **> Format**: file system **NTFS**, volume label **`FM-BACKUP`**. The backup
-   finds the drive by this label, so the drive letter does not matter.
-2. Right-click the drive **> Turn on BitLocker**. Use a password, and save the **recovery key in the password manager**:
-   without it, the backups cannot be opened on a new server.
-3. When encryption finishes, right-click **> Manage BitLocker > Turn on auto-unlock**.
+1. In PowerShell **as administrator**, give the drive the volume label **`FM-BACKUP`**, where `<letter>` is its drive
+   letter. Nothing on the drive is erased.
 
-#### Deviation: a folder on a drive that is not prepared
+   ```powershell
+   Set-Volume -DriveLetter <letter> -NewFileSystemLabel 'FM-BACKUP'
+   ```
 
-Used on the server since 2026-12-13 (issue #66). It does **not** meet FR-314 (a backup at least daily), T3-301, T3-401,
-C-12 or C-13, which stay open.
-
-The drive is not formatted, renamed or encrypted, and backups are run by hand into `<backup-folder>`, a folder on it.
-Consequences:
-
-- Anyone who has the drive can read the backups.
-- If Windows gives the drive another letter, `<backup-folder>` must be changed.
-- A day without a backup loses that day if the database is lost.
-
-```powershell
-# Back up, with Docker running
-C:\FamilyMemories\backup.ps1 -Destination <backup-folder>
-
-# Release
-C:\FamilyMemories\release.ps1 <sha> -BackupDestination <backup-folder>
-```
-
-In Step 10, remove the nightly backup task after creating the tasks, because without the labelled drive it fails:
-
-```powershell
-C:\FamilyMemories\install-tasks.ps1
-Unregister-ScheduledTask -TaskName 'Family Memories - Backup' -Confirm:$false
-```
-
-Run these again after any later run of `install-tasks.ps1`. In Healthchecks.io, set the period of `backup` to how often
-you back up.
+2. The backup finds the drive by this label, so the drive letter does not matter, and it writes only into the folder
+   `family-memories` on it. Only one connected drive may have this label.
+3. Backups made earlier into another folder stay where they are. Move them into `family-memories` if the 30 kept copies
+   should include them.
 
 ### Step 5 — Create the alerts
 
@@ -346,7 +325,7 @@ and then this file.
 | C-10 | Cloudflare Redirect Rules | `family-memories-https` is on, for `<custom-domain>` only |
 | C-11 | Healthchecks.io | `site` and `backup` green, email on |
 | C-12 | Task Scheduler | Health ping every 5 minutes; backup daily at 03:00; last result `0x0` |
-| C-13 | Backup drive | BitLocker on; the newest file is less than 30 hours old; at most 30 files |
+| C-13 | Backup drive | Labelled `FM-BACKUP`; the newest file is less than 30 hours old; at most 30 files |
 | C-14 | `/version.json` | The commit you released |
 | C-15 | Database role `family_memories_app` | Cannot create a table |
 | C-16 | Database | No real family data before Milestone 3 (NFR-301) |
@@ -379,3 +358,4 @@ Read 2026-12-10:
 | 2026-12-11 | 1.1.0 | The Admin account (Step 12), and closing old access after a restore (Section 5). SPEC-004 T4-401, issue #77. **Approved** by the project maintainer. |
 | 2026-12-13 | 1.2.0 | From the first run on the server (issue #66): an existing `cloudflared` (Step 6), the route fields (Step 8), the redirect filter (Step 9), and the backup deviation (Step 4). The DNS record of Step 8 is confirmed. **Approved** by the project maintainer. |
 | 2026-12-13 | 1.2.1 | A real recovery also deletes the copy of the backup from the database container (Section 5 item 5), as the drill already did. From the SPEC-004 security review, finding I1 (issue #78). |
+| 2026-12-13 | 1.3.0 | No encryption of the backup drive in Milestone 2 (plan v1.1.0, OQ-307): Step 4 renames the drive to `FM-BACKUP` instead of erasing and encrypting it, and C-13 no longer asks for BitLocker. The deviation of Step 4 is removed: once the drive is renamed, the nightly backup task of Step 10 works (issue #66). |
