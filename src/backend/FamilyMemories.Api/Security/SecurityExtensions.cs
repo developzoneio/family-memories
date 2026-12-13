@@ -19,6 +19,10 @@ public static class SecurityExtensions
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
         + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
+    // HTTPS only, for one year. Not for subdomains, which this app does not own (security review F2, #78). Browsers
+    // ignore it on plain HTTP, so local development is not affected.
+    private const string STRICT_TRANSPORT_SECURITY = "max-age=31536000";
+
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app)
     {
         return app.Use((context, next) =>
@@ -29,6 +33,8 @@ public static class SecurityExtensions
                 var headers = context.Response.Headers;
                 headers.ContentSecurityPolicy = CONTENT_SECURITY_POLICY;
                 headers["Referrer-Policy"] = "no-referrer";
+                headers.StrictTransportSecurity = STRICT_TRANSPORT_SECURITY;
+                headers.XContentTypeOptions = "nosniff";
                 headers["X-Robots-Tag"] = "noindex";
                 if (context.Request.Path.StartsWithSegments(API_PATH) == true)
                 {

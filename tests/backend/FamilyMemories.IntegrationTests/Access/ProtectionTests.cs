@@ -4,7 +4,7 @@ using FamilyMemories.IntegrationTests.Infrastructure;
 namespace FamilyMemories.IntegrationTests.Access;
 
 /// <summary>
-/// Guessing, other sites, search engines and logs (SPEC-004 AT-408, AT-410, AT-411).
+/// Guessing, other sites, search engines and logs (SPEC-004 AT-408, AT-410, AT-411; security review F2, I2).
 /// </summary>
 public sealed class ProtectionTests(MigratedDatabase database) : IClassFixture<MigratedDatabase>
 {
@@ -120,6 +120,8 @@ public sealed class ProtectionTests(MigratedDatabase database) : IClassFixture<M
     {
         Assert.Equal("no-referrer", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
         Assert.Equal("noindex", Assert.Single(response.Headers.GetValues("X-Robots-Tag")));
+        Assert.Equal("max-age=31536000", Assert.Single(response.Headers.GetValues("Strict-Transport-Security")));
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
         Assert.StartsWith(
             "default-src 'self';",
             Assert.Single(response.Headers.GetValues("Content-Security-Policy")),
