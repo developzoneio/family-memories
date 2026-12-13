@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); v1.2.0 is a draft, not yet approved (issue #66)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
 > **Last updated:** 2026-12-13
@@ -157,7 +157,7 @@ existing secrets: new database passwords would no longer match the database.
    | Domain | The parent domain |
    | Path | Empty |
    | Service URL | `http://app:8080` |
-4. In the DNS page of the parent domain, confirm that a **proxied** record now exists for `<custom-domain>`. **[verify]**
+4. In the DNS page of the parent domain, confirm that a **proxied** record now exists for `<custom-domain>`.
    Change no other record: they belong to other sites.
 5. Run `C:\FamilyMemories\release.ps1 <sha>`, this time with the check. It must end with `Released`. If every attempt
    says `not ready yet` and the name does not resolve, the route of item 3 was not saved.
@@ -376,4 +376,4 @@ Read 2026-12-10:
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Corrected when the steps are first run in Gate D. |
 | 2026-12-10 | 1.0.1 | Matched to the scripts (T3-205, issue #65): `-SkipPublicCheck` for the first release, and the whole folder is protected. |
 | 2026-12-11 | 1.1.0 | The Admin account (Step 12), and closing old access after a restore (Section 5). SPEC-004 T4-401, issue #77. **Approved** by the project maintainer. |
-| 2026-12-13 | 1.2.0 | Draft, not yet approved. From the first run on the server (issue #66): an existing `cloudflared` (Step 6), the route fields (Step 8), the redirect filter (Step 9), and the backup deviation (Step 4). |
+| 2026-12-13 | 1.2.0 | From the first run on the server (issue #66): an existing `cloudflared` (Step 6), the route fields (Step 8), the redirect filter (Step 9), and the backup deviation (Step 4). The DNS record of Step 8 is confirmed. **Approved** by the project maintainer. |
