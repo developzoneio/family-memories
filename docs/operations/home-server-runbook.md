@@ -1,9 +1,9 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); v1.2.0 is a draft, not yet approved (issue #66)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
-> **Last updated:** 2026-12-11
+> **Last updated:** 2026-12-13
 
 Sets up the Family Memories server, releases a version, and restores the database. Its scripts are in
 [`infra/home-server/`](../../infra/home-server/).
@@ -75,6 +75,36 @@ Repeat item 2 whenever a release changes `infra/home-server/`. It does not touch
    without it, the backups cannot be opened on a new server.
 3. When encryption finishes, right-click **> Manage BitLocker > Turn on auto-unlock**.
 
+#### Deviation: a folder on a drive that is not prepared
+
+Used on the server since 2026-12-13 (issue #66). It does **not** meet FR-314 (a backup at least daily), T3-301, T3-401,
+C-12 or C-13, which stay open.
+
+The drive is not formatted, renamed or encrypted, and backups are run by hand into `<backup-folder>`, a folder on it.
+Consequences:
+
+- Anyone who has the drive can read the backups.
+- If Windows gives the drive another letter, `<backup-folder>` must be changed.
+- A day without a backup loses that day if the database is lost.
+
+```powershell
+# Back up, with Docker running
+C:\FamilyMemories\backup.ps1 -Destination <backup-folder>
+
+# Release
+C:\FamilyMemories\release.ps1 <sha> -BackupDestination <backup-folder>
+```
+
+In Step 10, remove the nightly backup task after creating the tasks, because without the labelled drive it fails:
+
+```powershell
+C:\FamilyMemories\install-tasks.ps1
+Unregister-ScheduledTask -TaskName 'Family Memories - Backup' -Confirm:$false
+```
+
+Run these again after any later run of `install-tasks.ps1`. In Healthchecks.io, set the period of `backup` to how often
+you back up.
+
 ### Step 5 — Create the alerts
 
 1. Create a free account at [Healthchecks.io](https://healthchecks.io) with the email that must receive alerts.
@@ -88,6 +118,9 @@ Repeat item 2 whenever a release changes `infra/home-server/`. It does not touch
 3. Keep both ping addresses for Step 7. They are secrets.
 
 ### Step 6 — Create the tunnel
+
+The server may already run `cloudflared` for other sites. Leave it as it is, and create a **new** tunnel here: with the
+token of an existing tunnel, Cloudflare could send that tunnel's requests to this connector.
 
 In the Cloudflare dashboard:
 
@@ -116,11 +149,18 @@ existing secrets: new database passwords would no longer match the database.
    ```
 
 2. In the Cloudflare dashboard, **Networking > Tunnels > `family-memories`**, confirm that the tunnel is connected.
-3. **Routes > Add route > Published application**: the subdomain and domain of `<custom-domain>`, service URL
-   `http://app:8080`, then **Add route**.
+3. **Routes > Add route > Published application**, then **Add route**:
+
+   | Field | Value |
+   |---|---|
+   | Subdomain | The first part of `<custom-domain>`. Empty would publish the parent domain itself |
+   | Domain | The parent domain |
+   | Path | Empty |
+   | Service URL | `http://app:8080` |
 4. In the DNS page of the parent domain, confirm that a **proxied** record now exists for `<custom-domain>`. **[verify]**
    Change no other record: they belong to other sites.
-5. Run `C:\FamilyMemories\release.ps1 <sha>`, this time with the check. It must end with `Released`.
+5. Run `C:\FamilyMemories\release.ps1 <sha>`, this time with the check. It must end with `Released`. If every attempt
+   says `not ready yet` and the name does not resolve, the route of item 3 was not saved.
 
 ### Step 9 — Redirect HTTP to HTTPS
 
@@ -129,7 +169,7 @@ In the Cloudflare dashboard, open the parent domain **> Rules > Redirect Rules >
 | Field | Value |
 |---|---|
 | Name | `family-memories-https` |
-| When | Custom filter: **Hostname** equals `<custom-domain>` **and** **SSL/HTTPS** is off |
+| When | **Custom filter expression**, not **Wildcard pattern**: `(http.host eq "<custom-domain>" and not ssl)` |
 | Then | Dynamic: `concat("https://", http.host, http.request.uri.path)`, status **301**, preserve query string |
 
 Do **not** turn on *Always Use HTTPS*: it would change every site of the parent domain.
@@ -336,3 +376,4 @@ Read 2026-12-10:
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Corrected when the steps are first run in Gate D. |
 | 2026-12-10 | 1.0.1 | Matched to the scripts (T3-205, issue #65): `-SkipPublicCheck` for the first release, and the whole folder is protected. |
 | 2026-12-11 | 1.1.0 | The Admin account (Step 12), and closing old access after a restore (Section 5). SPEC-004 T4-401, issue #77. **Approved** by the project maintainer. |
+| 2026-12-13 | 1.2.0 | Draft, not yet approved. From the first run on the server (issue #66): an existing `cloudflared` (Step 6), the route fields (Step 8), the redirect filter (Step 9), and the backup deviation (Step 4). |
