@@ -19,7 +19,7 @@ or Medium issue. Three Low or Info findings were fixed, and the rest are recorde
 | Frontend component tests | 90 of 90 passed |
 | Browser tests | 66 passed, 3 skipped by design (tests that apply to one size class only) |
 | Secret scan | No leaks found |
-| CI with the fixes of Section 3 | The CI run of this pull request (see the pull request of issue #78) |
+| CI with the fixes of Section 3 | [Green run](https://github.com/developzoneio/family-memories/actions/runs/49092487358) (PR [#89](https://github.com/developzoneio/family-memories/pull/89)): backend 111 of 111, frontend 90 of 90, browser 66 passed and 3 skipped, no leaks |
 | Release to the server (T4-403) | Done by the maintainer; see [#77](https://github.com/developzoneio/family-memories/issues/77) |
 
 ## 2. Acceptance evidence
@@ -119,7 +119,7 @@ None of these blocks acceptance.
    pending; backups are run by hand, to an unencrypted folder. This belongs to SPEC-003 and stays open in
    [#66](https://github.com/developzoneio/family-memories/issues/66).
 2. **The tests with a database were not run on this computer** for the fixes of Section 3, because Docker was not
-   running; the build passed and the new `ClientAddressTests` passed locally. CI runs all of them on the pull request.
+   running; the build passed and the new `ClientAddressTests` passed locally. All of them passed in CI on PR #89.
 
 ## 6. Change history
 
