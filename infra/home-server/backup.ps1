@@ -1,6 +1,7 @@
-# Backs up the database to the external drive (SPEC-003 FR-314). Runs every night and before each release.
+# Backs up the database to the external drive (SPEC-003 FR-314). Run by hand and before each release (plan OQ-307).
 param(
-    # For tests only: a folder to use instead of the external drive
+    # The backup folder on the external drive, as the runbook sets it up in Step 4. Without it, the folder
+    # family-memories on the one drive labelled FM-BACKUP is used.
     [string]$Destination
 )
 

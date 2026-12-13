@@ -2,8 +2,8 @@
 
 > **Project:** Family Memories  
 > **Milestone:** 2 — Deployment (replaces the deferred SPEC-002)  
-> **Status:** **Approved** — 2026-12-10, project maintainer  
-> **Version:** 1.0.0  
+> **Status:** **Approved** — 2026-12-10, project maintainer; v1.1.0 is approved when the maintainer merges the pull request of issue #66 (manual backup)  
+> **Version:** 1.1.0  
 > **Created:** 2026-12-10  
 > **Specification owner:** Project maintainer  
 > **Decision basis:** [ADR-003](../../adr/ADR-003-home-server-deployment.md)
@@ -69,7 +69,7 @@ As the maintainer, I want to bring it back easily after a power cut, to know whe
    with no other step. Until then the site is down.
 2. **Given** the server, home power or home internet is down, **when** monitoring runs, **then** I am alerted.
 3. **Given** a backup on the external drive, **when** I follow the restore procedure, **then** the data is back.
-4. **Given** a backup failed or the drive is unplugged, **when** the backup was due, **then** I am alerted.
+4. **Given** a backup failed, the drive is unplugged, or no backup was made for a week, **when** monitoring runs, **then** I am alerted.
 
 ## 4. Functional requirements
 
@@ -88,7 +88,7 @@ As the maintainer, I want to bring it back easily after a power cut, to know whe
 | FR-311 | Secrets MUST be stored outside the repository and be readable only by administrators and the account that needs them. | US-304 |
 | FR-312 | After a reboot, starting Docker MUST bring back every part of the application with no other step. The maintainer starts Docker by hand; the site may stay down until then. | US-305 |
 | FR-313 | A readiness failure, or loss of the server, power or internet, MUST alert the maintainer. The check therefore runs outside the home. | US-305 |
-| FR-314 | The database MUST be backed up to the external drive at least daily. A failed or missed backup MUST alert the maintainer. | US-305 |
+| FR-314 | The database MUST be backed up to the external drive before each release and at least weekly. The maintainer runs the backup by hand. A failed backup, or no backup for a week, MUST alert the maintainer. This is decided again before real family data is stored (Milestone 3). | US-305 |
 | FR-315 | The restore procedure MUST be documented and tested once. | US-305 |
 
 ## 5. Nonfunctional and security requirements
@@ -106,7 +106,7 @@ As the maintainer, I want to bring it back easily after a power cut, to know whe
 ## 6. Boundary and non-goals
 
 **Included:** one server, runbook, release and rollback, HTTPS through Cloudflare Tunnel, restart with Docker, outage alert,
-daily database backup and a restore test.
+manual database backup and a restore test.
 
 **Excluded:** authentication and family membership (Milestone 3), photo upload and storage (Milestone 4), cloud backup,
 Azure (SPEC-002, deferred), staging, automatic deployment on merge, and real family data.
@@ -127,7 +127,7 @@ Azure (SPEC-002, deferred), staging, automatic deployment on merge, and real fam
 | AT-310 | Secrets are unreadable to an ordinary Windows account; the API account and database role have no extra rights; the repository and CI logs hold no secret or real domain name | FR-311, NFR-302, NFR-303 |
 | AT-311 | After a reboot, the maintainer only signs in and starts Docker, and the app works at the public address | FR-312 |
 | AT-312 | Disconnecting the server from the internet produces an alert | FR-313 |
-| AT-313 | A backup appears on the external drive on schedule; unplugging the drive produces an alert | FR-314 |
+| AT-313 | A backup run by hand appears on the external drive and turns the backup alert green; running it with the drive unplugged produces an alert | FR-314 |
 | AT-314 | A backup is restored to a separate database and checked | FR-315 |
 
 NFR-307 is checked by the Milestone 4 specification.
@@ -161,3 +161,4 @@ DNS yet. A change to a requirement needs a new version and the maintainer's appr
 | 2026-12-10 | 0.1.0 | First draft (ADR-003). |
 | 2026-12-10 | 0.2.0 | Maintainer answers: server hardware (OQ-301), no access gate before Milestone 3 (OQ-303), Docker (OQ-304). Cloudflare DNS confirmed (OQ-302). OQ-308 added for the plan. |
 | 2026-12-10 | 1.0.0 | **Approved.** FR-312, US-305 and AT-311 changed: the maintainer starts Docker by hand after a reboot (OQ-308). |
+| 2026-12-13 | 1.1.0 | FR-314, US-305 item 4, AT-313 and the boundary: the backup is run by hand, before each release and at least weekly, instead of daily, by decision of the maintainer (issue #66). The external drive also holds the maintainer's own files, so it is not renamed or reformatted. Decided again before Milestone 3. |

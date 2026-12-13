@@ -3,8 +3,8 @@
 > **Milestone:** 2 — Home Server Deployment  
 > **Source:** [plan.md](plan.md) v1.0.0, [spec.md](spec.md) v1.0.0 and the
 > [home server runbook](../../operations/home-server-runbook.md) v1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, tracking issue #61); Gate C exit; v1.1.0 follows plan v1.1.0 (issue #66)  
-> **Version:** 1.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, tracking issue #61); Gate C exit; v1.1.0 follows plan v1.1.0 (issue #66); v1.2.0 follows SPEC-003 v1.1.0 and plan v1.2.0 (issue #66)  
+> **Version:** 1.2.0  
 > **Last updated:** 2026-12-13
 
 ## 1. How to use this document
@@ -135,8 +135,8 @@ All in `infra/home-server/`. Scripts run in the Windows PowerShell included in W
 ### T3-301 — Windows, Docker, files and backup drive
 
 - **Who:** M · **Depends on:** Slice 2 merged, T3-105 · **Runbook:** Steps 1 to 4
-- **Done when:** C-07 and C-08 hold, `docker version` works, and the drive is labelled `FM-BACKUP` (not encrypted in
-  Milestone 2, plan v1.1.0 OQ-307).
+- **Done when:** C-07 and C-08 hold, `docker version` works, and the backup folder exists on the external drive. The
+  drive is not renamed, reformatted or encrypted (plan v1.2.0 OQ-307).
 - **Traces:** FR-301, FR-314
 
 ### T3-302 — Alerts, tunnel and secrets
@@ -163,14 +163,15 @@ All in `infra/home-server/`. Scripts run in the Windows PowerShell included in W
 ### T3-401 — Tasks and alerts
 
 - **Who:** M · **Depends on:** T3-304 · **Runbook:** Step 10
-- **Done when:** C-11, C-12 and C-13 hold after one night.
+- **Done when:** after one night, C-11, C-12 and C-13 hold, with the backup run by hand in Step 10 and no scheduled
+  backup task.
 - **Traces:** FR-313, FR-314 · AT-313
 
 ### T3-402 — Failure drills
 
 - **Who:** M · **Depends on:** T3-401
 - **Do:** one at a time, undoing each before the next: stop `db`; disconnect the server from the internet for 20
-  minutes; unplug the backup drive and run the backup.
+  minutes; unplug the backup drive and run `backup.ps1 -Destination <backup-folder>`.
 - **Done when:** with `db` stopped, the public `ready` returns 503 and `live` returns 200; each drill sends an email;
   everything is green again afterwards.
 - **Traces:** FR-307, FR-313, FR-314 · AT-307, AT-312, AT-313
@@ -255,3 +256,4 @@ All in `infra/home-server/`. Scripts run in the Windows PowerShell included in W
 | 2026-12-10 | 0.1.0 | First draft from plan v1.0.0: 22 tasks in four slices and acceptance. |
 | 2026-12-10 | 1.0.0 | **Approved** by the project maintainer. Issues created. |
 | 2026-12-13 | 1.1.0 | T3-301: the drive is labelled `FM-BACKUP` and not encrypted, following plan v1.1.0 (issue #66). |
+| 2026-12-13 | 1.2.0 | Manual backup, following SPEC-003 v1.1.0 and plan v1.2.0 (issue #66): T3-301 needs a backup folder instead of the `FM-BACKUP` label; T3-401 has no scheduled backup task; T3-402 passes the folder. |

@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 is approved when the maintainer merges the pull request of issue #66 (no encryption)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 is approved when the maintainer merges the pull request of issue #66 (manual backup)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
 > **Last updated:** 2026-12-13
@@ -10,8 +10,8 @@ Sets up the Family Memories server, releases a version, and restores the databas
 
 - Follow the steps in order, on the server. Commands run in **PowerShell**, opened normally unless a step says
   **as administrator**. It is included in Windows.
-- The scripts and the restore of Section 5 were tried on a development computer. The other steps have not been run yet.
-- **[verify]** marks a label that the official documentation did not confirm. Correct it when you try the step.
+- Steps 1 to 9 and the restore of Section 5 were run on the server (issue #66), and every label in them was confirmed
+  there. The scripts were also tried on a development computer.
 - **This repository is public.** Never put a password, a token, the real domain or a screenshot showing one here, in an
   issue or in a pull request.
 
@@ -20,18 +20,19 @@ Sets up the Family Memories server, releases a version, and restores the databas
 | You need | Notes |
 |---|---|
 | The server | Windows 11 Pro, your own account with administrator rights |
-| An external drive | Step 4 renames it; nothing on it is erased |
+| An external drive | Step 4 adds one folder to it; nothing else on it changes |
 | A Cloudflare account | It already manages the DNS of the parent domain |
 | A password manager | For the Section 1 values |
 
 `<custom-domain>` is the public address of the site. `<sha>` is the full 40-character SHA of a commit.
+`<backup-folder>` is the backup folder of Step 4, for example `E:\FamilyMemoriesBackup`.
 
 ## 2. Set up the server
 
 ### Step 1 — Prepare Windows
 
 1. Install every Windows update, then restart.
-2. **Settings > System > Power**: never sleep while plugged in. **[verify]**
+2. **Settings > System > Power**: never sleep while plugged in.
 3. **Settings > Windows Update > Advanced options > Active hours**: cover the hours the family uses the site.
 4. Confirm that the Windows account has a password, and that the screen locks when you leave.
 
@@ -72,17 +73,20 @@ backups. They hold the people's names and the hashes of codes, sessions and the 
 (SPEC-004 NFR-402), and no photos yet. Keep the drive at home, and decide on encryption again before Milestone 4 stores
 real photos.
 
-1. In PowerShell **as administrator**, give the drive the volume label **`FM-BACKUP`**, where `<letter>` is its drive
-   letter. Nothing on the drive is erased.
+The drive also holds your own files, so it is **not renamed or reformatted**: the backup writes only into its own
+folder. You run the backup by hand, before each release and at least weekly (SPEC-003 FR-314); there is no scheduled
+backup task.
+
+1. Create the backup folder:
 
    ```powershell
-   Set-Volume -DriveLetter <letter> -NewFileSystemLabel 'FM-BACKUP'
+   New-Item -ItemType Directory '<backup-folder>' -Force
    ```
 
-2. The backup finds the drive by this label, so the drive letter does not matter, and it writes only into the folder
-   `family-memories` on it. Only one connected drive may have this label.
-3. Backups made earlier into another folder stay where they are. Move them into `family-memories` if the 30 kept copies
-   should include them.
+2. Pass this folder every time: `backup.ps1 -Destination '<backup-folder>'` and
+   `release.ps1 <sha> -BackupDestination '<backup-folder>'`. Without it, the backup looks for a drive labelled
+   `FM-BACKUP`, finds none and fails. If Windows gives the drive another letter, use the new path.
+3. The backup keeps the newest 30 backup files in that folder and touches nothing else on the drive.
 
 ### Step 5 — Create the alerts
 
@@ -92,8 +96,9 @@ real photos.
    | Name | Period | Grace time |
    |---|---|---|
    | `site` | 5 minutes | 10 minutes |
-   | `backup` | 1 day | 6 hours |
+   | `backup` | 7 days | 1 day |
 
+   The `backup` check emails you when no backup was made for 8 days, as a reminder to run one.
 3. Keep both ping addresses for Step 7. They are secrets.
 
 ### Step 6 — Create the tunnel
@@ -106,7 +111,7 @@ In the Cloudflare dashboard:
 1. **Networking > Tunnels > Create a tunnel**, name `family-memories`, then **Create Tunnel**.
 2. The page shows an install command. **Do not run it.** Copy only the **token**, the long text at its end, into the
    password manager. Anyone who has it can take over the address of the site.
-3. Leave this page; the tunnel connects in Step 8. **[verify]**
+3. Leave this page; the tunnel connects in Step 8.
 
 ### Step 7 — Create the secrets
 
@@ -124,7 +129,7 @@ existing secrets: new database passwords would no longer match the database.
 1. Run this. It skips the check of the public address, which does not exist yet, and must end with `Released`:
 
    ```powershell
-   C:\FamilyMemories\release.ps1 <sha> -SkipPublicCheck
+   C:\FamilyMemories\release.ps1 <sha> -SkipPublicCheck -BackupDestination '<backup-folder>'
    ```
 
 2. In the Cloudflare dashboard, **Networking > Tunnels > `family-memories`**, confirm that the tunnel is connected.
@@ -138,12 +143,12 @@ existing secrets: new database passwords would no longer match the database.
    | Service URL | `http://app:8080` |
 4. In the DNS page of the parent domain, confirm that a **proxied** record now exists for `<custom-domain>`.
    Change no other record: they belong to other sites.
-5. Run `C:\FamilyMemories\release.ps1 <sha>`, this time with the check. It must end with `Released`. If every attempt
+5. Run `C:\FamilyMemories\release.ps1 <sha> -BackupDestination '<backup-folder>'`, this time with the check. It must end with `Released`. If every attempt
    says `not ready yet` and the name does not resolve, the route of item 3 was not saved.
 
 ### Step 9 — Redirect HTTP to HTTPS
 
-In the Cloudflare dashboard, open the parent domain **> Rules > Redirect Rules > Create rule** **[verify]**:
+In the Cloudflare dashboard, open the parent domain **> Rules > Redirect Rules > Create rule**:
 
 | Field | Value |
 |---|---|
@@ -153,18 +158,19 @@ In the Cloudflare dashboard, open the parent domain **> Rules > Redirect Rules >
 
 Do **not** turn on *Always Use HTTPS*: it would change every site of the parent domain.
 
-### Step 10 — Turn on the backup and the alerts
+### Step 10 — Turn on the alerts and run a backup
 
-1. Create the two scheduled tasks:
+1. Create the health ping task. `-NoBackupTask` also deletes the nightly backup task if an earlier run created it:
 
    ```powershell
-   C:\FamilyMemories\install-tasks.ps1
+   C:\FamilyMemories\install-tasks.ps1 -NoBackupTask
    ```
 
-2. Run the backup once, and confirm that a file appears on the drive:
+2. Run the backup, and confirm that a new file appears in `<backup-folder>`. Do the same before each release and at
+   least weekly:
 
    ```powershell
-   C:\FamilyMemories\backup.ps1
+   C:\FamilyMemories\backup.ps1 -Destination '<backup-folder>'
    ```
 
 3. At Healthchecks.io, both checks must be green within 10 minutes.
@@ -207,7 +213,7 @@ docker compose -f C:\FamilyMemories\compose.yml logs --tail 50
 **Release:** choose a commit of `main` with green CI, then:
 
 ```powershell
-C:\FamilyMemories\release.ps1 <sha>
+C:\FamilyMemories\release.ps1 <sha> -BackupDestination '<backup-folder>'
 ```
 
 It backs up the database, applies any migration, starts the version and checks it. If a step fails, it says which one
@@ -215,11 +221,11 @@ and stops. The running version is at `https://<custom-domain>/version.json`.
 
 | Problem | Action |
 |---|---|
-| The new version is broken | `release.ps1 <previous-sha>`. Do not touch the database: the previous version works with the new schema |
+| The new version is broken | `release.ps1 <previous-sha> -BackupDestination '<backup-folder>'`. Do not touch the database: the previous version works with the new schema |
 | A migration is wrong, data intact | Release a corrective migration |
 | Data is lost or damaged | Section 5 |
 | The Admin's username or password is forgotten | Step 12, item 1, with new ones. It signs the Admin out on every device; the family notices nothing |
-| The server is dead | Section 2 on another computer, then Section 5. Skip the format in Step 4: unlock the drive instead |
+| The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it |
 
 ## 5. Restore the database
 
@@ -324,8 +330,8 @@ and then this file.
 | C-09 | Cloudflare tunnel | One route only: `<custom-domain>` to `http://app:8080` |
 | C-10 | Cloudflare Redirect Rules | `family-memories-https` is on, for `<custom-domain>` only |
 | C-11 | Healthchecks.io | `site` and `backup` green, email on |
-| C-12 | Task Scheduler | Health ping every 5 minutes; backup daily at 03:00; last result `0x0` |
-| C-13 | Backup drive | Labelled `FM-BACKUP`; the newest file is less than 30 hours old; at most 30 files |
+| C-12 | Task Scheduler | Health ping every 5 minutes, last result `0x0`; no task `Family Memories - Backup` |
+| C-13 | `<backup-folder>` | The newest backup file is less than 8 days old; at most 30 backup files |
 | C-14 | `/version.json` | The commit you released |
 | C-15 | Database role `family_memories_app` | Cannot create a table |
 | C-16 | Database | No real family data before Milestone 3 (NFR-301) |
@@ -335,7 +341,7 @@ and then this file.
 > **Warning: this permanently deletes the database.** Keep the backup drive until you are certain.
 
 1. In Cloudflare, delete the route, the tunnel, the DNS record of `<custom-domain>` and the redirect rule.
-2. Delete the two scheduled tasks and the two Healthchecks.io checks.
+2. Run `C:\FamilyMemories\install-tasks.ps1 -Remove`, and delete the two Healthchecks.io checks.
 3. Run `docker compose -f C:\FamilyMemories\compose.yml down --volumes`.
 4. Delete `C:\FamilyMemories`.
 
@@ -359,3 +365,4 @@ Read 2026-12-10:
 | 2026-12-13 | 1.2.0 | From the first run on the server (issue #66): an existing `cloudflared` (Step 6), the route fields (Step 8), the redirect filter (Step 9), and the backup deviation (Step 4). The DNS record of Step 8 is confirmed. **Approved** by the project maintainer. |
 | 2026-12-13 | 1.2.1 | A real recovery also deletes the copy of the backup from the database container (Section 5 item 5), as the drill already did. From the SPEC-004 security review, finding I1 (issue #78). |
 | 2026-12-13 | 1.3.0 | No encryption of the backup drive in Milestone 2 (plan v1.1.0, OQ-307): Step 4 renames the drive to `FM-BACKUP` instead of erasing and encrypting it, and C-13 no longer asks for BitLocker. The deviation of Step 4 is removed: once the drive is renamed, the nightly backup task of Step 10 works (issue #66). |
+| 2026-12-13 | 1.4.0 | Manual backup (SPEC-003 v1.1.0, plan v1.2.0 OQ-307, issue #66): Step 4 creates a folder instead of renaming the drive; every backup and release passes `<backup-folder>`; Step 10 uses `install-tasks.ps1 -NoBackupTask` and runs the backup by hand; the `backup` check expects a ping every 7 days (Step 5); C-12, C-13, Section 4 and Section 7 match. T3-304: the labels of Steps 1, 6 and 9 are confirmed on the server, so no **[verify]** mark is left. |
