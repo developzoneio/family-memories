@@ -7,7 +7,7 @@ param(
     # For the first release, when the public address does not exist yet, and for tests
     [switch]$SkipPublicCheck,
 
-    # For tests only: a folder to use instead of the external drive
+    # The backup folder, passed to backup.ps1 as -Destination (runbook Step 4)
     [string]$BackupDestination
 )
 
