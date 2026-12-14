@@ -208,10 +208,10 @@ those photos are seen.
 | OQ-508 | **Resolved 2026-12-14:** real photos wait for an encrypted backup outside the house, specified separately; the external drive stays unencrypted at home. Original question: how are SPEC-003 NFR-307 and the drive's encryption handled? | Maintainer |
 | OQ-509 | **Resolved 2026-12-14:** no limit per person; the Admin sees space used and free (Frontend Design OQ-F07). | Maintainer |
 | OQ-510 | How much free space do the server disk and the external drive have for photos (NFR-508)? | Maintainer, before real use (AT-517) |
-| OQ-511 | The backup copies only new originals, so a deleted photo stays on the external drive. Should the backup also remove deleted photos from the drive, and after how long? | Maintainer, in the plan |
-| OQ-512 | Does a slow upload count against Cloudflare's 125-second limit? To be measured on a test address, not on the live site. | Plan |
-| OQ-513 | Is the original file name kept, for downloading in Milestone 7? It may contain personal details (NFR-504). | Plan |
-| OQ-514 | The image library that decodes HEIC on Linux and its licence, the storage layout, the background work and its number of retries (Backend Design OQ-B03 … OQ-B05), and the exact byte value of 25 MB. | Plan |
+| OQ-511 | **Resolved 2026-12-14 (plan DEC-503):** a deleted original stays on the drive until it is older than the oldest kept database backup. Original question: should the backup also remove deleted photos from the drive, and after how long? | Maintainer, in the plan |
+| OQ-512 | **Resolved 2026-12-14 (plan DEC-504):** one request per photo, measured through a temporary tunnel to the development API (plan §9); pieces only if the test fails. Original question: does a slow upload count against Cloudflare's 125-second limit? | Plan |
+| OQ-513 | **Resolved 2026-12-14 (plan DEC-507):** not kept. Original question: is the original file name kept, for downloading in Milestone 7? | Plan |
+| OQ-514 | **Resolved 2026-12-14 (plan DEC-501, DEC-502, DEC-505, DEC-509):** Magick.NET, a mounted Windows folder, one worker with 3 tries, 26,214,400 bytes. Original question: the image library, storage layout, background work and retries, and the byte value of 25 MB. | Plan |
 | OQ-515 | When, and in which specification, is the encrypted backup outside the house made (NFR-506)? | Maintainer |
 
 ## 10. Dependencies
@@ -230,3 +230,4 @@ new version and the maintainer's approval.
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-14 (issue #94). |
 | 2026-12-14 | 1.0.0 | **Approved,** with no change to the requirements. OQ-510 moves to before real use (AT-517), and OQ-511 to the plan. |
+| 2026-12-14 | 1.0.0 | Administrative: OQ-511 to OQ-514 marked resolved by the approved plan. No requirement or version change. |
