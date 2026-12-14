@@ -1,0 +1,233 @@
+# SPEC-005 — Implementation Tasks
+
+> **Milestone:** 4 — Photo upload and renditions  
+> **Source:** [plan.md](plan.md) v1.0.0 and [spec.md](spec.md) v1.0.0  
+> **Status:** **Draft** — awaiting the maintainer's approval (tracking issue #95)  
+> **Version:** 0.1.0  
+> **Last updated:** 2026-12-14
+
+## 1. How to use this document
+
+This file defines the tasks; their status is the checklist of each slice issue. The
+rules of [SPEC-001 tasks](../001-project-foundation/tasks.md) §1 apply (size, test first, one pull request per slice,
+change control), with these differences:
+
+1. **IDs** are `T5-<slice><nn>`.
+2. **Who** is **A** (the assistant, in this repository) unless **M** (the maintainer) is named.
+3. **Test first:** every backend task starts with a test that fails for the expected reason.
+4. **Evidence** goes in the issue as a short result. Test photos are made by the tests, apart from the HEIC photo of
+   T5-101 (plan DEC-508). Names are invented.
+5. **This workstation is also the live server** (plan §9, R-506). No task touches `C:\FamilyMemories`, the production
+   containers, the backup drive E: or the scheduled tasks, except T5-403, which M runs. Scripts are tested on copies
+   whose drive, folder and Compose names are replaced.
+6. **No real family photo** is uploaded anywhere until a backup outside the house exists (NFR-506).
+
+## 2. Slice overview
+
+| Slice | Tasks | Depends on |
+|---|---|---|
+| 1 — Storing photos | T5-101 … T5-105 | — |
+| 2 — Renditions | T5-201 … T5-203 | Slice 1 |
+| 3 — Pages | T5-301 … T5-305 | Slice 2 |
+| 4 — Server and backup | T5-401 … T5-403 | Slice 3; T5-403 also needs the home server (#67, #68) |
+| Acceptance | T5-501 … T5-502 | Slices 1 … 4 |
+
+The slice issues are created when this document is approved.
+
+## 3. Slice 1 — Storing photos
+
+### T5-101 — HEIC in the production image
+
+- **Who:** M supplies the photo, A does the rest
+- **Files:** `tests/fixtures/photos/` (the HEIC photo and a note of where it came from), `scripts/verify-image.sh`,
+  Infrastructure (Magick.NET)
+- **Do:** M takes one iPhone photo of a plain object, in portrait, with location off, and approves committing it. Add
+  Magick.NET (plan DEC-501). The image check reads the photo inside the production image and writes a WebP.
+- **Done when:** `scripts/verify-image.sh` passes and reports the photo upright with the expected size; the photo holds
+  no location (checked by a test). If it cannot be decoded, stop: the plan changes to Ubuntu's `libheif` first (R-502).
+- **Traces:** FR-506, NFR-505 · plan DEC-501, DEC-508, §9 T-1
+
+### T5-102 — Formats, limits and paths
+
+- **Files:** Domain and Application, unit tests
+- **Do:** recognize JPEG, PNG and HEIC from their first bytes; the limits of DEC-509; the file paths of plan §4; the
+  retry times of DEC-505.
+- **Done when:** `scripts/verify.sh backend` passes with unit tests for each format and for files that only pretend to be
+  one, the exact byte limit, and each path.
+- **Traces:** FR-502, NFR-503 · plan §4, DEC-505, DEC-509
+
+### T5-103 — Table and photo folder
+
+- **Files:** Infrastructure, one migration, Api options, integration tests
+- **Do:** the `photos` table and its indexes (plan §3); the setting `Photos:Folder`, checked at startup; old leftovers in
+  `incoming/` deleted at startup.
+- **Done when:** the tests prove that a member with photos cannot be deleted, that the production database role can use
+  the table but not change it, and that a missing or read-only folder stops the API with a clear message.
+- **Traces:** FR-505, FR-513 · plan §3, §4
+
+### T5-104 — Upload and list
+
+- **Files:** Api, Application, Infrastructure, integration tests
+- **Do:** `POST /api/photos` and `GET /api/photos/mine` (plan §5): streaming to `incoming/`, the checksum, the checks
+  and their Problem Details codes.
+- **Done when:** JPEG, PNG and HEIC are stored byte for byte with the right checksum; a file over the limit gets 413, a
+  renamed file 415, an unreadable or too large image 422; nothing is left in `incoming/` after a refusal; the list holds
+  only the person's photos, newest first; a captured log holds no file name.
+- **Traces:** FR-501 … FR-505, FR-510, NFR-503, NFR-504 · plan §5
+
+### T5-105 — Serve, retry, delete, space
+
+- **Files:** Api, Application, integration tests
+- **Do:** the rendition, retry, delete and storage routes of plan §5.
+- **Done when:** renditions are served with the headers of plan §5 and 404 while missing; a member gets 404 for someone
+  else's retry or delete, the Admin can delete any photo; deleting removes the row and the files; storage reports used
+  and free bytes to the Admin only; the existing test that lists every route finds the new ones closed without a session.
+- **Traces:** FR-509, FR-511, FR-512, FR-514, FR-517 · plan §5
+
+## 4. Slice 2 — Renditions
+
+### T5-201 — Making the renditions
+
+- **Files:** Infrastructure, integration tests
+- **Do:** plan §6: read with the format given and the resource limits, turn upright, convert to sRGB, remove metadata,
+  write the two WebP files.
+- **Done when:** tests with generated photos show: both long edges, never enlarged; each of the eight orientations
+  upright; no GPS or camera data left (from a JPEG with fake GPS data); the HEIC of T5-101 rendered; a PNG header
+  claiming 100,000 × 100,000 px refused without exhausting memory.
+- **Traces:** FR-506, FR-507, NFR-503 · plan §6, DEC-509
+
+### T5-202 — Background worker
+
+- **Files:** Api (hosted service), Infrastructure, integration tests
+- **Do:** plan §6 and DEC-505: claiming 2 photos with a lease, the 3 tries, the failure code, waking after an upload,
+  and re-queuing missing renditions at startup.
+- **Done when:** with a controlled clock, a photo becomes `Ready`; an undecodable file is tried at 0, 1 and 10 minutes,
+  then `Failed`; retry starts again; a lease that runs out is taken up again; two workers never process one photo;
+  deleting rendition files and restarting makes them again; the original's checksum never changes.
+- **Traces:** FR-505, FR-508, FR-509, FR-516 · plan §6, DEC-505
+
+### T5-203 — Load
+
+- **Files:** integration tests
+- **Do:** upload twenty photos at once, and time a 48-megapixel, 25 MB photo.
+- **Done when:** readiness stays healthy during the twenty uploads, and the large photo's renditions exist within one
+  minute on this workstation; the time is recorded in the issue.
+- **Traces:** NFR-502
+
+## 5. Slice 3 — Pages
+
+### T5-301 — Upload with progress
+
+- **Files:** `src/frontend/src/api/` (the single HTTP module), photos feature
+- **Do:** an upload function with progress, using `XMLHttpRequest` inside `http-client.ts` (plan §7), and the photos
+  API functions.
+- **Done when:** `scripts/verify.sh frontend` passes with tests for progress, success, each refusal code, a dropped
+  connection, and the change header being sent.
+- **Traces:** FR-502, FR-504 · plan §7
+
+### T5-302 — Choosing and sending
+
+- **Do:** add react-dropzone (FTC-19). The "Thêm ảnh" button and dropping on a computer; the accepted types of plan §7;
+  the checks before sending; 2 at a time, each with progress and "Thử lại"; confirming before leaving while sending.
+- **Done when:** component tests cover 21 photos, a file over the limit, a wrong type, a retry of one photo, and the
+  accepted types listing HEIC.
+- **Traces:** FR-501 … FR-504 · plan §7
+
+### T5-303 — "Ảnh của tôi"
+
+- **Do:** `/my-photos` and its menu entry; the tiles and their three states; asking every 3 seconds only while a photo
+  is processing; the full-screen dialog (DEC-510); "Thử lại" and "Xóa" with confirmation.
+- **Done when:** component tests cover each state, the polling starting and stopping, the dialog and deleting.
+- **Traces:** FR-508 … FR-511 · plan §7, DEC-506, DEC-510
+
+### T5-304 — Space on the Admin page
+
+- **Do:** used and free space above the list of people (plan §7).
+- **Done when:** component tests show it for the Admin, readable units, and an error that does not break the page.
+- **Traces:** FR-517
+
+### T5-305 — Browser tests
+
+- **Do:** with a simulated API, the upload page at 360, 768 and 1280 px and by keyboard.
+- **Done when:** `scripts/verify.sh` passes.
+- **Traces:** NFR-507
+
+## 6. Slice 4 — Server and backup
+
+### T5-401 — Compose, scripts and runbook
+
+- **Files:** `infra/home-server/compose.yml`, `release.ps1`, `backup.ps1`, the runbook
+- **Do:** plan §8: the mounted photo folder and `FM_PHOTO_FOLDER`; the release creating the folder; the backup copying
+  new originals, moving deleted ones and erasing old ones; the runbook's new step, Step 4, Section 5, C-16 … C-18.
+- **Done when:** on a copy of `backup.ps1` with temporary folders (§1 rule 5): only new originals are copied, a deleted
+  one moves to `deleted\<date>` and is erased after the oldest kept backup, a failed copy fails the backup and its ping;
+  the maintainer approves the runbook change.
+- **Traces:** FR-515, FR-516 · plan §8, DEC-502, DEC-503
+
+### T5-402 — Rehearsal on this workstation
+
+- **Who:** A prepares, M reviews the pages and uses the phones · **Depends on:** T5-401
+- **Do:** run the production image under a separate Compose project with a temporary photo folder and invented photos,
+  never the production containers. Upload from two browsers; back up to a temporary folder; restore into a separate
+  database and folder, and watch the renditions return. Publish it for an hour through a temporary Cloudflare tunnel
+  (plan §9): send a 25 MB photo at 2 Mbit/s, and choose photos from an iPhone and an Android phone. Check that the
+  container can write to the mounted folder and reports its free space (R-504). Search the logs for file names.
+- **Done when:** everything behaves as specified; the slow upload succeeds, or R-501 is raised to the maintainer; the
+  search finds nothing; the maintainer accepts the pages and their Vietnamese text.
+- **Traces:** FR-501 … FR-517, NFR-501, NFR-504, NFR-507
+
+### T5-403 — Release to the server
+
+- **Who:** M, A diagnoses · **Depends on:** T5-402 and the home server (#67, #68)
+- **Do:** follow the runbook: create the photo folder, release, upload a few invented photos from a phone, run the
+  backup, then delete them.
+- **Done when:** the photos appear on the phone, their originals are on the backup drive, and deleting them works. No
+  real family photo is uploaded (NFR-506).
+- **Traces:** FR-501, FR-511, FR-515, NFR-506
+
+## 7. Acceptance
+
+### T5-501 — Security review
+
+- **Depends on:** T5-402
+- **Do:** an independent review of the whole change by a reviewer that did not write it: hostile files, paths, who can
+  fetch or delete what, and what reaches the logs.
+- **Done when:** every serious finding is fixed, and the rest are recorded with a decision.
+- **Traces:** FR-514, NFR-503, NFR-504
+
+### T5-502 — Verification report
+
+- **Who:** A writes, M confirms AT-517 · **Depends on:** T5-403, T5-501 · **Files:** `verification.md` (new), register,
+  indexes
+- **Done when:** AT-501 … AT-517 each have a result with evidence. AT-517 records the free space on both disks (OQ-510),
+  and whether the backup outside the house exists (OQ-515); until it does, the register says that Milestone 4 is
+  complete but real photos must wait.
+- **Traces:** AT-501 … AT-517, NFR-505, NFR-506, NFR-508
+
+## 8. Traceability
+
+| Acceptance test | Tasks that provide the evidence |
+|---|---|
+| AT-501 | T5-104, T5-402 |
+| AT-502 | T5-102, T5-104, T5-302 |
+| AT-503 | T5-302, T5-305 |
+| AT-504 | T5-104, T5-202 |
+| AT-505 | T5-101, T5-201 |
+| AT-506 | T5-202, T5-303 |
+| AT-507 | T5-104, T5-303 |
+| AT-508 | T5-105, T5-303 |
+| AT-509 | T5-103, T5-105 |
+| AT-510 | T5-105 |
+| AT-511 | T5-202, T5-401, T5-402 |
+| AT-512 | T5-105, T5-304 |
+| AT-513 | T5-203, T5-402 |
+| AT-514 | T5-201 |
+| AT-515 | T5-104, T5-402; every slice: secret scan in CI |
+| AT-516 | T5-305, T5-402 |
+| AT-517 | T5-502 |
+
+## 9. Change history
+
+| Date | Version | Change |
+|---|---|---|
+| 2026-12-14 | 0.1.0 | First draft from plan v1.0.0: 18 tasks in four slices and acceptance. |
