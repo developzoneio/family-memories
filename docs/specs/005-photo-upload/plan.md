@@ -2,8 +2,8 @@
 
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
-> **Status:** **Draft** — awaiting the maintainer's approval (tracking issue #95)  
-> **Version:** 0.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95)  
+> **Version:** 1.0.0  
 > **Last updated:** 2026-12-14
 
 ## 1. How it works
@@ -181,7 +181,8 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
   failed copy fails the backup (AT-511).
 - **Slow upload (AT-513, R-501):** the local API is published for an hour through a temporary Cloudflare tunnel
   (`cloudflared tunnel --url`), with no account and no change to the site's tunnel, and a 25 MB photo is sent with the
-  browser's upload speed limited to 2 Mbit/s. No real photo is used.
+  browser's upload speed limited to 2 Mbit/s. No real photo is used. It runs on this workstation, by decision of the
+  maintainer (2026-12-14): it publishes the development API only, never the production containers.
 - **On a phone (AT-516):** the maintainer chooses photos from an iPhone and an Android phone.
 
 ## 10. Traceability
@@ -221,3 +222,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-14 ("all recommended"). |
+| 2026-12-14 | 1.0.0 | **Approved** by the project maintainer, who chose to keep the slow-upload test on this workstation (§9). |
