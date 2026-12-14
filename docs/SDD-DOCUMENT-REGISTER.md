@@ -1,8 +1,8 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.36.0  
-> **Last updated:** 2026-12-13  
+> **Version:** 1.37.0  
+> **Last updated:** 2026-12-14  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
 > **Canonical repository path:** `docs/SDD-DOCUMENT-REGISTER.md`
@@ -58,6 +58,7 @@ This document is the **single inventory and generation checklist** for Family Me
 | SDD-302 | SPEC-004 technical plan | `docs/specs/004-family-access/plan.md` | Exists (content) | **Approved v1.0.3 (2026-12-11)** | Milestone 3 Gate B complete; tasks approved. |
 | SDD-303 | SPEC-004 implementation tasks | `docs/specs/004-family-access/tasks.md` | Exists (content) | **Approved v1.0.0 (2026-12-11)** | Milestone 3 Gate C complete; issues #74 to #78. |
 | SDD-304 | SPEC-004 implementation verification report | `docs/specs/004-family-access/verification.md` | Exists (content) | **v1.0.0 — evidence complete, 2026-12-13 (issue #78)**; accepted by merging its pull request | AT-401 … AT-414 all pass with no exception. Independent security review (T4-501): no Critical, High or Medium finding; F1, F2, I1 and I2 fixed, F3, F4, I3 and I4 recorded with a decision. **Milestone 3 Gate D complete** when the pull request is merged. |
+| SDD-401 | SPEC-005 Photo Upload and Renditions requirements | `docs/specs/005-photo-upload/spec.md` | Exists (content) | **Draft v0.1.0 (2026-12-14)**, awaiting approval (issue #94; tracking #95) | Milestone 4 Gate A. Maintainer decisions of 2026-12-14 recorded in its §2; OQ-510 and OQ-511 to answer before approval. **On approval, these rows change:** Product Requirements CAP-01, CAP-02, QLT-06, PRV-04, OQ-P12, OQ-P15 (part); Backend Design MED-01 … MED-03, OQ-B03 … OQ-B05; Technical Design CTX-05, MIL-04, SEC-07 and OQ-T04 (part); Frontend Design OQ-F07; SPEC-003 FR-314 and the runbook Step 4 (photos in the manual backup, drive not encrypted). None is edited before approval. |
 | OPS-DOC-003 | Home server runbook | `docs/operations/home-server-runbook.md` | Exists (content) | **Approved v1.2.0 (2026-12-13, issue #66)**; v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging the pull request of issue #66 (no encryption) | v1.1.0 adds the Admin account and closing old access after a restore (issue #77). v1.2.0 from the first run on the server (issue #66). v1.2.1: a real recovery also deletes the copy of the backup from the database container (SPEC-004 security review I1, issue #78). v1.3.0: the backup drive is renamed to `FM-BACKUP` and not encrypted; the backup deviation is removed (issue #66). |
 
 ### B. Product, frontend and backend design sources
@@ -76,7 +77,7 @@ This document is the **single inventory and generation checklist** for Family Me
 ### Snapshot / status counts (remote GitHub branch, 2026-11-11)
 
 - **33 documentation files** (30 Markdown documents and two mockup images under `docs/`, and the root README; updated 2026-12-10 with the SPEC-002 checklist, plan, tasks, runbook and release guide, ADR-003, SPEC-003 with its plan, tasks and runbook, and SPEC-004 with its plan and tasks). Source code is not counted here. Earlier count: **19 tracked files** on `feature/001-project-foundation` after the Product Requirements change (issue #2): **19 nonempty** (README, docs/README, Document Register, SPEC-001, plan, tasks, checklist, ADR policy, ADR-001, SPEC-002, Product Requirements, product-evidence export, Backend Design, Frontend Design, Technical Design, UI/UX reference, two mockup images, .gitignore) and **no zero-byte placeholder**. Counts include the Backend Design change (issue #3), the Frontend Design (issue #4), the Technical Design draft (issue #5), the ADR policy (issue #8) and the tasks (issue #10).
-- **2 accepted ADRs** (ADR-002 native Windows development, ADR-003 home server), **1 superseded** (ADR-001 Azure), **1 approved home-server specification** (SPEC-003), **1 approved family-access specification** (SPEC-004) and **1 approved Azure specification** (SPEC-002, deferred 2026-12-10).
+- **2 accepted ADRs** (ADR-002 native Windows development, ADR-003 home server), **1 superseded** (ADR-001 Azure), **1 approved home-server specification** (SPEC-003), **1 approved family-access specification** (SPEC-004), **1 draft photo-upload specification** (SPEC-005) and **1 approved Azure specification** (SPEC-002, deferred 2026-12-10).
 - **1 approved requirements specification** (SPEC-001 v1.1.0; approval recorded; current version v1.2.0, approved 2026-11-27; review checklist audit complete 2026-11-29, issue #7).
 - **1 approved technical plan** (`plan.md` v1.0.0, approved 2026-11-29, issue #9; Gate B complete).
 - **1 approved product baseline** (Product Requirements v1.0.0, approved 2026-11-27).
@@ -316,3 +317,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-11 | 1.34.0 | Home server runbook v1.1.0 (OPS-DOC-003): the Admin account, and closing all access after a restore. SPEC-004 technical plan v1.0.3 (SDD-302) to match. | Maintainer approval in session 2026-12-11 ("duyệt runbook và cách đóng hết quyền"). |
 | 2026-12-13 | 1.35.0 | Added the SPEC-004 verification report (SDD-304): AT-401 … AT-414 pass, security review recorded; **Milestone 3 Gate D complete** on merge. Home server runbook v1.2.0 recorded (approved 2026-12-13, issue #66) and v1.2.1 (OPS-DOC-003). | Maintainer decisions on the security findings in session 2026-12-13 ("go ahead with your proposal"); acceptance by merging the pull request of issue #78. |
 | 2026-12-13 | 1.36.0 | SPEC-003 plan v1.1.0 (SDD-202) and tasks v1.1.0 (SDD-203): the backup drive is not encrypted in Milestone 2. Home server runbook v1.3.0 (OPS-DOC-003): Step 4 renames the drive instead of erasing and encrypting it; the backup deviation is removed. | Maintainer decision in session 2026-12-13 ("no BitLocker and encrypt for this phase"); acceptance by merging the pull request of issue #66. |
+| 2026-12-14 | 1.37.0 | Added SPEC-005 Photo Upload and Renditions (SDD-401, Milestone 4 Gate A) as **draft v0.1.0**. Lists the Product Requirements, Backend, Technical and Frontend Design rows and the SPEC-003 rows it changes on approval; none is edited yet. Updated `docs/README.md` and the root README. | Maintainer decisions in session 2026-12-14 ("all recommended"); issues #94 and #95. |

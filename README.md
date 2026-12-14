@@ -20,6 +20,8 @@ docs/
 │   │   ├── spec.md                 # SPEC-003 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved (issue #60)
 │   │   └── tasks.md                # v1.0.0, approved (issue #61)
+│   ├── 005-photo-upload/
+│   │   └── spec.md                 # SPEC-005 v0.1.0, draft (issue #94)
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
