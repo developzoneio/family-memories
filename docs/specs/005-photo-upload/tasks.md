@@ -2,8 +2,8 @@
 
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source:** [plan.md](plan.md) v1.0.0 and [spec.md](spec.md) v1.0.0  
-> **Status:** **Draft** — awaiting the maintainer's approval (tracking issue #95)  
-> **Version:** 0.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit  
+> **Version:** 1.0.0  
 > **Last updated:** 2026-12-14
 
 ## 1. How to use this document
@@ -26,13 +26,11 @@ change control), with these differences:
 
 | Slice | Tasks | Depends on |
 |---|---|---|
-| 1 — Storing photos | T5-101 … T5-105 | — |
-| 2 — Renditions | T5-201 … T5-203 | Slice 1 |
-| 3 — Pages | T5-301 … T5-305 | Slice 2 |
-| 4 — Server and backup | T5-401 … T5-403 | Slice 3; T5-403 also needs the home server (#67, #68) |
-| Acceptance | T5-501 … T5-502 | Slices 1 … 4 |
-
-The slice issues are created when this document is approved.
+| 1 — Storing photos (#99) | T5-101 … T5-105 | — |
+| 2 — Renditions (#100) | T5-201 … T5-203 | Slice 1 |
+| 3 — Pages (#101) | T5-301 … T5-305 | Slice 2 |
+| 4 — Server and backup (#102) | T5-401 … T5-403 | Slice 3; T5-403 also needs the home server (#67, #68) |
+| Acceptance (#103) | T5-501 … T5-502 | Slices 1 … 4 |
 
 ## 3. Slice 1 — Storing photos
 
@@ -231,3 +229,4 @@ The slice issues are created when this document is approved.
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft from plan v1.0.0: 18 tasks in four slices and acceptance. |
+| 2026-12-14 | 1.0.0 | **Approved** by the project maintainer. Issues #99 … #103 created. |
