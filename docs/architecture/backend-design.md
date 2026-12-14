@@ -1,7 +1,7 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.6.0  
+> **Version:** 1.7.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
 > proposals ratified with the SPEC-001 plan (issue #9)  
@@ -12,7 +12,8 @@
 
 > **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
 > ([ADR-003](../adr/ADR-003-home-server-deployment.md), [plan](../specs/003-home-server-deployment/plan.md)); Azure is
-> deferred. Rows that still name Azure are history, or media storage that the Milestone 4 specification decides.
+> deferred. Rows that still name Azure are history; media storage is decided by
+> [SPEC-005](../specs/005-photo-upload/spec.md).
 
 ## 1. Purpose and how to read this document
 
@@ -146,9 +147,9 @@ Browser ──> Cloudflare Tunnel ──────────────> Fa
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| MED-01 | Photo files are stored in **Azure Blob Storage** in a private container, not in the database. Blob Storage is not yet one of the ADR-001 services, so the M4 specification must add it through an ADR or an ADR-001 update. | Proposal | ADR-001 (Consequences); SPEC-002 OQ-208 |
-| MED-02 | The browser uploads originals **directly to Blob Storage** with a short-lived, write-only shared access signature issued by the API, avoiding the 45-second Static Web Apps limit. | Proposal | ADR-001 (Consequences); SPEC-002 OQ-208 |
-| MED-03 | Originals are stored unchanged; optimized renditions are created **asynchronously** after upload. The image library must decode HEIC; library choice, rendition sizes and output format are decided in M4. | Confirmed (originals unchanged) / Proposal (asynchronous) / Open (library, sizes) | DES-001 CAP-02; OQ-B03 |
+| MED-01 | Photo files are stored **on the home server's disk, outside the database**. The manual backup copies new originals to the external drive; renditions are not backed up and are made again after a restore. Azure Blob Storage is not used. | Confirmed | SPEC-005 (M, 2026-12-14) §2, FR-515, FR-516 |
+| MED-02 | The browser sends **each photo to the API in its own request**, through Cloudflare Tunnel; there is no direct-to-storage upload. One photo per request stays under Cloudflare's 100 MB limit and the API's request limit. Photo files are served only through the API, to people with access. | Confirmed | SPEC-005 (M, 2026-12-14) §2, FR-504, FR-514 |
+| MED-03 | Originals are stored unchanged. Two renditions, about 400 px and about 2048 px on the long edge, in WebP, turned upright and without location or camera data, are created **asynchronously** after upload. The image library must decode HEIC; it is chosen in the SPEC-005 plan. | Confirmed (originals, renditions, asynchronous) / Open (library) | DES-001 CAP-02; SPEC-005 (M, 2026-12-14) FR-505 … FR-508; OQ-B03 |
 | MED-04 | Background work (renditions, notifications) runs **inside the API process** as a hosted background service that reads a job table in PostgreSQL. No message broker and no Azure Functions at this scale. | Proposal | This document; DRV-03, DRV-07 |
 | MED-05 | Notifications are stored in PostgreSQL and shown in-app. Whether they are pushed in real time (for example SignalR) or fetched by polling is decided in the notifications specification. | Confirmed (in-app) / Open (delivery) | DES-001 CAP-13; OQ-B08 |
 | MED-06 | Search and filter (by date, album or uploader) are plain PostgreSQL queries; no separate search engine. | Proposal | DES-001 CAP-14; DRV-03 |
@@ -211,9 +212,9 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 |---|---|---|
 | OQ-B01 | **Resolved 2026-12-11:** personal links for members, username and password for the Admin (SPEC-004). | — |
 | OQ-B02 | **Resolved 2026-12-11:** a custom header and a `SameSite=Strict` cookie (SPEC-004 plan DEC-403). | — |
-| OQ-B03 | Image library that decodes HEIC on Linux, rendition sizes, output format and compression. | M4 specification (DES-001 OQ-P12) |
-| OQ-B04 | Adding Blob Storage to the Azure design (ADR), container layout, and how the browser reads photos (short-lived read signatures or streaming through the API). | M4 specification |
-| OQ-B05 | Final background-job mechanism and retry policy. | M4 specification |
+| OQ-B03 | **Partly resolved 2026-12-14:** sizes and format (MED-03, SPEC-005). Still open: the image library that decodes HEIC on Linux, and compression. | SPEC-005 plan |
+| OQ-B04 | **Partly resolved 2026-12-14:** files on the server's disk, served through the API; no Blob Storage (MED-01, MED-02). Still open: the folder layout. | SPEC-005 plan |
+| OQ-B05 | Final background-job mechanism and retry policy. | SPEC-005 plan |
 | OQ-B06 | **Resolved 2026-12-10:** password from a protected secret file (SPEC-003 plan §4; formerly Key Vault), with a database role separate from the administrator (SPEC-002 plan, #25). Original question: how the API authenticates to PostgreSQL in Azure: password from Key Vault or Microsoft Entra managed identity. | SPEC-002 |
 | OQ-B07 | **Resolved 2026-12-10:** the maintainer's machine (DAT-05). | SPEC-002 OQ-206 |
 | OQ-B08 | Real-time notification delivery or polling. | Notifications specification |
@@ -231,3 +232,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | 2026-12-10 | 1.4.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). DAT-05 returns to a migration program. MED-01 and MED-02 wait for Milestone 4. |
 | 2026-12-11 | 1.5.0 | SPEC-004 approved: AUT-01, AUT-04, AUT-06; OQ-B01 resolved. |
 | 2026-12-11 | 1.6.0 | SPEC-004 plan approved: AUT-01 (no ASP.NET Core Identity), AUT-02, AUT-03, AUT-06 and DAT-02 Confirmed; OQ-B02 resolved. |
+| 2026-12-14 | 1.7.0 | SPEC-005 approved: MED-01 and MED-02 Confirmed on the home server instead of Azure Blob Storage; MED-03 Confirmed except the library; OQ-B03 and OQ-B04 partly resolved; OQ-B03 … OQ-B05 move to the SPEC-005 plan. |

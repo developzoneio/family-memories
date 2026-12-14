@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.4.0  
+> **Version:** 1.4.1  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -10,7 +10,8 @@
 
 > **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
 > ([ADR-003](../adr/ADR-003-home-server-deployment.md), [plan](../specs/003-home-server-deployment/plan.md)); Azure is
-> deferred. Rows that still name Azure are history, or media storage that the Milestone 4 specification decides.
+> deferred. Rows that still name Azure are history; media storage is decided by
+> [SPEC-005](../specs/005-photo-upload/spec.md).
 
 ## 1. Purpose and how to read this document
 
@@ -248,7 +249,7 @@ CNF-07 is resolved by an approved document and is listed only so that nobody cop
 | INT-02 | The only Milestone 1 call is the optional health status (SHL-05). | Confirmed | SPEC-001 FR-009 … FR-011; PLAN-001 §3 |
 | INT-03 | A single frontend module owns HTTP calls, so that error handling, the cookie session and later CSRF protection are written once. It is `src/api/http-client.ts` (STR-11). | Confirmed | M; BD AUT-02, OQ-B02 |
 | INT-04 | API errors arrive as Problem Details. The UI shows a safe, translated message and never prints the response body. | Confirmed (no leak) / Proposal (mechanism) | SPEC-001 FR-011; BD API-05 |
-| INT-05 | Photo upload and display (direct-to-storage upload, how the browser reads photos) is not designed here. | Open | BD OQ-B04 (M4 specification) |
+| INT-05 | The browser sends each photo to the API in its own request and reads photos through the API; there is no direct-to-storage upload. The pages are designed in the SPEC-005 plan. | Confirmed | BD MED-02; SPEC-005 (M, 2026-12-14) |
 
 ## 13. Testing
 
@@ -325,7 +326,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | OQ-F04 | **Resolved 2026-11-29:** colors, radius, spacing and touch targets are decided in Section 8 (VIS-07 … VIS-12), sampled from the mockup with the maintainer's delegation. | — |
 | OQ-F05 | The "Chia sẻ" action (CNF-01). | Posts specification (M5); agreed 2026-11-29 |
 | OQ-F06 | **Resolved 2026-12-11:** roles only (SPEC-004 §7). Original question: per-member permissions or roles only (CNF-02). | — |
-| OQ-F07 | Storage quota and usage display (CNF-03). | Media specification (M4); DES-001 OQ-P07; agreed 2026-11-29 |
+| OQ-F07 | **Resolved 2026-12-14:** no quota per person; the Admin page shows the space used by photos and the free disk space (SPEC-005 FR-517). Original question: storage quota and usage display (CNF-03). | — |
 | OQ-F08 | Saved, Trash, Recent photos, captions and multi-photo posts (CNF-04 … CNF-06). | Specification of the milestone that builds them; agreed 2026-11-29 |
 | OQ-F09 | **Resolved 2026-11-29:** Home is the family feed and Timeline a separate page; the navigation label for "Family" is "Thành viên" (NAV-02, NAV-03). | — |
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
@@ -372,6 +373,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-11 | 1.3.1 | OQ-F06 resolved by SPEC-004. |
 | 2026-12-11 | 1.3.2 | OQ-F14 and OQ-F15: no generated API client in Milestone 3 (SPEC-004 plan). |
 | 2026-12-11 | 1.4.0 | Pages of SPEC-004 (issue #76): NAV-02, NAV-06, SHL-04, SHL-05, VIS-10, TST-03, the token `--color-input` and Section 14. |
+| 2026-12-14 | 1.4.1 | SPEC-005 approved: OQ-F07 resolved; INT-05 Confirmed; hosting notice updated. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

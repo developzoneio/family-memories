@@ -2,8 +2,8 @@
 
 > **Project:** Family Memories  
 > **Milestone:** 2 — Deployment (replaces the deferred SPEC-002)  
-> **Status:** **Approved** — 2026-12-10, project maintainer; v1.1.0 is approved when the maintainer merges the pull request of issue #66 (manual backup)  
-> **Version:** 1.1.0  
+> **Status:** **Approved** — 2026-12-10, project maintainer; v1.1.0 is approved when the maintainer merges the pull request of issue #66 (manual backup); v1.2.0 approved with SPEC-005, 2026-12-14  
+> **Version:** 1.2.0  
 > **Created:** 2026-12-10  
 > **Specification owner:** Project maintainer  
 > **Decision basis:** [ADR-003](../../adr/ADR-003-home-server-deployment.md)
@@ -88,7 +88,7 @@ As the maintainer, I want to bring it back easily after a power cut, to know whe
 | FR-311 | Secrets MUST be stored outside the repository and be readable only by administrators and the account that needs them. | US-304 |
 | FR-312 | After a reboot, starting Docker MUST bring back every part of the application with no other step. The maintainer starts Docker by hand; the site may stay down until then. | US-305 |
 | FR-313 | A readiness failure, or loss of the server, power or internet, MUST alert the maintainer. The check therefore runs outside the home. | US-305 |
-| FR-314 | The database MUST be backed up to the external drive before each release and at least weekly. The maintainer runs the backup by hand. A failed backup, or no backup for a week, MUST alert the maintainer. This is decided again before real family data is stored (Milestone 3). | US-305 |
+| FR-314 | The database MUST be backed up to the external drive before each release and at least weekly. The maintainer runs the backup by hand. A failed backup, or no backup for a week, MUST alert the maintainer. This is decided again before real family data is stored (Milestone 3). From Milestone 4, the same backup also copies new photo originals (SPEC-005 FR-515). | US-305 |
 | FR-315 | The restore procedure MUST be documented and tested once. | US-305 |
 
 ## 5. Nonfunctional and security requirements
@@ -162,3 +162,4 @@ DNS yet. A change to a requirement needs a new version and the maintainer's appr
 | 2026-12-10 | 0.2.0 | Maintainer answers: server hardware (OQ-301), no access gate before Milestone 3 (OQ-303), Docker (OQ-304). Cloudflare DNS confirmed (OQ-302). OQ-308 added for the plan. |
 | 2026-12-10 | 1.0.0 | **Approved.** FR-312, US-305 and AT-311 changed: the maintainer starts Docker by hand after a reboot (OQ-308). |
 | 2026-12-13 | 1.1.0 | FR-314, US-305 item 4, AT-313 and the boundary: the backup is run by hand, before each release and at least weekly, instead of daily, by decision of the maintainer (issue #66). The external drive also holds the maintainer's own files, so it is not renamed or reformatted. Decided again before Milestone 3. |
+| 2026-12-14 | 1.2.0 | FR-314: from Milestone 4 the backup also copies new photo originals, by the approval of SPEC-005. |

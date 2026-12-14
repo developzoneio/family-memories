@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.7.0  
+> **Version:** 1.8.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -13,7 +13,8 @@
 
 > **Hosting changed, 2026-12-10:** production runs on the maintainer's home server
 > ([ADR-003](../adr/ADR-003-home-server-deployment.md), [plan](../specs/003-home-server-deployment/plan.md)); Azure is
-> deferred. Rows that still name Azure are history, or media storage that the Milestone 4 specification decides.
+> deferred. Rows that still name Azure are history; media storage is decided by
+> [SPEC-005](../specs/005-photo-upload/spec.md).
 
 ## 1. Purpose and how to read this document
 
@@ -64,7 +65,7 @@ nothing from it is carried over, and its Milestone 1 boundary cannot be compared
 | CTX-02 | The system has three runtime parts: a **React single-page application**, one **ASP.NET Core API** (a Clean Architecture monolith) and one **PostgreSQL 18** database. | Confirmed | DES-002 STK-02, STK-03, ARC-01; DES-003 FTC-01 |
 | CTX-03 | In production, the API container serves the frontend and `/api`, and Cloudflare Tunnel publishes it. Secrets are protected files on the server. | Confirmed | ADR-003; SPEC-003 plan (#60) |
 | CTX-04 | Locally, the Vite dev server forwards `/api` to the API, so the browser sees the **same paths and a single origin** in both environments. | Confirmed | DES-002 API-01 |
-| CTX-05 | Photo files will live in Azure Blob Storage from Milestone 4, uploaded directly from the browser; Azure is deferred, so the Milestone 4 specification decides this again. | Proposal | DES-002 MED-01, MED-02; ADR-001 (Consequences) |
+| CTX-05 | From Milestone 4, photo files live **on the home server's disk, outside the database**. The browser sends each photo to the API in its own request, and the manual backup copies new originals to the external drive with the database. | Confirmed | DES-002 MED-01, MED-02; SPEC-005 (M, 2026-12-14) |
 
 ```text
 Home server (SPEC-003)                              Local development (SPEC-001)
@@ -104,7 +105,7 @@ PostgreSQL 18 container, named volume               PostgreSQL 18 container, nam
 | MIL-01 | **M1 Project Foundation**: local development, health checks, baseline database, responsive shell, tests, CI | SPEC-001 | Approved v1.2.0; plan draft | DES-002 ARC-07, DAT-06; DES-003 §10, FTC-23 | Confirmed | DES-001 MS-01 |
 | MIL-02 | **M2 Home Server Deployment**: runbook, HTTPS through Cloudflare Tunnel, secrets, alerts, backup and restore | SPEC-003 | Approved v1.0.0 | ADR-003 | Confirmed | DES-001 MS-02; SPEC-003 plan (#60) |
 | MIL-03 | **M3** Family access: personal links, one Admin, Admin and Member roles | SPEC-004 | Approved v1.0.0 | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
-| MIL-04 | **M4** Photo upload and renditions, including the storage design | Not written | — | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
+| MIL-04 | **M4** Photo upload and renditions, including the storage design | SPEC-005 | Approved v1.0.0 | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
 | MIL-05 | **M5** Photo posts and timeline, with comments and reactions | Not written | — | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
 | MIL-06 | **M6** Event albums | Not written | — | DES-003 FTC-21 | Confirmed | DES-001 MS-05 |
 | MIL-07 | **M7** Original-photo download | Not written | — | — | Confirmed | DES-001 MS-05 |
@@ -183,7 +184,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | SEC-04 | No secrets, tokens, connection strings or personal content appear in source control, test fixtures, screenshots, CI output or logs; logs identify records by ID only. | Confirmed (no secrets or personal data) / Proposal (IDs only) | DES-001 PRV-03; SPEC-001 NFR-001; DES-002 LOG-02 |
 | SEC-05 | Health and error responses expose no hosts, names, versions, stack traces or internal topology. | Confirmed | SPEC-001 FR-005, FR-011; DES-002 API-03, API-05 |
 | SEC-06 | The browser talks to one origin, so no CORS policy is opened (CTX-04). | Confirmed | DES-002 AUT-02; PLAN-001 (#9) |
-| SEC-07 | Data residency, encryption, deletion and retention, and who administers the server. | Open | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-002 OQ-201 (OQ-T04) |
+| SEC-07 | Data stays on the home server and its external drive, in the house, administered by the maintainer. The drive is not encrypted while it stays at home; the backup outside the house must be encrypted, and real family photos wait for it. Deleting a photo is permanent. Retention and deleting accounts are still open. | Confirmed (decided parts) / Open (retention) | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-005 (M, 2026-12-14) (OQ-T04) |
 
 ### 8.2 Operations and data lifecycle
 
@@ -222,7 +223,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | OQ-T01 | **Partly resolved 2026-11-29:** existing family photos must be imported (BND-06), in their own milestone after M7 (MIL-10). Still open: from which sources, roughly how many photos, and how imported photos get their date on the timeline, given that reading capture dates from photo metadata is out of scope for now (DES-001 OUT-06). | Maintainer, before the import milestone's specification |
 | OQ-T02 | **Resolved 2026-11-29 (issue [#6](https://github.com/developzoneio/family-memories/issues/6)):** Windows 11 with WSL2 and Ubuntu 24.04 LTS; PostgreSQL in Docker Compose with native toolchains; GitHub Actions (ENV-01, ENV-02, ENV-06). The environment is native Windows 11 since 2026-12-10 ([ADR-002](../adr/ADR-002-windows-native-development.md)). | — |
 | OQ-T03 | Where notifications, search and filter, and a possible video capability fit in the milestones. | DES-001 MS-06 (OQ-P17) |
-| OQ-T04 | Data residency, encryption, deletion and retention, and server administration. | DES-001 OQ-P15; SPEC-002 OQ-201 |
+| OQ-T04 | **Partly resolved 2026-12-14** (SEC-07, SPEC-005). Still open: retention and deleting accounts. | DES-001 OQ-P15 |
 
 ## 11. Change history
 
@@ -237,3 +238,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-12-10 | 1.5.0 | ADR-003: OWN-01f, MIL-02 and ENV-03 name the home server; hosting notice added. |
 | 2026-12-10 | 1.6.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
 | 2026-12-11 | 1.7.0 | MIL-03 names the approved SPEC-004. |
+| 2026-12-14 | 1.8.0 | SPEC-005 approved: CTX-05 Confirmed on the home server; MIL-04 names SPEC-005; SEC-07 and OQ-T04 partly decided. |

@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
 > **Last updated:** 2026-12-14
@@ -70,8 +70,9 @@ Repeat item 2 whenever a release changes `infra/home-server/`. It does not touch
 
 The drive is **not encrypted** in Milestone 2 (plan OQ-307, decided 2026-12-13): anyone who has the drive can read the
 backups. They hold the people's names and the hashes of codes, sessions and the Admin password, which give no access
-(SPEC-004 NFR-402), and no photos yet. Keep the drive at home, and decide on encryption again before Milestone 4 stores
-real photos.
+(SPEC-004 NFR-402), and no photos yet. Keep the drive at home. It stays unencrypted when Milestone 4 adds photos
+([SPEC-005](../specs/005-photo-upload/spec.md) §6, decided 2026-12-14); real photos wait for an encrypted backup outside
+the house.
 
 The drive also holds your own files, so it is **not renamed or reformatted**: the backup writes only into its own
 folder. You run the backup by hand, before each release and at least weekly (SPEC-003 FR-314); there is no scheduled
@@ -367,3 +368,4 @@ Read 2026-12-10:
 | 2026-12-13 | 1.3.0 | No encryption of the backup drive in Milestone 2 (plan v1.1.0, OQ-307): Step 4 renames the drive to `FM-BACKUP` instead of erasing and encrypting it, and C-13 no longer asks for BitLocker. The deviation of Step 4 is removed: once the drive is renamed, the nightly backup task of Step 10 works (issue #66). |
 | 2026-12-13 | 1.4.0 | Manual backup (SPEC-003 v1.1.0, plan v1.2.0 OQ-307, issue #66): Step 4 creates a folder instead of renaming the drive; every backup and release passes `<backup-folder>`; Step 10 uses `install-tasks.ps1 -NoBackupTask` and runs the backup by hand; the `backup` check expects a ping every 7 days (Step 5); C-12, C-13, Section 4 and Section 7 match. T3-304: the labels of Steps 1, 6 and 9 are confirmed on the server, so no **[verify]** mark is left. |
 | 2026-12-14 | 1.4.1 | C-12: a result other than `0x0` also means the ping did not reach Healthchecks.io, because `ping.ps1` now fails when it cannot send it (issue #67). The status records the approval of v1.4.0 by pull request #91. |
+| 2026-12-14 | 1.4.2 | Step 4: the drive stays unencrypted when photos arrive, by the approval of SPEC-005 (issue #94). |
