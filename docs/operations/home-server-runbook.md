@@ -1,9 +1,9 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 is approved when the maintainer merges the pull request of issue #66 (manual backup)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
-> **Last updated:** 2026-12-13
+> **Last updated:** 2026-12-14
 
 Sets up the Family Memories server, releases a version, and restores the database. Its scripts are in
 [`infra/home-server/`](../../infra/home-server/).
@@ -330,7 +330,7 @@ and then this file.
 | C-09 | Cloudflare tunnel | One route only: `<custom-domain>` to `http://app:8080` |
 | C-10 | Cloudflare Redirect Rules | `family-memories-https` is on, for `<custom-domain>` only |
 | C-11 | Healthchecks.io | `site` and `backup` green, email on |
-| C-12 | Task Scheduler | Health ping every 5 minutes, last result `0x0`; no task `Family Memories - Backup` |
+| C-12 | Task Scheduler | Health ping every 5 minutes, last result `0x0`; no task `Family Memories - Backup`. Another result means the site was not healthy or the ping did not reach Healthchecks.io |
 | C-13 | `<backup-folder>` | The newest backup file is less than 8 days old; at most 30 backup files |
 | C-14 | `/version.json` | The commit you released |
 | C-15 | Database role `family_memories_app` | Cannot create a table |
@@ -366,3 +366,4 @@ Read 2026-12-10:
 | 2026-12-13 | 1.2.1 | A real recovery also deletes the copy of the backup from the database container (Section 5 item 5), as the drill already did. From the SPEC-004 security review, finding I1 (issue #78). |
 | 2026-12-13 | 1.3.0 | No encryption of the backup drive in Milestone 2 (plan v1.1.0, OQ-307): Step 4 renames the drive to `FM-BACKUP` instead of erasing and encrypting it, and C-13 no longer asks for BitLocker. The deviation of Step 4 is removed: once the drive is renamed, the nightly backup task of Step 10 works (issue #66). |
 | 2026-12-13 | 1.4.0 | Manual backup (SPEC-003 v1.1.0, plan v1.2.0 OQ-307, issue #66): Step 4 creates a folder instead of renaming the drive; every backup and release passes `<backup-folder>`; Step 10 uses `install-tasks.ps1 -NoBackupTask` and runs the backup by hand; the `backup` check expects a ping every 7 days (Step 5); C-12, C-13, Section 4 and Section 7 match. T3-304: the labels of Steps 1, 6 and 9 are confirmed on the server, so no **[verify]** mark is left. |
+| 2026-12-14 | 1.4.1 | C-12: a result other than `0x0` also means the ping did not reach Healthchecks.io, because `ping.ps1` now fails when it cannot send it (issue #67). The status records the approval of v1.4.0 by pull request #91. |

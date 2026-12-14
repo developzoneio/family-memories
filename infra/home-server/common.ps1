@@ -24,7 +24,9 @@ function Invoke-Compose {
 }
 
 # Tells Healthchecks.io that a check passed or, with -Failed, that it failed. The address is a secret: never print it.
-function Send-Ping([string]$SecretName, [switch]$Failed) {
+# A ping that cannot be sent is a warning; with -Required it stops the script, so a scheduled task reports a non-zero
+# result (runbook C-12).
+function Send-Ping([string]$SecretName, [switch]$Failed, [switch]$Required) {
     try {
         $address = Read-Secret $SecretName
         if ($Failed) {
@@ -33,6 +35,10 @@ function Send-Ping([string]$SecretName, [switch]$Failed) {
         Invoke-WebRequest $address -UseBasicParsing -TimeoutSec 30 | Out-Null
     }
     catch {
+        # Not the exception message: it could contain the address
+        if ($Required) {
+            throw "Could not send the ping '$SecretName'."
+        }
         Write-Warning "Could not send the ping '$SecretName'."
     }
 }
