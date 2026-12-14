@@ -1,7 +1,7 @@
 # Family Memories — Product Requirements Baseline
 
 > **Document ID:** DES-001  
-> **Version:** 1.2.0  
+> **Version:** 1.3.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#34](https://github.com/developzoneio/family-memories/pull/34)). v1.0.1 correction (QLT-07) approved
 > 2026-11-27 (confirmed by merging PR #35)  
@@ -85,7 +85,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | FAM-05 | A link works on several devices; a device stays signed in for 90 days after its last use. The Admin signs in with a username and password. | Confirmed | SPEC-004 (M, 2026-12-11) FR-409, FR-410, FR-415 |
 | FAM-06 | Sub-groups within the family, such as households or branches. | Open | OQ-P02 |
 | FAM-07 | When a member is removed or leaves, their account **loses access**, but the posts and photos they uploaded **stay** in the family's timeline and albums, still attributed to them. | Confirmed | M (OQ-P05: "Content stays") |
-| FAM-08 | Whether a departed member's content can still be deleted later, and by whom (for example on the member's request or by an Admin). | Open | OQ-P05 |
+| FAM-08 | A departed member's photos can be deleted only by the Admin; the departed member can no longer delete them. Deleting is permanent. | Confirmed | SPEC-005 (M, 2026-12-14) FR-512, FR-513 |
 
 ## 6. Privacy and access model
 
@@ -94,17 +94,17 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | PRV-01 | Content visibility is **family-scoped**: content is visible to the members of the family (the single family of the deployment, FAM-01) and to no one else by default. | Confirmed | P: "B. Phạm vi hiển thị: family"; SPEC-001 §2; M (OQ-P02) |
 | PRV-02 | **No real family data** may be stored in production until an authentication and authorization specification is approved and implemented. | Confirmed | ADR-003 (Consequences); SPEC-003 NFR-301 |
 | PRV-03 | No real family member accounts, private photos or secrets appear in source control, test fixtures, screenshots or logs. | Confirmed | SPEC-001 NFR-001 |
-| PRV-04 | Because photos are stored in a public cloud, the privacy model must cover the **Azure region (data residency), encryption, access control, and who can administer the Azure subscription**. The specific answers are Open. | Confirmed (the need) / Open (the answers) | ADR-001 (Consequences); SPEC-002 OQ-201; OQ-P15 |
+| PRV-04 | Photos are stored on the **maintainer's home server** and its external backup drive, both in the house, and the maintainer administers them. The drive is not encrypted while it stays at home; the copy outside the house must be encrypted, and real family photos wait for it. | Confirmed | ADR-003; SPEC-005 (M, 2026-12-14) §2, §6, NFR-506 |
 | PRV-05 | Content is **never shared outside the family**: there are no public links, guest links or guest accounts. Anyone who needs to see content must be invited as a member (FAM-03). This decision replaces whatever interview option C ("Câu 3. Cách thức chia sẻ và kiểm soát quyền truy cập => C") said; that option's text was not recovered. | Confirmed | M (OQ-P06: "Never, family only"); P |
 | PRV-06 | Visibility finer than the family (per album, per post or per member). | Open | OQ-P06 |
-| PRV-07 | Deletion and retention of content and accounts, backups and recovery expectations, and privacy of photo metadata such as location. | Open | OQ-P15 |
+| PRV-07 | A person deletes their own photos and the Admin any photo; deleting is permanent. The manual backup copies photo originals with the database. Renditions carry no location or camera data; originals are kept unchanged, with theirs. Still open: retention, deleting accounts, and whether deleted photos leave the backup drive. | Confirmed (decided parts) / Open (the rest) | SPEC-005 (M, 2026-12-14) FR-507, FR-511, FR-515; OQ-P15 |
 
 ## 7. Capabilities
 
 | ID | Capability | Label | Source | Details still Open |
 |---|---|---|---|---|
-| CAP-01 | **Manual photo upload** by family members. Accepted formats: **JPEG, PNG and HEIC** (iPhone photos). Maximum **25 MB per photo**. | Confirmed | P: "C. Upload: manual"; SPEC-001 §2; M (OQ-P12: "JPEG, PNG, HEIC; 25 MB") | Batch size and retry behavior (OQ-P12). |
-| CAP-02 | Each photo is kept as an **original**, exactly as uploaded (including HEIC), and an **optimized rendition** in a format that browsers can display. | Confirmed | P: "A. Chất lượng ảnh: both"; SPEC-001 §2; M (OQ-P12) | Rendition sizes, output format, compression and thumbnails (OQ-P12). |
+| CAP-01 | **Manual photo upload** by family members and the Admin. Accepted formats: **JPEG, PNG and HEIC** (iPhone photos). Maximum **25 MB per photo**, and **up to 20 photos at a time**, each sent on its own and retryable alone. | Confirmed | P: "C. Upload: manual"; SPEC-001 §2; M (OQ-P12: "JPEG, PNG, HEIC; 25 MB"); SPEC-005 (M, 2026-12-14) | — |
+| CAP-02 | Each photo is kept as an **original**, exactly as uploaded (including HEIC), and as **two renditions** that browsers can display: about 400 px and about 2048 px on the long edge, in WebP, turned upright, without location or camera data. | Confirmed | P: "A. Chất lượng ảnh: both"; SPEC-001 §2; M (OQ-P12); SPEC-005 (M, 2026-12-14) | Compression settings (SPEC-005 plan). |
 | CAP-03 | **Photo posts**: members post photos day to day, like a social feed. | Confirmed | P: "Đăng ảnh hằng ngày giống Facebook." | Whether a post has a caption, can hold several photos, and can be edited or deleted. |
 | CAP-04 | **Family activity timeline** ("Xem dòng thời gian hoạt động của gia đình" — view the family activity timeline). | Confirmed | P; SPEC-001 §2 | Ordering, grouping, filtering and paging. |
 | CAP-05 | **Albums by event** ("Tạo album ảnh theo sự kiện (sinh nhật, tốt nghiệp, du lịch...)" — create albums by event: birthdays, graduations, travel). | Confirmed | P; SPEC-001 §2 ("albums/events") | Editing, deleting, ordering, cover photo; whether an event is separate from an album. |
@@ -142,7 +142,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | QLT-03 | The UI is **responsive** and usable in desktop and mobile browsers. For the foundation shell this is tested at 360 and 1280 CSS px. | Confirmed | U; SPEC-001 NFR-003 |
 | QLT-04 | Production runs on **the maintainer's Windows home server**, published through Cloudflare Tunnel. | Confirmed | ADR-003 |
 | QLT-05 | Azure has a recurring monthly cost, so a budget and cost alerts are needed. The interview answer on storage and operating cost was option A ("Câu 4. Lưu trữ hình ảnh và chi phí vận hành => A"), whose text was not recovered. | Confirmed (the need) / Open (budget, option A) | ADR-001 (Consequences); P; OQ-P07 |
-| QLT-06 | Large original-photo uploads will probably need direct-to-storage upload (for example Azure Blob Storage), because requests proxied through Static Web Apps are limited to 45 seconds. To be decided in a media specification. | Proposal | ADR-001 (Consequences) |
+| QLT-06 | Each photo is sent to the site in **its own request**, through Cloudflare Tunnel, which accepts at most 100 MB per request on the Free plan. There is no direct-to-storage upload. | Confirmed | SPEC-005 (M, 2026-12-14) §2, FR-504; ADR-003 |
 | QLT-07 | The backend is built with **ASP.NET Core on .NET 10**. Details are in the [Backend Design](../architecture/backend-design.md). | Confirmed | ADR-001 (Decision: "ASP.NET Core API"); Backend Design STK-01, STK-02 |
 | QLT-08 | The UI is in **Vietnamese** at launch. All UI text is kept in translation resources so that English (or another language) can be added later without code changes. | Confirmed | M (OQ-P14: "Vietnamese first, i18n-ready") |
 | QLT-09 | Supported browsers and devices, performance targets and accessibility (including for older relatives). | Open | OQ-P14 |
@@ -175,17 +175,17 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | OQ-P02 | **Partly resolved 2026-11-27:** one deployment serves one family (FAM-01). Still open: are there sub-groups such as households or branches? | FAM-01, FAM-06 |
 | OQ-P03 | **Resolved 2026-12-11:** roles are Admin and Member (USR-04); one Admin, created by a command on the server (USR-05, USR-07). | USR-04 … USR-07 |
 | OQ-P04 | **Resolved 2026-12-11:** personal links until revoked (FAM-03, FAM-05); a lost link is replaced by the Admin. | FAM-03 … FAM-05 |
-| OQ-P05 | **Partly resolved 2026-11-27:** a departed member's content stays, attributed to them (FAM-07). Still open: can that content be deleted later, and by whom? | FAM-07, FAM-08 |
+| OQ-P05 | **Resolved 2026-12-14:** a departed member's content stays, attributed to them (FAM-07, 2026-11-27); only the Admin can delete it (FAM-08, SPEC-005). | FAM-07, FAM-08 |
 | OQ-P06 | **Partly resolved 2026-11-27:** no sharing outside the family (PRV-05). Still open: is visibility finer than the family needed (per album, per post)? The text of interview option C is only of historical interest now. | PRV-05, PRV-06 |
 | OQ-P07 | What did interview option A (photo storage and operating cost) say? What is the monthly budget? | QLT-05 |
 | OQ-P08 | What did interview option D (phone experience) say? | UX-03 |
 | OQ-P09 | **Resolved 2026-11-27:** photos only in the first media specification; video possibly later (CAP-10). | CAP-10 |
 | OQ-P10 | **Resolved 2026-11-27:** comments and reactions are in scope (CAP-11, CAP-12); tagging people is out of scope for now (OUT-05). | CAP-11, CAP-12, OUT-05 |
 | OQ-P11 | **Partly resolved 2026-11-27:** notifications and search are in scope (CAP-13, CAP-14); photo date/location metadata and slideshows are out for now (OUT-06). Still open: face recognition, printing, duplicate detection, camera-roll sync. | CAP-13 … CAP-15, OUT-06 |
-| OQ-P12 | **Partly resolved 2026-11-27:** JPEG, PNG and HEIC, up to 25 MB per photo (CAP-01). Still open: how many photos per upload, and which rendition sizes and output format are produced? | CAP-01, CAP-02 |
+| OQ-P12 | **Resolved 2026-12-14:** JPEG, PNG and HEIC, up to 25 MB per photo (2026-11-27); up to 20 photos at a time, and two WebP renditions of about 400 and 2048 px (SPEC-005). | CAP-01, CAP-02 |
 | OQ-P13 | **Resolved 2026-11-27:** up to 50 members and about 10,000 photos a year (QLT-01). | QLT-01, QLT-01a |
 | OQ-P14 | **Partly resolved 2026-11-27:** Vietnamese UI at launch, ready for translation (QLT-08). Still open: which browsers and devices are supported, and what accessibility level is required? | QLT-08, QLT-09 |
-| OQ-P15 | Which Azure region holds the data? What are the rules for encryption, deletion, retention, backups and metadata privacy? Who administers the Azure subscription? | PRV-04, PRV-07; SPEC-002 OQ-201 |
+| OQ-P15 | **Partly resolved 2026-12-14** (SPEC-005): the data stays on the home server and its drive, administered by the maintainer; the drive is unencrypted at home and the copy outside the house encrypted; deleting photos, backing them up and the metadata of renditions are decided. Still open: retention, deleting accounts, and whether deleted photos leave the backup drive (SPEC-005 OQ-511). | PRV-04, PRV-07 |
 | OQ-P16 | Where is the approved mockup, and can it be added to the repository? | UX-02; DES-005 |
 | OQ-P17 | **Partly resolved 2026-11-27:** M3 auth → M4 upload → M5 timeline → M6 albums → M7 download (MS-05). Still open: where notifications, search and video fit. | MS-05, MS-06 |
 
@@ -207,3 +207,4 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | 2026-11-27 | 1.0.1 | Correction: QLT-07 relabeled from Proposal to Confirmed. ADR-001 (accepted) already names the ASP.NET Core API, and .NET 10 was decided in the Backend Design (issue #3). No other change. |
 | 2026-12-10 | 1.1.0 | ADR-003: home server instead of Azure (PRV-02, OUT-02, QLT-04, MS-02, Section 13); hosting notice added. |
 | 2026-12-11 | 1.2.0 | SPEC-004: personal links replace invite links; one Admin with a username and password (USR-05, USR-07, FAM-02 … FAM-05, CAP-07 … CAP-09, OQ-P03, OQ-P04). |
+| 2026-12-14 | 1.3.0 | SPEC-005 approved: CAP-01, CAP-02, QLT-06, PRV-04, PRV-07, FAM-08; OQ-P05 and OQ-P12 resolved, OQ-P15 partly resolved. |

@@ -2,8 +2,8 @@
 
 > **Project:** Family Memories  
 > **Milestone:** 4 — Photo upload and renditions  
-> **Status:** **Draft** — awaiting the maintainer's approval (issue #94)  
-> **Version:** 0.1.0  
+> **Status:** **Approved** — 2026-12-14, project maintainer (stated in session; issue #94)  
+> **Version:** 1.0.0  
 > **Created:** 2026-12-14  
 > **Specification owner:** Project maintainer  
 > **Decision basis:** maintainer decisions in session, 2026-12-14 (§2)
@@ -207,8 +207,8 @@ those photos are seen.
 | OQ-507 | **Resolved 2026-12-14:** a minimal page "Ảnh của tôi" in this milestone. Original question: does viewing wait for Milestone 5? | Maintainer |
 | OQ-508 | **Resolved 2026-12-14:** real photos wait for an encrypted backup outside the house, specified separately; the external drive stays unencrypted at home. Original question: how are SPEC-003 NFR-307 and the drive's encryption handled? | Maintainer |
 | OQ-509 | **Resolved 2026-12-14:** no limit per person; the Admin sees space used and free (Frontend Design OQ-F07). | Maintainer |
-| OQ-510 | How much free space do the server disk and the external drive have for photos (NFR-508)? | Maintainer, before approval |
-| OQ-511 | The backup copies only new originals, so a deleted photo stays on the external drive. Should the backup also remove deleted photos from the drive, and after how long? | Maintainer, before approval |
+| OQ-510 | How much free space do the server disk and the external drive have for photos (NFR-508)? | Maintainer, before real use (AT-517) |
+| OQ-511 | The backup copies only new originals, so a deleted photo stays on the external drive. Should the backup also remove deleted photos from the drive, and after how long? | Maintainer, in the plan |
 | OQ-512 | Does a slow upload count against Cloudflare's 125-second limit? To be measured on a test address, not on the live site. | Plan |
 | OQ-513 | Is the original file name kept, for downloading in Milestone 7? It may contain personal details (NFR-504). | Plan |
 | OQ-514 | The image library that decodes HEIC on Linux and its licence, the storage layout, the background work and its number of retries (Backend Design OQ-B03 … OQ-B05), and the exact byte value of 25 MB. | Plan |
@@ -217,15 +217,16 @@ those photos are seen.
 ## 10. Dependencies
 
 - SPEC-004 implemented and verified (done).
-- OQ-501 to OQ-509 answered (done); OQ-510 and OQ-511 before approval.
+- OQ-501 to OQ-509 answered (done); OQ-511 in the plan, OQ-510 before real use.
 - The home server (SPEC-003, #67, #68), for release only.
 - A backup outside the house (OQ-515), before real family photos.
 
 ## 11. Change control
 
-Draft. Approval authorizes `plan.md` and `tasks.md`, but no code yet. A change to a requirement needs a new version and
-the maintainer's approval.
+Approved on 2026-12-14. Approval authorizes `plan.md` and `tasks.md`, but no code yet. A change to a requirement needs a
+new version and the maintainer's approval.
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-14 (issue #94). |
+| 2026-12-14 | 1.0.0 | **Approved,** with no change to the requirements. OQ-510 moves to before real use (AT-517), and OQ-511 to the plan. |
