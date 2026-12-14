@@ -21,4 +21,5 @@ if ($response.status -ne 'healthy') {
     throw 'The site gave an unexpected answer, so no ping was sent.'
 }
 
-Send-Ping 'ping-site'
+# The task then ends with a non-zero result if Healthchecks.io was not reached
+Send-Ping 'ping-site' -Required
