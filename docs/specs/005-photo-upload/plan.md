@@ -2,9 +2,10 @@
 
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95)  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-14
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
+> **v1.1.0 approved 2026-12-15** (stated in session; issue #99)  
+> **Version:** 1.1.0  
+> **Last updated:** 2026-12-15
 
 ## 1. How it works
 
@@ -25,7 +26,8 @@ The API answers as soon as the original is stored (FR-508). Renditions are made 
 
 ## 2. Plan decisions
 
-Decided by the maintainer on 2026-12-14 ("all recommended").
+Decided by the maintainer on 2026-12-14 ("all recommended"). The side limit of DEC-509 and DEC-511 were decided on
+2026-12-15.
 
 | ID | Decision | Why, and what was not chosen |
 |---|---|---|
@@ -37,8 +39,9 @@ Decided by the maintainer on 2026-12-14 ("all recommended").
 | DEC-506 | **The page asks for news every 3 seconds** while one of its photos is processing, and stops otherwise. | Enough for FR-508. Pushed updates (SignalR) belong to the notifications decision (OQ-B08). |
 | DEC-507 | **The original file name is not kept.** | Names often hold people's names or places (NFR-504). Milestone 7 names downloads from the date. Resolves OQ-513. |
 | DEC-508 | **The HEIC test photo** is one iPhone photo of a plain object, taken in portrait with location off, supplied by the maintainer, who approves committing it. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one. A downloaded sample would need its licence checked (NFR-505). |
-| DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 12,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
+| DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
 | DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. |
+| DEC-511 | **A `check-photo <file>` command in the API**, started like `set-admin`, reads one photo and reports its upright size and the WebP made from it. It needs no database, stores nothing, and no page or route reaches it. | T-1 must prove the decoder that is really released. A separate test program could use another version of the library or of the system. |
 
 ## 3. Data
 
@@ -86,11 +89,13 @@ that lists every route therefore covers these too (FR-514).
 - **Checking an upload:** the request may hold at most 27,262,976 bytes (the photo plus 1 MiB for the form); more gets
   413. The file is streamed to `incoming/` while its SHA-256 is computed. Its first bytes decide its format: JPEG,
   PNG, or an HEIF `ftyp` box with an HEVC brand; anything else gets 415, whatever its name (NFR-503). Magick.NET then
-  reads only the header, with the format set explicitly, so a file is never handed to another decoder. Over 100
-  megapixels or unreadable gets 422. Refusals are Problem Details with a code that the page translates (FR-502).
+  reads only the header, with the format set explicitly, so a file is never handed to another decoder. Reading the header
+  applies no resource limit, so the application itself compares the size with DEC-509: over 100 megapixels, over
+  20,000 px on a side, or unreadable gets 422. A photo that §6 would refuse for its size is therefore never stored.
+  Refusals are Problem Details with a code that the page translates (FR-502).
 - **Serving:** renditions are sent with `Cache-Control: private, max-age=31536000, immutable`, since a rendition never
-  changes under the same address, and `X-Content-Type-Options: nosniff`. Originals are not served in this milestone
-  (Milestone 7).
+  changes under the same address, and `X-Content-Type-Options: nosniff`. Every other answer under `/api`, including the
+  404 of a missing rendition, keeps the `no-store` of SPEC-004. Originals are not served in this milestone (Milestone 7).
 - **Who sees what:** any person with access may fetch any rendition (Product Requirements PRV-01). The page lists only
   their own photos (FR-510).
 - **Deleting** someone else's photo, or retrying it, gets 404 for a member, as if it did not exist. The Admin may delete
@@ -101,10 +106,11 @@ that lists every route therefore covers these too (FR-514).
 - A `BackgroundService` in the API claims up to 2 photos whose `state` is `Processing` and whose `next_attempt_at` has
   passed, with `FOR UPDATE SKIP LOCKED`. It sets `locked_until` to 5 minutes later, so a photo claimed by a process that
   stopped is taken up again. It checks every 5 seconds, and at once after an upload.
-- For each photo: read the original with its format given explicitly and Magick.NET's resource limits set (12,000 px per
-  side, 100 megapixels, 1 GiB of memory, no temporary disk files); turn it upright; convert to sRGB; remove every
-  profile and metadata; shrink to 2048 px on the long edge, never enlarging; write WebP 82; shrink that to 400 px and
-  write WebP 75 (FR-506, FR-507, DEC-509).
+- For each photo: read the original with its format given explicitly and Magick.NET's resource limits set (20,000 px per
+  side, 100 megapixels, 1 GiB of memory, no temporary disk files). The library refuses a photo that equals its area limit,
+  so that setting is 100,000,001. The limits hold for the whole process: both photos share the 1 GiB. Then
+  turn it upright; convert to sRGB; remove every profile and metadata; shrink to 2048 px on the long edge, never
+  enlarging; write WebP 82; shrink that to 400 px and write WebP 75 (FR-506, FR-507, DEC-509).
 - Success sets `Ready`, the dimensions and `renditions_bytes`. A failure increments `attempts`; after the third it sets
   `Failed` with a short `failure` code (FR-509). Logs name the photo ID and the code only (NFR-504).
 - At startup, every `Ready` photo whose rendition files are missing goes back to `Processing` with its tries reset
@@ -161,6 +167,10 @@ house exists (NFR-506).
 **Release and rollback:** the release adds one table and changes nothing existing. Rolling back leaves the table and
 the folder unused; nothing is deleted.
 
+**No release between Slice 1 and Slice 4.** From T5-103 the API stops without `Photos:Folder`, and the server's Compose
+file sets it only in Slice 4 (#102). A version of `main` from in between would take the site down, so none is released to
+the server until #102 is merged (R-508).
+
 ## 9. Tests
 
 **This workstation is also the live server.** Every test below uses its own temporary folders, a separate Compose
@@ -168,7 +178,8 @@ project and invented photos. None touches `C:\FamilyMemories`, the production co
 scheduled tasks. Script tests run on a copy of the scripts whose drive, folder and Compose names are replaced.
 
 - **T-1, first:** the committed HEIC photo is decoded inside the production image by `scripts/verify-image.sh`, upright
-  and with the expected size. If it fails, the plan switches to Ubuntu's `libheif` (DEC-501) before anything else is built.
+  and with the expected size, with the command of DEC-511. If it fails, the plan switches to Ubuntu's `libheif` (DEC-501)
+  before anything else is built.
 - **Backend unit tests:** recognizing formats from their first bytes, paths, the order of retries.
 - **Backend integration tests** against PostgreSQL and a temporary folder: upload, list, serve, retry and delete; refused
   files (too large, renamed, unsupported, 21 photos are a page check); checksums (AT-504); orientation and the absence
@@ -216,6 +227,7 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | R-505 | A hostile image reaches a decoder | The format is taken from the first bytes and passed explicitly; resource limits on every read (§5, §6) |
 | R-506 | Tests touch the live server, since the development computer is the server | Separate folders, Compose project and script copies only (§9) |
 | R-507 | A restore of an older database leaves originals it does not know | They stay unused on disk (§8); a cleanup can come later |
+| R-508 | A version between Slice 1 and Slice 4 is released, and the site does not start | No release until #102 is merged (§8); the pull requests of #99 to #101 say so |
 
 ## 12. Change history
 
@@ -223,3 +235,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-14 ("all recommended"). |
 | 2026-12-14 | 1.0.0 | **Approved** by the project maintainer, who chose to keep the slow-upload test on this workstation (§9). |
+| 2026-12-15 | 1.1.0 | Corrections found while preparing Slice 1 (issue #99): 20,000 px per side instead of 12,000, checked at upload (DEC-509, §5, §6); the `check-photo` command (DEC-511); which answers may be cached (§5); no release between Slice 1 and Slice 4 (§8, R-508). **Approved** by the project maintainer. |

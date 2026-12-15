@@ -1,10 +1,11 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.0.0 and [spec.md](spec.md) v1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-14
+> **Source:** [plan.md](plan.md) v1.1.0 and [spec.md](spec.md) v1.0.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
+> **v1.1.0 approved 2026-12-15** (stated in session, issue #99)  
+> **Version:** 1.1.0  
+> **Last updated:** 2026-12-15
 
 ## 1. How to use this document
 
@@ -21,6 +22,7 @@ change control), with these differences:
    containers, the backup drive E: or the scheduled tasks, except T5-403, which M runs. Scripts are tested on copies
    whose drive, folder and Compose names are replaced.
 6. **No real family photo** is uploaded anywhere until a backup outside the house exists (NFR-506).
+7. **Slice 1 uses three pull requests:** T5-101; T5-102 and T5-103; T5-104 and T5-105. Only the last one closes #99.
 
 ## 2. Slice overview
 
@@ -32,18 +34,22 @@ change control), with these differences:
 | 4 — Server and backup (#102) | T5-401 … T5-403 | Slice 3; T5-403 also needs the home server (#67, #68) |
 | Acceptance (#103) | T5-501 … T5-502 | Slices 1 … 4 |
 
+**No release to the server** from the merge of T5-103 until #102 is merged (plan §8, R-508). The pull requests in between
+say so.
+
 ## 3. Slice 1 — Storing photos
 
 ### T5-101 — HEIC in the production image
 
 - **Who:** M supplies the photo, A does the rest
 - **Files:** `tests/fixtures/photos/` (the HEIC photo and a note of where it came from), `scripts/verify-image.sh`,
-  Infrastructure (Magick.NET)
+  Infrastructure (Magick.NET), Api (the `check-photo` command), `.gitattributes` (HEIC is binary), integration tests
 - **Do:** M takes one iPhone photo of a plain object, in portrait, with location off, and approves committing it. Add
-  Magick.NET (plan DEC-501). The image check reads the photo inside the production image and writes a WebP.
+  Magick.NET (plan DEC-501) and the `check-photo` command (DEC-511). The image check runs it on the photo inside the
+  production image, which writes a WebP.
 - **Done when:** `scripts/verify-image.sh` passes and reports the photo upright with the expected size; the photo holds
   no location (checked by a test). If it cannot be decoded, stop: the plan changes to Ubuntu's `libheif` first (R-502).
-- **Traces:** FR-506, NFR-505 · plan DEC-501, DEC-508, §9 T-1
+- **Traces:** FR-506, NFR-505 · plan DEC-501, DEC-508, DEC-511, §9 T-1
 
 ### T5-102 — Formats, limits and paths
 
@@ -56,11 +62,13 @@ change control), with these differences:
 
 ### T5-103 — Table and photo folder
 
-- **Files:** Infrastructure, one migration, Api options, integration tests
+- **Files:** Infrastructure, one migration, Api options, integration tests, `scripts/verify-image.sh` (a temporary photo
+  folder), the root README (the local setting)
 - **Do:** the `photos` table and its indexes (plan §3); the setting `Photos:Folder`, checked at startup; old leftovers in
   `incoming/` deleted at startup.
 - **Done when:** the tests prove that a member with photos cannot be deleted, that the production database role can use
-  the table but not change it, and that a missing or read-only folder stops the API with a clear message.
+  the table but not change it, and that a missing or read-only folder stops the API with a clear message;
+  `scripts/verify-image.sh` passes.
 - **Traces:** FR-505, FR-513 · plan §3, §4
 
 ### T5-104 — Upload and list
@@ -69,14 +77,15 @@ change control), with these differences:
 - **Do:** `POST /api/photos` and `GET /api/photos/mine` (plan §5): streaming to `incoming/`, the checksum, the checks
   and their Problem Details codes.
 - **Done when:** JPEG, PNG and HEIC are stored byte for byte with the right checksum; a file over the limit gets 413, a
-  renamed file 415, an unreadable or too large image 422; nothing is left in `incoming/` after a refusal; the list holds
-  only the person's photos, newest first; a captured log holds no file name.
+  renamed file 415, an unreadable image, or one over either size limit of DEC-509, 422; nothing is left in
+  `incoming/` after a refusal; the list holds only the person's photos, newest first; a captured log holds no file name.
 - **Traces:** FR-501 … FR-505, FR-510, NFR-503, NFR-504 · plan §5
 
 ### T5-105 — Serve, retry, delete, space
 
 - **Files:** Api, Application, integration tests
-- **Do:** the rendition, retry, delete and storage routes of plan §5.
+- **Do:** the rendition, retry, delete and storage routes of plan §5. Renditions are the only `/api` answers that may be
+  cached.
 - **Done when:** renditions are served with the headers of plan §5 and 404 while missing; a member gets 404 for someone
   else's retry or delete, the Admin can delete any photo; deleting removes the row and the files; storage reports used
   and free bytes to the Admin only; the existing test that lists every route finds the new ones closed without a session.
@@ -90,8 +99,9 @@ change control), with these differences:
 - **Do:** plan §6: read with the format given and the resource limits, turn upright, convert to sRGB, remove metadata,
   write the two WebP files.
 - **Done when:** tests with generated photos show: both long edges, never enlarged; each of the eight orientations
-  upright; no GPS or camera data left (from a JPEG with fake GPS data); the HEIC of T5-101 rendered; a PNG header
-  claiming 100,000 × 100,000 px refused without exhausting memory.
+  upright; no GPS or camera data left (from a JPEG with fake GPS data); the HEIC of T5-101 rendered; a 16,000 × 4,000 px
+  panorama and a photo of exactly 100 megapixels rendered; a PNG header claiming
+  100,000 × 100,000 px refused without exhausting memory.
 - **Traces:** FR-506, FR-507, NFR-503 · plan §6, DEC-509
 
 ### T5-202 — Background worker
@@ -230,3 +240,4 @@ change control), with these differences:
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft from plan v1.0.0: 18 tasks in four slices and acceptance. |
 | 2026-12-14 | 1.0.0 | **Approved** by the project maintainer. Issues #99 … #103 created. |
+| 2026-12-15 | 1.1.0 | Follows plan v1.1.0: `check-photo` (T5-101), the image check's photo folder (T5-103), both size limits (T5-104, T5-201), caching (T5-105), three pull requests for Slice 1 (§1) and no release between Slice 1 and Slice 4 (§2). **Approved** by the project maintainer. |
