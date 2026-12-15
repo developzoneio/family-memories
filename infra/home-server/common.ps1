@@ -23,6 +23,13 @@ function Invoke-Compose {
     }
 }
 
+# Use the exact source of the app's mount, including the .env file and any shell override.
+function Get-PhotoFolder {
+    $config = (Invoke-Compose config --format json | Out-String) | ConvertFrom-Json
+    $mount = $config.services.app.volumes | Where-Object { $_.target -eq '/data/photos' }
+    return $mount.source
+}
+
 # Tells Healthchecks.io that a check passed or, with -Failed, that it failed. The address is a secret: never print it.
 # A ping that cannot be sent is a warning; with -Required it stops the script, so a scheduled task reports a non-zero
 # result (runbook C-12).

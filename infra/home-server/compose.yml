@@ -1,6 +1,6 @@
 # The home server (SPEC-003 plan §3). Installed in C:\FamilyMemories; see docs/operations/home-server-runbook.md.
 #
-# FM_COMMIT is the version to run. release.ps1 sets it and records it in the file .env next to this one.
+# FM_COMMIT and the optional FM_PHOTO_FOLDER are read from the .env file next to this one.
 # No service publishes a port: only cloudflared, inside Docker, reaches the application.
 name: family-memories-server
 
@@ -41,6 +41,14 @@ services:
     image: ${FM_IMAGE:-ghcr.io/developzoneio/family-memories}:${FM_COMMIT:?Run release.ps1}
     environment:
       SecretsDirectory: /run/secrets
+      Photos__Folder: /data/photos
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    volumes:
+      - type: bind
+        source: ${FM_PHOTO_FOLDER:-./photos}
+        target: /data/photos
+        bind:
+          create_host_path: false
     secrets:
       - source: app-connection-string
         target: ConnectionStrings__Database
