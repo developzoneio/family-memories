@@ -40,11 +40,16 @@ test('uploads a photo by keyboard, confirms before leaving and opens the large r
   try {
     const add = main.getByRole('button', { name: 'Thêm ảnh' });
     await tabTo(page, add);
-    const chooser = page.waitForEvent('filechooser');
-    await page.keyboard.press('Enter');
-    await (
-      await chooser
-    ).setFiles({ name: 'sample.png', mimeType: 'image/png', buffer: png });
+    await expect(add).toBeFocused();
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser', { timeout: 5000 }),
+      add.press('Space'),
+    ]);
+    await chooser.setFiles({
+      name: 'sample.png',
+      mimeType: 'image/png',
+      buffer: png,
+    });
     await expect(main.getByRole('progressbar')).toBeVisible();
 
     await page.getByRole('link', { name: 'Trang chủ' }).click();
