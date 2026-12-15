@@ -1,10 +1,10 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.2.0 and [spec.md](spec.md) v1.0.0  
+> **Source:** [plan.md](plan.md) v1.2.1 and [spec.md](spec.md) v1.0.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
-> v1.1.0 and **v1.2.0 approved 2026-12-15** (stated in session, issue #99)  
-> **Version:** 1.2.0  
+> v1.1.0, v1.2.0 and **v1.2.1 approved 2026-12-15** (stated in session, issue #99)  
+> **Version:** 1.2.1  
 > **Last updated:** 2026-12-15
 
 ## 1. How to use this document
@@ -61,8 +61,8 @@ say so.
 
 ### T5-103 — Table and photo folder
 
-- **Files:** Infrastructure, one migration, Api options, integration tests, `scripts/verify-image.sh` (a temporary photo
-  folder), the root README (the local setting)
+- **Files:** Domain (the photo), Infrastructure, one migration, options, integration tests,
+  `scripts/verify-image.sh` (a temporary photo folder), the root README (the local setting)
 - **Do:** the `photos` table and its indexes (plan §3); the setting `Photos:Folder`, checked at startup; old leftovers in
   `incoming/` deleted at startup.
 - **Done when:** the tests prove that a member with photos cannot be deleted, that the production database role can use
@@ -242,3 +242,4 @@ say so.
 | 2026-12-14 | 1.0.0 | **Approved** by the project maintainer. Issues #99 … #103 created. |
 | 2026-12-15 | 1.1.0 | Follows plan v1.1.0: `check-photo` (T5-101), the image check's photo folder (T5-103), both size limits (T5-104, T5-201), caching (T5-105), three pull requests for Slice 1 (§1) and no release between Slice 1 and Slice 4 (§2). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.0 | Follows plan v1.2.0: T5-101 uses a generated HEIC photo, and T5-403 needs a real iPhone photo checked first. **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.1 | Follows plan v1.2.1; the files of T5-103 include Domain. **Approved** by the project maintainer. |

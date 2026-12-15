@@ -17,7 +17,7 @@ readonly POSTGRES="$(sed -nE 's/^ *image: *(postgres:[^[:space:]]+).*/\1/p' infr
 readonly CONNECTION="Host=db;Database=family_memories;Username=check;Password=check"
 
 cleanup() {
-    docker rm --force --volumes "$RUN_ID-app" "$RUN_ID-db" "$RUN_ID-photo" >/dev/null 2>&1 || true
+    docker rm --force --volumes "$RUN_ID-app" "$RUN_ID-db" "$RUN_ID-photo" "$RUN_ID-readonly" >/dev/null 2>&1 || true
     docker network rm "$RUN_ID" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -59,6 +59,10 @@ migrate() {
         --entrypoint /migrate/migrate "$IMAGE"
 }
 
+has_stopped() {
+    [[ "$(docker inspect --format '{{.State.Running}}' "$1")" == "false" ]]
+}
+
 echo "==> Image: build"
 docker build --quiet --build-arg COMMIT="$COMMIT" --tag "$IMAGE" .
 
@@ -77,6 +81,14 @@ photo="$(docker start --attach "$RUN_ID-photo" 2>&1)" || fail "the HEIC photo: $
 [[ "$photo" == *"upright: 3024 x 4032 px. WebP: 1536 x 2048 px"* ]] || fail "the HEIC photo has the wrong size: $photo"
 echo "  $photo"
 
+echo "==> Image: does not start with a photo folder that it cannot write"
+docker run --detach --name "$RUN_ID-readonly" --tmpfs /data/photos:ro --env Photos__Folder=/data/photos \
+    --env ConnectionStrings__Database="$CONNECTION" "$IMAGE" >/dev/null
+wait_for has_stopped "$RUN_ID-readonly" || fail "the application started with a read-only photo folder"
+# Without -q, for the same reason as below
+docker logs "$RUN_ID-readonly" 2>&1 | grep "'Photos:Folder' names a folder that cannot be written" >/dev/null ||
+    fail "the reason for not starting is not clear: $(docker logs --tail 10 "$RUN_ID-readonly" 2>&1)"
+
 echo "==> Image: migrations run twice"
 docker network create "$RUN_ID" >/dev/null
 docker run --detach --name "$RUN_ID-db" --network "$RUN_ID" --network-alias db \
@@ -90,6 +102,7 @@ second="$(migrate 2>&1)" || fail "the second migration run: $second"
 
 echo "==> Image: pages and health"
 docker run --detach --name "$RUN_ID-app" --network "$RUN_ID" --publish 127.0.0.1::8080 \
+    --tmpfs /data/photos --env Photos__Folder=/data/photos \
     --env ConnectionStrings__Database="$CONNECTION" "$IMAGE" >/dev/null
 port="$(docker port "$RUN_ID-app" 8080/tcp | sed 's/.*://')"
 wait_for curl --silent --fail "http://127.0.0.1:$port/api/health/live" || fail "the application did not start"
