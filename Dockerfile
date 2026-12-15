@@ -22,8 +22,9 @@ COPY Directory.Build.props .editorconfig ./
 COPY .config/ .config/
 RUN dotnet tool restore
 COPY src/backend/ src/backend/
+# For this platform only: the image library brings its own files for each one, about 240 MB in total
 RUN dotnet publish src/backend/FamilyMemories.Api --configuration Release --output /out/app \
-        -p:SourceRevisionId="$COMMIT"
+        --runtime linux-x64 --self-contained false -p:SourceRevisionId="$COMMIT"
 # The tool starts the API's configuration, which requires a connection string, but it never connects
 RUN ConnectionStrings__Database="Host=unused;Database=unused" \
     dotnet ef migrations bundle --configuration Release --output /out/migrate/migrate \

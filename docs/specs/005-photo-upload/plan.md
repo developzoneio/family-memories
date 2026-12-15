@@ -3,8 +3,8 @@
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
-> **v1.1.0 approved 2026-12-15** (stated in session; issue #99)  
-> **Version:** 1.1.0  
+> v1.1.0 and **v1.2.0 approved 2026-12-15** (stated in session; issue #99)  
+> **Version:** 1.2.0  
 > **Last updated:** 2026-12-15
 
 ## 1. How it works
@@ -26,8 +26,8 @@ The API answers as soon as the original is stored (FR-508). Renditions are made 
 
 ## 2. Plan decisions
 
-Decided by the maintainer on 2026-12-14 ("all recommended"). The side limit of DEC-509 and DEC-511 were decided on
-2026-12-15.
+Decided by the maintainer on 2026-12-14 ("all recommended"). DEC-508, the side limit of DEC-509, and DEC-511 were decided
+on 2026-12-15.
 
 | ID | Decision | Why, and what was not chosen |
 |---|---|---|
@@ -38,10 +38,10 @@ Decided by the maintainer on 2026-12-14 ("all recommended"). The side limit of D
 | DEC-505 | **The photo's state lives in its own row; one background worker in the API** handles 2 photos at a time, with 3 tries: at once, after 1 minute, after 10 minutes. At startup it queues again every photo whose renditions are missing. | No separate job table yet (Backend Design MED-04 sketched a general one). Re-queuing at startup makes a restore need no extra step (FR-516). Resolves OQ-B05. |
 | DEC-506 | **The page asks for news every 3 seconds** while one of its photos is processing, and stops otherwise. | Enough for FR-508. Pushed updates (SignalR) belong to the notifications decision (OQ-B08). |
 | DEC-507 | **The original file name is not kept.** | Names often hold people's names or places (NFR-504). Milestone 7 names downloads from the date. Resolves OQ-513. |
-| DEC-508 | **The HEIC test photo** is one iPhone photo of a plain object, taken in portrait with location off, supplied by the maintainer, who approves committing it. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one. A downloaded sample would need its licence checked (NFR-505). |
+| DEC-508 | **The HEIC test photo is generated,** laid out as phones store one: portrait, stored sideways with a rotation, in tiles. `tests/fixtures/photos/README.md` says how. **A real iPhone photo is checked with `check-photo` before T5-403**, outside the repository, and is never committed. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one, and the maintainer has no iPhone at hand (2026-12-15). A generated file has no licence and no personal data (NFR-505), but does not prove that Apple's own files decode; the later check does (R-502). |
 | DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
 | DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. |
-| DEC-511 | **A `check-photo <file>` command in the API**, started like `set-admin`, reads one photo and reports its upright size and the WebP made from it. It needs no database, stores nothing, and no page or route reaches it. | T-1 must prove the decoder that is really released. A separate test program could use another version of the library or of the system. |
+| DEC-511 | **A `check-photo <photo> [<new WebP file>]` command in the API**, started like `set-admin`, reads one HEIC photo and reports its upright size and the WebP made from it. It writes the WebP only to the file named, so that a person can look at it. It needs no database, and no page or route reaches it. | T-1 must prove the decoder that is really released. A separate test program could use another version of the library or of the system. |
 
 ## 3. Data
 
@@ -179,7 +179,7 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 
 - **T-1, first:** the committed HEIC photo is decoded inside the production image by `scripts/verify-image.sh`, upright
   and with the expected size, with the command of DEC-511. If it fails, the plan switches to Ubuntu's `libheif` (DEC-501)
-  before anything else is built.
+  before anything else is built. A real iPhone photo follows before T5-403 (DEC-508).
 - **Backend unit tests:** recognizing formats from their first bytes, paths, the order of retries.
 - **Backend integration tests** against PostgreSQL and a temporary folder: upload, list, serve, retry and delete; refused
   files (too large, renamed, unsupported, 21 photos are a page check); checksums (AT-504); orientation and the absence
@@ -221,7 +221,7 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | ID | Risk | Response |
 |---|---|---|
 | R-501 | A slow upload counts against Cloudflare's 125 seconds | The test of §9; if it fails, photos are sent in 5 MB pieces |
-| R-502 | Magick.NET does not decode a real iPhone photo | T-1 runs first; the fallback is Ubuntu's `libheif` (DEC-501) |
+| R-502 | Magick.NET does not decode a real iPhone photo | T-1 proves the decoder with a generated photo; a real one is checked before T5-403 (DEC-508). The fallback is Ubuntu's `libheif` (DEC-501); only one class uses the library |
 | R-503 | Magick.NET bundles an LGPL HEVC decoder (libde265) in an image that is published | Acceptable for a non-commercial family project; the image is not sold. Its licence notices are kept |
 | R-504 | Docker Desktop's mounted Windows folders are slower, and may not report the disk's free space correctly | Photos are written once and read rarely; T-1 also checks writing and the free space reported in the container |
 | R-505 | A hostile image reaches a decoder | The format is taken from the first bytes and passed explicitly; resource limits on every read (§5, §6) |
@@ -236,3 +236,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-14 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-14 ("all recommended"). |
 | 2026-12-14 | 1.0.0 | **Approved** by the project maintainer, who chose to keep the slow-upload test on this workstation (§9). |
 | 2026-12-15 | 1.1.0 | Corrections found while preparing Slice 1 (issue #99): 20,000 px per side instead of 12,000, checked at upload (DEC-509, §5, §6); the `check-photo` command (DEC-511); which answers may be cached (§5); no release between Slice 1 and Slice 4 (§8, R-508). **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.0 | The HEIC test photo is generated, and a real iPhone photo is checked before T5-403 (DEC-508, R-502, §9); `check-photo` can write its WebP to a file (DEC-511). **Approved** by the project maintainer. |

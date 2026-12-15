@@ -1,5 +1,7 @@
 using FamilyMemories.Application.Access;
+using FamilyMemories.Application.Photos;
 using FamilyMemories.Infrastructure.Persistence;
+using FamilyMemories.Infrastructure.Photos;
 using FamilyMemories.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +31,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddScoped<IAccessStore, AccessStore>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddSingleton<IPhotoRenderer, MagickPhotoRenderer>();
 
         return services;
     }

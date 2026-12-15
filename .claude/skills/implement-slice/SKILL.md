@@ -56,8 +56,8 @@ Run these and show the results. Do not work around a failure; tell the maintaine
    body: its task checklist is the status of record (tasks §1).
 7. `git status` is clean. Create the branch from the latest `main`:
    `git fetch origin && git switch -c feat/<issue>-<short-slug> origin/main`.
-8. **Slice 1 only:** the maintainer has supplied the HEIC test photo (plan DEC-508). Before committing it, check that it
-   holds no GPS or location data and shows nothing personal, and show what you checked.
+8. **Slice 1 only:** the HEIC test photo is generated (plan DEC-508, `tests/fixtures/photos/README.md`). A real iPhone
+   photo is only ever checked outside the repository, with `check-photo`, and never committed.
 
 ## 3. Read before writing code
 
