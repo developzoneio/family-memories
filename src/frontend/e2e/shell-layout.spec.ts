@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, MEMBER } from '../src/test/fake-api';
 import { expectNoHorizontalOverflow, simulateApi } from './simulated-api';
 
-const NAV_ITEMS = ['Trang chủ', 'Album', 'Dòng thời gian'];
+const NAV_ITEMS = ['Trang chủ', 'Ảnh của tôi', 'Album', 'Dòng thời gian'];
 
 test.beforeEach(async ({ page }) => {
   const api = await simulateApi(page);
