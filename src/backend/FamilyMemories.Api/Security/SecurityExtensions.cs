@@ -14,6 +14,13 @@ public static class SecurityExtensions
 
     private const string API_PATH = "/api";
 
+    private const string NOT_CACHED = "no-store";
+
+    // By the browser only, for one year
+    private const string CACHED = "private, max-age=31536000, immutable";
+
+    private static readonly object _cachingKey = new();
+
     // Only the app's own scripts run. Styles may be inline, because the dialog components add some.
     private const string CONTENT_SECURITY_POLICY =
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
@@ -38,13 +45,24 @@ public static class SecurityExtensions
                 headers["X-Robots-Tag"] = "noindex";
                 if (context.Request.Path.StartsWithSegments(API_PATH) == true)
                 {
-                    headers.CacheControl = "no-store";
+                    // An error on the way to an answer that may be cached must not be cached itself
+                    var isCached = context.Items.ContainsKey(_cachingKey) == true
+                        && context.Response.StatusCode == StatusCodes.Status200OK;
+                    headers.CacheControl = isCached == true ? CACHED : NOT_CACHED;
                 }
 
                 return Task.CompletedTask;
             });
             return next(context);
         });
+    }
+
+    /// <summary>
+    /// Lets the browser keep this answer. Every other answer under /api is never kept.
+    /// </summary>
+    public static void AllowCaching(this HttpContext context)
+    {
+        context.Items[_cachingKey] = true;
     }
 
     public static IApplicationBuilder UseChangeHeaderCheck(this IApplicationBuilder app)

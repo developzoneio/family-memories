@@ -25,6 +25,20 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
         ResourceLimits.Disk = 0;
     }
 
+    public (long Width, long Height) ReadSize(string filePath, PhotoFormat format)
+    {
+        try
+        {
+            var image = new MagickImageInfo(
+                new FileInfo(filePath), new MagickReadSettings { Format = GetMagickFormat(format) });
+            return (image.Width, image.Height);
+        }
+        catch (MagickException exception)
+        {
+            throw new UnreadablePhotoException(exception.Message);
+        }
+    }
+
     public RenderedPhoto RenderLarge(Stream heicPhoto)
     {
         using var image = Read(heicPhoto);
@@ -50,5 +64,16 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
         {
             throw new UnreadablePhotoException(exception.Message);
         }
+    }
+
+    private MagickFormat GetMagickFormat(PhotoFormat format)
+    {
+        return format switch
+        {
+            PhotoFormat.Jpeg => MagickFormat.Jpeg,
+            PhotoFormat.Png => MagickFormat.Png,
+            PhotoFormat.Heic => MagickFormat.Heic,
+            _ => throw new ArgumentOutOfRangeException(nameof(format), format, message: null),
+        };
     }
 }

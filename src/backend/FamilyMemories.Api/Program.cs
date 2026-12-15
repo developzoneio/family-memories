@@ -24,7 +24,7 @@ if (string.IsNullOrEmpty(secretsDirectory) == false)
 builder.Services.AddInfrastructure();
 builder.Services.AddHealthEndpoints();
 builder.Services.AddAccess();
-builder.Services.AddScoped<CheckPhotoCommand>();
+builder.Services.AddPhotos();
 
 // Errors are RFC 9457 Problem Details; unknown exceptions become HTTP 500 without details (API-05, ERR-02)
 builder.Services.AddProblemDetails();
@@ -76,6 +76,7 @@ app.UseAuthorization();
 app.MapHealthEndpoints();
 app.MapAccessEndpoints();
 app.MapAdminEndpoints();
+app.MapPhotoEndpoints();
 
 app.Run();
 return 0;

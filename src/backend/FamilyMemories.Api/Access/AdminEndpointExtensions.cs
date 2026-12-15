@@ -1,10 +1,12 @@
+using FamilyMemories.Api.Photos;
 using FamilyMemories.Application.Access;
+using FamilyMemories.Application.Photos;
 
 namespace FamilyMemories.Api.Access;
 
 /// <summary>
-/// What only the Admin does (SPEC-004 plan §4). A static class only because C# requires one for extension methods
-/// (Backend Design CON-05).
+/// What only the Admin does (SPEC-004 plan §4; SPEC-005 plan §5). A static class only because C# requires
+/// one for extension methods (Backend Design CON-05).
 /// </summary>
 public static class AdminEndpointExtensions
 {
@@ -19,6 +21,7 @@ public static class AdminEndpointExtensions
         group.MapPatch("/people/{id}", RenamePersonAsync);
         group.MapPost("/people/{id}/link", ReplaceLinkAsync);
         group.MapPost("/people/{id}/revoke", RevokeAsync);
+        group.MapGet("/storage", GetStorageAsync);
         return endpoints;
     }
 
@@ -68,5 +71,12 @@ public static class AdminEndpointExtensions
     {
         await people.RevokeAsync(id, cancellationToken);
         return Results.NoContent();
+    }
+
+    private static async Task<StorageResponse> GetStorageAsync(
+        PhotoService photos, CancellationToken cancellationToken)
+    {
+        var usage = await photos.GetUsageAsync(cancellationToken);
+        return new StorageResponse(usage.OriginalsBytes, usage.RenditionsBytes, usage.FreeBytes);
     }
 }

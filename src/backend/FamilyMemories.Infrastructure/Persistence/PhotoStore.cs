@@ -1,0 +1,72 @@
+using FamilyMemories.Application.Photos;
+using FamilyMemories.Domain.Photos;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace FamilyMemories.Infrastructure.Persistence;
+
+public sealed class PhotoStore(FamilyMemoriesDbContext context, ILogger<PhotoStore> logger) : IPhotoStore
+{
+    public async Task AddAsync(Photo photo)
+    {
+        context.Photos.Add(photo);
+        try
+        {
+            await context.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            // So that the maintainer can find the original that may have no row
+            logger.LogError(exception, "A photo could not be saved. Its original is kept. PhotoId={PhotoId}", photo.Id);
+            throw;
+        }
+    }
+
+    public Task<Photo?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return context.Photos.AsNoTracking().SingleOrDefaultAsync(photo => photo.Id == id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Photo>> ListByUploaderAsync(
+        Guid uploaderId, CancellationToken cancellationToken)
+    {
+        return await context.Photos.AsNoTracking()
+            .Where(photo => photo.UploaderId == uploaderId)
+            .OrderByDescending(photo => photo.CreatedAt)
+            .ThenByDescending(photo => photo.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task RetryAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // One statement, so that it never undoes what the background work did at the same moment
+        return context.Photos
+            .Where(photo => photo.Id == id && photo.State == PhotoState.Failed)
+            .ExecuteUpdateAsync(
+                row => row
+                    .SetProperty(photo => photo.State, PhotoState.Processing)
+                    .SetProperty(photo => photo.Attempts, 0)
+                    .SetProperty(photo => photo.NextAttemptAt, (DateTimeOffset?)now)
+                    .SetProperty(photo => photo.LockedUntil, (DateTimeOffset?)null)
+                    .SetProperty(photo => photo.Failure, (string?)null),
+                cancellationToken);
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        return context.Photos.Where(photo => photo.Id == id).ExecuteDeleteAsync(CancellationToken.None);
+    }
+
+    public async Task<(long Originals, long Renditions)> SumBytesAsync(CancellationToken cancellationToken)
+    {
+        var sums = await context.Photos
+            .GroupBy(_ => 1)
+            .Select(photos => new
+            {
+                Originals = photos.Sum(photo => photo.OriginalBytes),
+                Renditions = photos.Sum(photo => photo.RenditionsBytes ?? 0),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        return sums is null ? (0, 0) : (sums.Originals, sums.Renditions);
+    }
+}

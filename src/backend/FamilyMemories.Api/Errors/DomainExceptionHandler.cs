@@ -23,11 +23,31 @@ public sealed class DomainExceptionHandler(IProblemDetailsService problemDetails
             },
             NotFoundException => new ProblemDetails { Status = StatusCodes.Status404NotFound },
             ConflictException => new ProblemDetails { Status = StatusCodes.Status409Conflict },
+            TooLargeException => new ProblemDetails
+            {
+                Status = StatusCodes.Status413PayloadTooLarge,
+                Detail = exception.Message,
+            },
+            UnsupportedTypeException => new ProblemDetails
+            {
+                Status = StatusCodes.Status415UnsupportedMediaType,
+                Detail = exception.Message,
+            },
+            UnprocessableException => new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Detail = exception.Message,
+            },
             _ => null,
         };
         if (problem is null)
         {
             return false;
+        }
+
+        if (exception is ICodedException coded)
+        {
+            problem.Extensions["code"] = coded.Code;
         }
 
         httpContext.Response.StatusCode = problem.Status!.Value;
