@@ -1,10 +1,13 @@
 using FamilyMemories.Api.Access;
+using FamilyMemories.Api.Photos;
 using FamilyMemories.Application.Access;
+using FamilyMemories.Application.Photos;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FamilyMemories.IntegrationTests.Infrastructure;
@@ -59,6 +62,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// How passwords are hashed, or <c>null</c> for the real way.
     /// </summary>
     public IPasswordHasher? PasswordHasher { get; init; }
+
+    public bool RunPhotoWorker { get; init; }
+
+    public IPhotoRenderer? PhotoRenderer { get; init; }
 
     /// <summary>
     /// Every log entry the API wrote, in addition to its normal logging.
@@ -116,6 +123,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             if (PasswordHasher is not null)
             {
                 services.AddSingleton(PasswordHasher);
+            }
+
+            if (PhotoRenderer is not null)
+            {
+                services.AddSingleton(PhotoRenderer);
+            }
+
+            if (RunPhotoWorker == false)
+            {
+                var worker = services.Single(service => service.ServiceType == typeof(IHostedService)
+                    && service.ImplementationType == typeof(PhotoRenditionWorker));
+                services.Remove(worker);
             }
         });
 
