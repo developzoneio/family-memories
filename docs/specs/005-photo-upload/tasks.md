@@ -1,10 +1,10 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.2.2 and [spec.md](spec.md) v1.0.0  
+> **Source:** [plan.md](plan.md) v1.2.3 and [spec.md](spec.md) v1.0.0<br>
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
-> v1.1.0, v1.2.0, v1.2.1 and **v1.2.2 approved 2026-12-15** (stated in session, issue #99)  
-> **Version:** 1.2.2  
+> v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session, issue #99); **v1.2.3 approved in session**<br>
+> **Version:** 1.2.3<br>
 > **Last updated:** 2026-12-15
 
 ## 1. How to use this document
@@ -23,6 +23,7 @@ change control), with these differences:
    whose drive, folder and Compose names are replaced.
 6. **No real family photo** is uploaded anywhere until a backup outside the house exists (NFR-506).
 7. **Slice 1 uses three pull requests:** T5-101; T5-102 and T5-103; T5-104 and T5-105. Only the last one closes #99.
+8. **Slice 2 uses two pull requests:** T5-201; T5-202 and T5-203. Only the second closes #100.
 
 ## 2. Slice overview
 
@@ -94,13 +95,15 @@ say so.
 
 ### T5-201 — Making the renditions
 
-- **Files:** Infrastructure, integration tests
-- **Do:** plan §6: read with the format given and the resource limits, turn upright, convert to sRGB, remove metadata,
-  write the two WebP files.
-- **Done when:** tests with generated photos show: both long edges, never enlarged; each of the eight orientations
-  upright; no GPS or camera data left (from a JPEG with fake GPS data); the HEIC of T5-101 rendered; a 16,000 × 4,000 px
-  panorama and a photo of exactly 100 megapixels rendered; a PNG header claiming
-  100,000 × 100,000 px refused without exhausting memory.
+- **Files:** Application, Infrastructure, Api (`check-photo`), integration tests, plan and tasks
+- **Do:** plan §6: read with the format given and the resource limits, shrink to 2048 px before turning upright
+  and converting to sRGB, strip metadata, write WebP 82, and shrink the same pixels to 400 px for WebP 75. Stage
+  both files in `incoming/` before replacing the files in `renditions/`. Use the same renderer in `check-photo`.
+- **Done when:** `scripts/verify.sh backend` and `scripts/verify-image.sh` pass. Tests prove both long edges, no
+  enlargement, all eight orientations, removal of invented GPS and camera data, colour conversion with a non-sRGB
+  profile, CMYK, greyscale and transparency, the HEIC of T5-101, a 16,000 × 4,000 px panorama, and two rotated
+  100-megapixel photos rendering together. A PNG claiming 100,000 × 100,000 px is refused without exhausting memory.
+  Recoverable cut-off JPEG and HEIC files render, a cut-off PNG fails, and a retry replaces both WebPs.
 - **Traces:** FR-506, FR-507, NFR-503 · plan §6, DEC-509
 
 ### T5-202 — Background worker
@@ -244,3 +247,4 @@ say so.
 | 2026-12-15 | 1.2.0 | Follows plan v1.2.0: T5-101 uses a generated HEIC photo, and T5-403 needs a real iPhone photo checked first. **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.1 | Follows plan v1.2.1; the files of T5-103 include Domain. **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.2 | Follows plan v1.2.2; the files of T5-104 and T5-105 include Domain, and those of T5-105 Infrastructure. **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.3 | Follows plan v1.2.3 for rendering, damage handling, staging and `check-photo`; adds the corresponding tests and the pull request split for Slice 2. **Approved** by the project maintainer. |

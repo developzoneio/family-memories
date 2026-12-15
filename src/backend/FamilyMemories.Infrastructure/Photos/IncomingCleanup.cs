@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace FamilyMemories.Infrastructure.Photos;
 
 /// <summary>
-/// Deletes the uploads that were never finished, when the API starts (SPEC-005 plan §4).
+/// Deletes unfinished uploads and staged renditions when the API starts (SPEC-005 plan §4 and §6).
 /// </summary>
 public sealed class IncomingCleanup(
     IOptions<PhotoStorageOptions> options,
@@ -23,7 +23,7 @@ public sealed class IncomingCleanup(
         var count = 0;
         foreach (var file in folder.EnumerateFiles())
         {
-            // Only files named by an ID are uploads. Anything else was put there by a person.
+            // The API names its incoming files by ID. Anything else was put there by a person.
             if (Guid.TryParse(file.Name, out var id) == true
                 && file.LastWriteTimeUtc < limit
                 && TryDelete(file, id) == true)
@@ -34,7 +34,7 @@ public sealed class IncomingCleanup(
 
         if (count > 0)
         {
-            logger.LogInformation("Deleted unfinished uploads. Count={Count}", count);
+            logger.LogInformation("Deleted unfinished photo files. Count={Count}", count);
         }
 
         return Task.CompletedTask;
@@ -55,7 +55,7 @@ public sealed class IncomingCleanup(
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // It takes some space until the next start, which is no reason to keep the family out
-            logger.LogWarning(exception, "An unfinished upload could not be deleted. Id={Id}", id);
+            logger.LogWarning(exception, "An unfinished photo file could not be deleted. Id={Id}", id);
             return false;
         }
     }

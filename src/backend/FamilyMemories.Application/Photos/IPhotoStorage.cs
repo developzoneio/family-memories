@@ -19,6 +19,11 @@ public interface IPhotoStorage
     /// </summary>
     void KeepOriginal(IIncomingPhoto photo, PhotoFormat format, DateTimeOffset createdAt);
 
+    /// <summary>
+    /// Stages both WebPs in the incoming folder, then moves them to their final paths with replacement.
+    /// </summary>
+    Task SaveRenditionsAsync(Photo photo, RenderedPhoto rendered, CancellationToken cancellationToken);
+
     /// <returns>The WebP file, or <c>null</c> when there is none.</returns>
     Stream? OpenRendition(Photo photo, RenditionSize size);
 
