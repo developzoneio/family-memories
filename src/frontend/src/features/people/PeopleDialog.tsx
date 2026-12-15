@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
 import { type Person, replaceLink, revokeAccess } from '@/api/people';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 
-import { ConfirmDialog } from './ConfirmDialog';
 import { LinkDialog } from './LinkDialog';
 import { RenameDialog } from './RenameDialog';
+import { useRefreshPeople } from './use-people';
 
 export type OpenDialog =
   | { kind: 'rename' | 'replace' | 'revoke'; person: Person }
@@ -29,6 +30,7 @@ export function PeopleDialog({
   onCloseAutoFocus,
 }: PeopleDialogProps) {
   const { t } = useTranslation();
+  const refresh = useRefreshPeople();
 
   if (dialog.kind === 'link') {
     return (
@@ -60,7 +62,11 @@ export function PeopleDialog({
           warning={t('people.replaceWarning', { name })}
           confirmLabel={t('people.replace')}
           action={() => replaceLink(id)}
-          onDone={(code) => onNewLink(name, code)}
+          onDone={(code) => {
+            refresh();
+            onNewLink(name, code);
+          }}
+          onFailure={refresh}
           onClose={onClose}
           onCloseAutoFocus={onCloseAutoFocus}
         />
@@ -72,7 +78,11 @@ export function PeopleDialog({
           warning={t('people.revokeWarning', { name })}
           confirmLabel={t('people.revoke')}
           action={() => revokeAccess(id)}
-          onDone={() => onRevoked(name)}
+          onDone={() => {
+            refresh();
+            onRevoked(name);
+          }}
+          onFailure={refresh}
           onClose={onClose}
           onCloseAutoFocus={onCloseAutoFocus}
         />

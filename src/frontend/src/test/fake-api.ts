@@ -10,6 +10,13 @@ export type FakePerson = {
   lastUsedAt: string | null;
 };
 
+export type FakePhoto = {
+  id: string;
+  state: 'Processing' | 'Ready' | 'Failed';
+  width: number | null;
+  height: number | null;
+};
+
 type FakeRequest = {
   method: string;
   path: string;
@@ -29,11 +36,14 @@ export const GOOD_PASSWORD = 'invented words only';
 export class FakeApi {
   session: FakeSession | null = null;
   people: FakePerson[] = [];
+  photos: FakePhoto[] = [];
+  storage = { originalsBytes: 0, renditionsBytes: 0, freeBytes: 0 };
   readonly requests: { method: string; path: string; body: unknown }[] = [];
 
   readonly #failures = new Map<string, Failure>();
   readonly #gates = new Map<string, Promise<void>>();
   #codeCount = 0;
+  #photoCount = 0;
 
   /** Makes a route fail until `repair` is called, for example `fail('GET /api/access/me', 500)`. */
   fail(route: string, failure: Failure) {
@@ -78,8 +88,10 @@ export class FakeApi {
 
   async answer(request: FakeRequest): Promise<FakeAnswer | 'no connection'> {
     const route = `${request.method} ${request.path}`;
+    const contentType = request.headers['content-type'] ?? '';
+    const isUpload = route === 'POST /api/photos';
     const body: unknown =
-      request.body === null || request.body === ''
+      isUpload || request.body === null || request.body === ''
         ? undefined
         : JSON.parse(request.body);
     this.requests.push({ method: request.method, path: request.path, body });
@@ -109,7 +121,9 @@ export class FakeApi {
       return { status: 403 };
     }
 
-    const contentType = request.headers['content-type'] ?? '';
+    if (isUpload && !contentType.startsWith('multipart/form-data;')) {
+      return { status: 400 };
+    }
     if (
       body !== undefined &&
       contentType.startsWith('application/json') === false
@@ -157,6 +171,33 @@ export class FakeApi {
     if (route === 'POST /api/access/sign-out') {
       this.session = null;
       return { status: 204 };
+    }
+
+    if (route === 'GET /api/photos/mine') {
+      return { status: 200, body: this.photos };
+    }
+    if (route === 'POST /api/photos') {
+      const id = `uploaded-${++this.#photoCount}`;
+      const state = 'Processing';
+      this.photos = [{ id, state, width: null, height: null }, ...this.photos];
+      return { status: 201, body: { id, state } };
+    }
+    const [, photoMethod, photoId, photoAction] =
+      /^(POST|DELETE) \/api\/photos\/([^/]+)(?:\/(retry))?$/.exec(route) ?? [];
+    if (photoId !== undefined) {
+      const photo = this.photos.find(({ id }) => id === photoId);
+      if (!photo) return { status: 404 };
+      if (photoMethod === 'DELETE' && !photoAction) {
+        this.photos = this.photos.filter(({ id }) => id !== photoId);
+        return { status: 204 };
+      }
+      if (photoMethod === 'POST' && photoAction === 'retry') {
+        photo.state = 'Processing';
+        return { status: 204 };
+      }
+    }
+    if (route === 'GET /api/admin/storage' && this.session.role === 'Admin') {
+      return { status: 200, body: this.storage };
     }
 
     return this.session.role === 'Admin'

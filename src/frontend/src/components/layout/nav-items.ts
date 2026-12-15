@@ -2,12 +2,14 @@ import {
   ClockIcon,
   FolderIcon,
   HouseIcon,
+  ImagesIcon,
   type LucideIcon,
   UsersIcon,
 } from 'lucide-react';
 
 type NavItemBase = {
-  labelKey: 'nav.home' | 'nav.albums' | 'nav.timeline' | 'nav.members';
+  labelKey:
+    'nav.home' | 'nav.myPhotos' | 'nav.albums' | 'nav.timeline' | 'nav.members';
   icon: LucideIcon;
   isForAdminOnly: boolean;
 };
@@ -24,6 +26,13 @@ export const navItems: readonly NavItem[] = [
     isForAdminOnly: false,
     isPlaceholder: false,
     route: '/',
+  },
+  {
+    labelKey: 'nav.myPhotos',
+    icon: ImagesIcon,
+    isForAdminOnly: false,
+    isPlaceholder: false,
+    route: '/my-photos',
   },
   {
     labelKey: 'nav.albums',

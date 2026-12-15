@@ -3,18 +3,21 @@ import type { z } from '@/lib/zod';
 type ApiPath = `/api/${string}`;
 
 const REQUEST_TIMEOUT_MS = 10_000;
+const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
 // The API refuses a change without it: pages of other sites cannot add it (SPEC-004 plan DEC-403).
 const CHANGE_HEADER = 'X-Family-Memories';
 
-/** The API answered that it did not do what was asked. Only the status is kept: an answer is never shown (INT-04). */
+/** The API refused a request. Only the status and a recognized code reach the UI (INT-04). */
 export class HttpError extends Error {
   readonly status: number;
+  readonly code?: string;
 
-  constructor(status: number) {
+  constructor(status: number, code?: string) {
     super(`The API answered ${status}.`);
     this.name = 'HttpError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -33,7 +36,7 @@ export function httpGet(path: ApiPath, signal: AbortSignal): Promise<Response> {
 
 /** Sends a request that changes something. */
 export function httpSend(
-  method: 'POST' | 'PATCH',
+  method: 'POST' | 'PATCH' | 'DELETE',
   path: ApiPath,
   body?: Record<string, string>,
 ): Promise<Response> {
@@ -45,6 +48,67 @@ export function httpSend(
   headers['Content-Type'] = 'application/json';
 
   return send(path, { method, headers, body: JSON.stringify(body) });
+}
+
+/** Sends one multipart upload, with a separate timeout to allow a full photo on a slow connection. */
+export function httpUpload<T>(
+  path: ApiPath,
+  form: FormData,
+  schema: z.ZodType<T>,
+  onProgress: (percent: number) => void,
+  signal: AbortSignal,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new ConnectionError());
+      return;
+    }
+
+    const request = new XMLHttpRequest();
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(
+          Math.min(100, Math.floor((event.loaded / event.total) * 100)),
+        );
+      }
+    });
+    request.open('POST', path);
+    request.setRequestHeader(CHANGE_HEADER, '1');
+    request.responseType = 'json';
+    request.timeout = UPLOAD_TIMEOUT_MS;
+
+    const abort = () => request.abort();
+    const fail = () => reject(new ConnectionError());
+    request.addEventListener('loadend', () =>
+      signal.removeEventListener('abort', abort),
+    );
+    request.addEventListener('error', fail);
+    request.addEventListener('abort', fail);
+    request.addEventListener('timeout', fail);
+    request.addEventListener('load', () => {
+      const content: unknown = request.response;
+      if (request.status < 200 || request.status >= 300) {
+        const code =
+          typeof content === 'object' &&
+          content !== null &&
+          'code' in content &&
+          typeof content.code === 'string'
+            ? content.code
+            : undefined;
+        reject(new HttpError(request.status, code));
+        return;
+      }
+
+      const result = schema.safeParse(content);
+      if (result.success) {
+        resolve(result.data);
+      } else {
+        fail();
+      }
+    });
+    signal.addEventListener('abort', abort, { once: true });
+    request.send(form);
+  });
 }
 
 /** Reads the content of an answer, and accepts it only in the expected form. */

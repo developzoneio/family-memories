@@ -5,6 +5,7 @@ import { type Person, replaceLink } from '@/api/people';
 import { getProblem } from '@/api/problem';
 import { useApiAction } from '@/api/use-api-action';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PhotoStorage } from '@/features/photos/PhotoStorage';
 
 import { AddPerson } from './AddPerson';
 import { type OpenDialog, PeopleDialog } from './PeopleDialog';
@@ -63,6 +64,7 @@ export function PeoplePage() {
         <h1 className="text-2xl font-bold">{t('people.title')}</h1>
         <p className="text-muted-foreground">{t('people.description')}</p>
       </div>
+      <PhotoStorage />
       <AddPerson onAdded={handleNewLink} />
       <section className="space-y-4">
         <h2
