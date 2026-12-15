@@ -3,6 +3,7 @@ using FamilyMemories.Api.Diagnostics;
 using FamilyMemories.Api.Errors;
 using FamilyMemories.Api.Frontend;
 using FamilyMemories.Api.Health;
+using FamilyMemories.Api.Photos;
 using FamilyMemories.Api.Security;
 using FamilyMemories.Infrastructure;
 
@@ -23,15 +24,17 @@ if (string.IsNullOrEmpty(secretsDirectory) == false)
 builder.Services.AddInfrastructure();
 builder.Services.AddHealthEndpoints();
 builder.Services.AddAccess();
+builder.Services.AddScoped<CheckPhotoCommand>();
 
 // Errors are RFC 9457 Problem Details; unknown exceptions become HTTP 500 without details (API-05, ERR-02)
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 var isSetAdmin = args.FirstOrDefault() == SetAdminCommand.NAME;
-if (isSetAdmin == true)
+var isCheckPhoto = args.FirstOrDefault() == CheckPhotoCommand.NAME;
+if (isSetAdmin == true || isCheckPhoto == true)
 {
-    // The person at the keyboard sees the questions only
+    // The person at the keyboard sees the questions and the result only
     builder.Logging.ClearProviders();
 }
 
@@ -41,6 +44,13 @@ if (isSetAdmin == true)
 {
     await using var scope = app.Services.CreateAsyncScope();
     return await scope.ServiceProvider.GetRequiredService<SetAdminCommand>().RunAsync(CancellationToken.None);
+}
+
+if (isCheckPhoto == true)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    return await scope.ServiceProvider.GetRequiredService<CheckPhotoCommand>()
+        .RunAsync(args[1..], CancellationToken.None);
 }
 
 // Identifies the deployed version (SPEC-002 FR-203)

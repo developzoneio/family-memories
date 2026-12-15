@@ -17,7 +17,7 @@ readonly POSTGRES="$(sed -nE 's/^ *image: *(postgres:[^[:space:]]+).*/\1/p' infr
 readonly CONNECTION="Host=db;Database=family_memories;Username=check;Password=check"
 
 cleanup() {
-    docker rm --force --volumes "$RUN_ID-app" "$RUN_ID-db" >/dev/null 2>&1 || true
+    docker rm --force --volumes "$RUN_ID-app" "$RUN_ID-db" "$RUN_ID-photo" >/dev/null 2>&1 || true
     docker network rm "$RUN_ID" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -65,6 +65,17 @@ docker build --quiet --build-arg COMMIT="$COMMIT" --tag "$IMAGE" .
 echo "==> Image: does not run as root"
 user="$(docker run --rm --entrypoint id "$IMAGE" -u)"
 [[ "$user" != "0" ]] || fail "the image runs as root"
+
+echo "==> Image: holds the licences of the image library"
+docker run --rm --entrypoint grep "$IMAGE" -qi libde265 /app/licenses/Magick.NET.txt || fail "the licences are missing"
+
+echo "==> Image: reads a HEIC photo"
+# Copied and not mounted: mounting a Windows folder needs a different path in Git Bash
+docker create --name "$RUN_ID-photo" "$IMAGE" check-photo /tmp/portrait.heic /tmp/portrait.webp >/dev/null
+docker cp --quiet tests/fixtures/photos/portrait.heic "$RUN_ID-photo:/tmp/portrait.heic"
+photo="$(docker start --attach "$RUN_ID-photo" 2>&1)" || fail "the HEIC photo: $photo"
+[[ "$photo" == *"upright: 3024 x 4032 px. WebP: 1536 x 2048 px"* ]] || fail "the HEIC photo has the wrong size: $photo"
+echo "  $photo"
 
 echo "==> Image: migrations run twice"
 docker network create "$RUN_ID" >/dev/null

@@ -1,10 +1,10 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.1.0 and [spec.md](spec.md) v1.0.0  
+> **Source:** [plan.md](plan.md) v1.2.0 and [spec.md](spec.md) v1.0.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
-> **v1.1.0 approved 2026-12-15** (stated in session, issue #99)  
-> **Version:** 1.1.0  
+> v1.1.0 and **v1.2.0 approved 2026-12-15** (stated in session, issue #99)  
+> **Version:** 1.2.0  
 > **Last updated:** 2026-12-15
 
 ## 1. How to use this document
@@ -41,12 +41,11 @@ say so.
 
 ### T5-101 — HEIC in the production image
 
-- **Who:** M supplies the photo, A does the rest
-- **Files:** `tests/fixtures/photos/` (the HEIC photo and a note of where it came from), `scripts/verify-image.sh`,
+- **Who:** A
+- **Files:** `tests/fixtures/photos/` (the HEIC photo and a note of how it was made), `scripts/verify-image.sh`, `Dockerfile`,
   Infrastructure (Magick.NET), Api (the `check-photo` command), `.gitattributes` (HEIC is binary), integration tests
-- **Do:** M takes one iPhone photo of a plain object, in portrait, with location off, and approves committing it. Add
-  Magick.NET (plan DEC-501) and the `check-photo` command (DEC-511). The image check runs it on the photo inside the
-  production image, which writes a WebP.
+- **Do:** generate a HEIC photo laid out as phones store one (plan DEC-508). Add Magick.NET (plan DEC-501) and the
+  `check-photo` command (DEC-511). The image check runs it on the photo inside the production image, which writes a WebP.
 - **Done when:** `scripts/verify-image.sh` passes and reports the photo upright with the expected size; the photo holds
   no location (checked by a test). If it cannot be decoded, stop: the plan changes to Ubuntu's `libheif` first (R-502).
 - **Traces:** FR-506, NFR-505 · plan DEC-501, DEC-508, DEC-511, §9 T-1
@@ -186,7 +185,8 @@ say so.
 
 ### T5-403 — Release to the server
 
-- **Who:** M, A diagnoses · **Depends on:** T5-402 and the home server (#67, #68)
+- **Who:** M, A diagnoses · **Depends on:** T5-402, the home server (#67, #68), and a real iPhone photo that passed
+  `check-photo` in the released image, upright and with the right colours (plan DEC-508)
 - **Do:** follow the runbook: create the photo folder, release, upload a few invented photos from a phone, run the
   backup, then delete them.
 - **Done when:** the photos appear on the phone, their originals are on the backup drive, and deleting them works. No
@@ -241,3 +241,4 @@ say so.
 | 2026-12-14 | 0.1.0 | First draft from plan v1.0.0: 18 tasks in four slices and acceptance. |
 | 2026-12-14 | 1.0.0 | **Approved** by the project maintainer. Issues #99 … #103 created. |
 | 2026-12-15 | 1.1.0 | Follows plan v1.1.0: `check-photo` (T5-101), the image check's photo folder (T5-103), both size limits (T5-104, T5-201), caching (T5-105), three pull requests for Slice 1 (§1) and no release between Slice 1 and Slice 4 (§2). **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.0 | Follows plan v1.2.0: T5-101 uses a generated HEIC photo, and T5-403 needs a real iPhone photo checked first. **Approved** by the project maintainer. |

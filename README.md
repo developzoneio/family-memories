@@ -22,8 +22,8 @@ docs/
 │   │   └── tasks.md                # v1.0.0, approved (issue #61)
 │   ├── 005-photo-upload/
 │   │   ├── spec.md                 # SPEC-005 v1.0.0, approved (issue #94)
-│   │   ├── plan.md                 # v1.1.0, approved (issue #95)
-│   │   └── tasks.md                # v1.1.0, approved (issues #99 … #103)
+│   │   ├── plan.md                 # v1.2.0, approved (issue #95)
+│   │   └── tasks.md                # v1.2.0, approved (issues #99 … #103)
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved

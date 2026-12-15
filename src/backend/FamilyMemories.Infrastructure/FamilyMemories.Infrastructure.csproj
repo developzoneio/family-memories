@@ -10,7 +10,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" GeneratePathProperty="true" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The licences of the image library and the decoders inside it go where it goes (SPEC-005 plan R-503) -->
+    <None Include="$(PkgMagick_NET-Q8-AnyCPU)/Notice.txt" Link="licenses/Magick.NET.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>
