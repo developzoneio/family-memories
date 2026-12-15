@@ -1,5 +1,6 @@
 using FamilyMemories.Application.Access;
 using FamilyMemories.Application.Photos;
+using FamilyMemories.Domain.Photos;
 using FamilyMemories.Infrastructure.Persistence;
 using FamilyMemories.Infrastructure.Photos;
 using FamilyMemories.Infrastructure.Security;
@@ -44,6 +45,9 @@ public static class InfrastructureServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<PhotoStorageOptions>, PhotoStorageOptionsValidator>();
         services.AddHostedService<IncomingCleanup>();
+        services.AddSingleton<PhotoPaths>();
+        services.AddSingleton<IPhotoStorage, PhotoStorage>();
         services.AddSingleton<IPhotoRenderer, MagickPhotoRenderer>();
+        services.AddScoped<IPhotoStore, PhotoStore>();
     }
 }

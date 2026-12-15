@@ -158,7 +158,7 @@ public sealed class PeopleTests : IClassFixture<MigratedDatabase>, IAsyncLifetim
                 && route.Address != Device.ADMIN_SIGN_IN_PATH)
             .ToList();
 
-        Assert.Equal(5, routes.Count);
+        Assert.Equal(6, routes.Count);
         foreach (var (method, address) in routes)
         {
             using var response = await member.SendAsync(

@@ -3,8 +3,8 @@
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
-> v1.1.0, v1.2.0 and **v1.2.1 approved 2026-12-15** (stated in session; issue #99)  
-> **Version:** 1.2.1  
+> v1.1.0, v1.2.0, v1.2.1 and **v1.2.2 approved 2026-12-15** (stated in session; issue #99)  
+> **Version:** 1.2.2  
 > **Last updated:** 2026-12-15
 
 ## 1. How it works
@@ -95,15 +95,24 @@ that lists every route therefore covers these too (FR-514).
   else gets 415, whatever its name (NFR-503). Magick.NET then reads only the header, with the format set explicitly,
   so a file is never handed to another decoder. Reading the header applies no resource limit, so the application
   itself compares the size with DEC-509: over 100 megapixels, over 20,000 px on a side, or unreadable gets 422. A
-  photo that §6 would refuse for its size is therefore never stored. Refusals are Problem Details with a code that the
-  page translates (FR-502).
+  photo that §6 would refuse for its size is therefore never stored. Refusals are Problem Details with a `code` that
+  the page translates (FR-502): `photo_missing` (400, not exactly one whole photo), `photo_too_large` (413),
+  `photo_format_unsupported` (415) and `photo_unreadable` (422, for damage and for both size limits). When a request
+  is far over its limit, the server can close the connection before the browser reads the answer, so the page checks
+  the size first (§7).
+- **Storing:** the original is moved into place first and its row saved next, so a photo in the database always has
+  its original. If saving the row fails, the original is kept and its ID logged, because the database may have saved
+  the row all the same. Once the whole photo has arrived, storing finishes even if the person has disconnected.
 - **Serving:** renditions are sent with `Cache-Control: private, max-age=31536000, immutable`, since a rendition never
   changes under the same address, and `X-Content-Type-Options: nosniff`. Every other answer under `/api`, including the
   404 of a missing rendition, keeps the `no-store` of SPEC-004. Originals are not served in this milestone (Milestone 7).
 - **Who sees what:** any person with access may fetch any rendition (Product Requirements PRV-01). The page lists only
   their own photos (FR-510).
 - **Deleting** someone else's photo, or retrying it, gets 404 for a member, as if it did not exist. The Admin may delete
-  any photo (FR-512); no page offers it before Milestone 5.
+  any photo (FR-512); no page offers it before Milestone 5. A file that cannot be deleted after its row is gone is
+  logged as an error with the photo's ID, for the maintainer to delete; the answer is still 204.
+- **Retrying** a photo that has not failed changes nothing and also gets 204, so a second tap is harmless.
+- **Space:** the used bytes are added up from the database, the free bytes come from the disk of the photo folder.
 
 ## 6. Renditions
 
@@ -242,3 +251,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-15 | 1.1.0 | Corrections found while preparing Slice 1 (issue #99): 20,000 px per side instead of 12,000, checked at upload (DEC-509, §5, §6); the `check-photo` command (DEC-511); which answers may be cached (§5); no release between Slice 1 and Slice 4 (§8, R-508). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.0 | The HEIC test photo is generated, and a real iPhone photo is checked before T5-403 (DEC-508, R-502, §9); `check-photo` can write its WebP to a file (DEC-511). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.1 | Clarified while building T5-102 and T5-103: the tries are counted from the first one (DEC-505); HEIC image sequences are refused (§5); `Photos:Folder` must be a full path, and a leftover that cannot be deleted does not stop the API (§4). **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.2 | Clarified while building T5-104 and T5-105 (§5): the codes of refusals, with one for everything that gets 422; the original is kept when its row cannot be saved; storing finishes after a disconnection; retrying a photo that has not failed; a file that cannot be deleted; where the used space comes from. **Approved** by the project maintainer. |
