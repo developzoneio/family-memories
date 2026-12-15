@@ -19,6 +19,10 @@ public interface IPhotoStorage
     /// </summary>
     void KeepOriginal(IIncomingPhoto photo, PhotoFormat format, DateTimeOffset createdAt);
 
+    string GetOriginalPath(Photo photo);
+
+    bool HasRenditions(Photo photo);
+
     /// <summary>
     /// Stages both WebPs in the incoming folder, then moves them to their final paths with replacement.
     /// </summary>

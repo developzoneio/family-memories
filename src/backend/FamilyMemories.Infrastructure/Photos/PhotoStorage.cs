@@ -39,6 +39,17 @@ public sealed class PhotoStorage(
         File.Move(photo.FilePath, path);
     }
 
+    public string GetOriginalPath(Photo photo)
+    {
+        return GetFullPath(paths.GetOriginal(photo.Id, photo.CreatedAt, photo.OriginalFormat));
+    }
+
+    public bool HasRenditions(Photo photo)
+    {
+        return File.Exists(GetFullPath(paths.GetSmallRendition(photo.Id, photo.CreatedAt)))
+            && File.Exists(GetFullPath(paths.GetLargeRendition(photo.Id, photo.CreatedAt)));
+    }
+
     public async Task SaveRenditionsAsync(Photo photo, RenderedPhoto rendered, CancellationToken cancellationToken)
     {
         using var large = new IncomingPhoto(photo.Id, GetFullPath(paths.GetIncoming(Guid.NewGuid())), logger);
@@ -79,15 +90,15 @@ public sealed class PhotoStorage(
     {
         string[] files =
         [
-            paths.GetOriginal(photo.Id, photo.CreatedAt, photo.OriginalFormat),
-            paths.GetSmallRendition(photo.Id, photo.CreatedAt),
-            paths.GetLargeRendition(photo.Id, photo.CreatedAt),
+            GetOriginalPath(photo),
+            GetFullPath(paths.GetSmallRendition(photo.Id, photo.CreatedAt)),
+            GetFullPath(paths.GetLargeRendition(photo.Id, photo.CreatedAt)),
         ];
         foreach (var file in files)
         {
             try
             {
-                File.Delete(GetFullPath(file));
+                File.Delete(file);
             }
             catch (DirectoryNotFoundException)
             {

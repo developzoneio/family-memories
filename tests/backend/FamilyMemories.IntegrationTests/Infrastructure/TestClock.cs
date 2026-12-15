@@ -5,6 +5,7 @@ namespace FamilyMemories.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class TestClock : TimeProvider
 {
+    private readonly Lock _lock = new();
     private DateTimeOffset _now = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public TestClock()
@@ -18,11 +19,17 @@ public sealed class TestClock : TimeProvider
 
     public void Advance(TimeSpan time)
     {
-        _now += time;
+        lock (_lock)
+        {
+            _now += time;
+        }
     }
 
     public override DateTimeOffset GetUtcNow()
     {
-        return _now;
+        lock (_lock)
+        {
+            return _now;
+        }
     }
 }

@@ -32,12 +32,14 @@ public static class PhotoEndpointExtensions
     }
 
     private static async Task<IResult> UploadAsync(
-        HttpRequest request, ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
+        HttpRequest request, ClaimsPrincipal user, PhotoService photos, PhotoRenditionWakeup wakeup,
+        CancellationToken cancellationToken)
     {
         var form = await PhotoForm.OpenAsync(request, cancellationToken);
         using var incoming = await photos.ReceiveAsync(form.Photo, cancellationToken);
         await form.EndAsync(cancellationToken);
         var photo = await photos.StoreAsync(incoming, GetMember(user).Id);
+        wakeup.Notify();
         return Results.Created((string?)null, new StoredPhotoResponse(photo.Id, photo.State.ToString()));
     }
 
@@ -71,9 +73,11 @@ public static class PhotoEndpointExtensions
     }
 
     private static async Task<IResult> RetryAsync(
-        Guid id, ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal user, PhotoService photos, PhotoRenditionWakeup wakeup,
+        CancellationToken cancellationToken)
     {
         await photos.RetryAsync(id, GetMember(user), cancellationToken);
+        wakeup.Notify();
         return Results.NoContent();
     }
 
