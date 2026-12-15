@@ -42,15 +42,8 @@ public sealed class AccessTablesTests(SharedDatabaseFixture shared)
     public async Task ApplicationRole_UsesTheTablesButCannotChangeThem()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var database = new MigratedDatabase(shared);
-        var role = $"app_{Guid.NewGuid():N}";
-        await CreateRoleAsync(database, role);
-        await database.InitializeAsync();
-
-        var connection = database.CreateConnectionString();
-        connection.Username = role;
-        connection.Password = role;
-        await using var context = database.CreateContext(connection.ConnectionString);
+        var database = await ProductionRoleDatabase.CreateAsync(shared, cancellationToken);
+        await using var context = database.CreateContext();
 
         var member = Member.CreatePerson("Tester", [1], _now);
         context.Members.Add(member);
@@ -78,32 +71,5 @@ public sealed class AccessTablesTests(SharedDatabaseFixture shared)
             context.SaveChangesAsync(TestContext.Current.CancellationToken));
         var cause = Assert.IsType<PostgresException>(error.InnerException);
         Assert.Equal(constraint, cause.ConstraintName);
-    }
-
-    /// <summary>
-    /// Creates an empty database whose tables, when created, the role may use as in production. Keep the rights equal
-    /// to infra/home-server/db-init/10-application-role.sh.
-    /// </summary>
-    private async Task CreateRoleAsync(MigratedDatabase database, string role)
-    {
-        await ExecuteAsync(shared.ConnectionString, $"CREATE DATABASE {database.Name}");
-        await ExecuteAsync(
-            database.ConnectionString,
-            $"""
-            CREATE ROLE {role} LOGIN PASSWORD '{role}';
-            REVOKE CONNECT ON DATABASE {database.Name} FROM PUBLIC;
-            GRANT CONNECT ON DATABASE {database.Name} TO {role};
-            GRANT USAGE ON SCHEMA public TO {role};
-            ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {role};
-            ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO {role};
-            """);
-    }
-
-    private async Task ExecuteAsync(string connectionString, string sql)
-    {
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 }

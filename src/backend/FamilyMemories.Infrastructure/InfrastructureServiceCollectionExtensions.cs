@@ -31,8 +31,19 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddScoped<IAccessStore, AccessStore>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
-        services.AddSingleton<IPhotoRenderer, MagickPhotoRenderer>();
 
+        AddPhotos(services);
         return services;
+    }
+
+    private static void AddPhotos(IServiceCollection services)
+    {
+        services.AddOptions<PhotoStorageOptions>()
+            .Configure<IConfiguration>((options, configuration) =>
+                options.Folder = configuration[PhotoStorageOptions.FOLDER_KEY])
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PhotoStorageOptions>, PhotoStorageOptionsValidator>();
+        services.AddHostedService<IncomingCleanup>();
+        services.AddSingleton<IPhotoRenderer, MagickPhotoRenderer>();
     }
 }

@@ -3,8 +3,8 @@
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
-> v1.1.0 and **v1.2.0 approved 2026-12-15** (stated in session; issue #99)  
-> **Version:** 1.2.0  
+> v1.1.0, v1.2.0 and **v1.2.1 approved 2026-12-15** (stated in session; issue #99)  
+> **Version:** 1.2.1  
 > **Last updated:** 2026-12-15
 
 ## 1. How it works
@@ -35,7 +35,7 @@ on 2026-12-15.
 | DEC-502 | **Photos live in a Windows folder mounted into the container,** `<photo-folder>`, by default `C:\FamilyMemories\photos`. | The folder inherits the protection already checked by C-05, and the backup copies it with ordinary Windows tools. If C: is not the large disk, the runbook places it on that disk with the same protection. A Docker volume would hide the files inside Docker's virtual disk. Resolves OQ-B04. |
 | DEC-503 | **The backup copies only new originals.** An original no longer on the server moves on the drive to `photos\deleted\<date>`, and is erased once it is older than the oldest kept database backup. | Every one of the 30 kept database backups can still be restored with all its photos (FR-516). Erasing at once would break older backups; never erasing would keep deleted photos forever. Resolves OQ-511. |
 | DEC-504 | **One ordinary request per photo,** with upload progress. Uploading in pieces is added only if the slow-upload test fails (§9, R-501). | Simplest code that fits every limit of the path (spec §2). Resolves OQ-512, subject to the test. |
-| DEC-505 | **The photo's state lives in its own row; one background worker in the API** handles 2 photos at a time, with 3 tries: at once, after 1 minute, after 10 minutes. At startup it queues again every photo whose renditions are missing. | No separate job table yet (Backend Design MED-04 sketched a general one). Re-queuing at startup makes a restore need no extra step (FR-516). Resolves OQ-B05. |
+| DEC-505 | **The photo's state lives in its own row; one background worker in the API** handles 2 photos at a time, with 3 tries: at once, then 1 minute and 10 minutes after the first try. At startup it queues again every photo whose renditions are missing. | No separate job table yet (Backend Design MED-04 sketched a general one). Re-queuing at startup makes a restore need no extra step (FR-516). Resolves OQ-B05. |
 | DEC-506 | **The page asks for news every 3 seconds** while one of its photos is processing, and stops otherwise. | Enough for FR-508. Pushed updates (SignalR) belong to the notifications decision (OQ-B08). |
 | DEC-507 | **The original file name is not kept.** | Names often hold people's names or places (NFR-504). Milestone 7 names downloads from the date. Resolves OQ-513. |
 | DEC-508 | **The HEIC test photo is generated,** laid out as phones store one: portrait, stored sideways with a rotation, in tiles. `tests/fixtures/photos/README.md` says how. **A real iPhone photo is checked with `check-photo` before T5-403**, outside the repository, and is never committed. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one, and the maintainer has no iPhone at hand (2026-12-15). A generated file has no licence and no personal data (NFR-505), but does not prove that Apple's own files decode; the later check does (R-502). |
@@ -66,10 +66,13 @@ Deleting a photo deletes its row and its files (§5).
 ## 4. Files
 
 - `<photo-folder>` is mounted at `/data/photos`; the setting `Photos:Folder` names it. At startup the API stops with a
-  clear message if the folder does not exist or cannot be written (Backend Design CFG-02).
+  clear message, which names the folder, if the setting is missing or not a full path, or if the folder does not exist
+  or cannot be written (Backend Design CFG-02). It never creates the folder itself. `set-admin`, `check-photo` and the
+  migrations do not need it.
 - `originals/yyyy/MM/<id>.<jpg|png|heic>`, `renditions/yyyy/MM/<id>-s.webp` and `<id>-l.webp`, by `created_at` in UTC.
 - Files are written under `incoming/` and then renamed into place, so a half-written file is never served or backed up.
-  Leftovers in `incoming/` older than one day are deleted at startup.
+  Leftovers in `incoming/` older than one day are deleted at startup; one that cannot be deleted is a warning in the
+  log and does not stop the API.
 - Locally, the folder is set in .NET user secrets, outside the repository. Tests use a new temporary folder each.
 
 ## 5. API
@@ -88,11 +91,12 @@ that lists every route therefore covers these too (FR-514).
 
 - **Checking an upload:** the request may hold at most 27,262,976 bytes (the photo plus 1 MiB for the form); more gets
   413. The file is streamed to `incoming/` while its SHA-256 is computed. Its first bytes decide its format: JPEG,
-  PNG, or an HEIF `ftyp` box with an HEVC brand; anything else gets 415, whatever its name (NFR-503). Magick.NET then
-  reads only the header, with the format set explicitly, so a file is never handed to another decoder. Reading the header
-  applies no resource limit, so the application itself compares the size with DEC-509: over 100 megapixels, over
-  20,000 px on a side, or unreadable gets 422. A photo that §6 would refuse for its size is therefore never stored.
-  Refusals are Problem Details with a code that the page translates (FR-502).
+  PNG, or an HEIF `ftyp` box with the brand of an HEVC still image (`heic` or `heix`, not an image sequence); anything
+  else gets 415, whatever its name (NFR-503). Magick.NET then reads only the header, with the format set explicitly,
+  so a file is never handed to another decoder. Reading the header applies no resource limit, so the application
+  itself compares the size with DEC-509: over 100 megapixels, over 20,000 px on a side, or unreadable gets 422. A
+  photo that §6 would refuse for its size is therefore never stored. Refusals are Problem Details with a code that the
+  page translates (FR-502).
 - **Serving:** renditions are sent with `Cache-Control: private, max-age=31536000, immutable`, since a rendition never
   changes under the same address, and `X-Content-Type-Options: nosniff`. Every other answer under `/api`, including the
   404 of a missing rendition, keeps the `no-store` of SPEC-004. Originals are not served in this milestone (Milestone 7).
@@ -237,3 +241,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-14 | 1.0.0 | **Approved** by the project maintainer, who chose to keep the slow-upload test on this workstation (§9). |
 | 2026-12-15 | 1.1.0 | Corrections found while preparing Slice 1 (issue #99): 20,000 px per side instead of 12,000, checked at upload (DEC-509, §5, §6); the `check-photo` command (DEC-511); which answers may be cached (§5); no release between Slice 1 and Slice 4 (§8, R-508). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.0 | The HEIC test photo is generated, and a real iPhone photo is checked before T5-403 (DEC-508, R-502, §9); `check-photo` can write its WebP to a file (DEC-511). **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.1 | Clarified while building T5-102 and T5-103: the tries are counted from the first one (DEC-505); HEIC image sequences are refused (§5); `Photos:Folder` must be a full path, and a leftover that cannot be deleted does not stop the API (§4). **Approved** by the project maintainer. |

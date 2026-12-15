@@ -22,8 +22,8 @@ docs/
 │   │   └── tasks.md                # v1.0.0, approved (issue #61)
 │   ├── 005-photo-upload/
 │   │   ├── spec.md                 # SPEC-005 v1.0.0, approved (issue #94)
-│   │   ├── plan.md                 # v1.2.0, approved (issue #95)
-│   │   └── tasks.md                # v1.2.0, approved (issues #99 … #103)
+│   │   ├── plan.md                 # v1.2.1, approved (issue #95)
+│   │   └── tasks.md                # v1.2.1, approved (issues #99 … #103)
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
@@ -113,11 +113,17 @@ $connection = "Host=127.0.0.1;Port=$($db.POSTGRES_PORT);Database=$($db.POSTGRES_
     "Username=$($db.POSTGRES_USER);Password=$($db.POSTGRES_PASSWORD)"
 dotnet user-secrets set "ConnectionStrings:Database" $connection --project src/backend/FamilyMemories.Api
 
-# 4. Apply the database migrations. Never automatic at API startup; running it again is a safe no-op.
+# 4. Choose a folder for the photos, outside the repository and OneDrive. The API does not start without it.
+$photos = Join-Path $env:LOCALAPPDATA "family-memories\photos"
+New-Item -ItemType Directory -Force $photos | Out-Null
+dotnet user-secrets set "Photos:Folder" $photos --project src/backend/FamilyMemories.Api
+
+# 5. Apply the database migrations. Never automatic at API startup; running it again is a safe no-op.
 dotnet ef database update --project src/backend/FamilyMemories.Infrastructure --startup-project src/backend/FamilyMemories.Api
 ```
 
-Instead of user secrets, the API also reads the environment variable `ConnectionStrings__Database`.
+Instead of user secrets, the API also reads the environment variables `ConnectionStrings__Database` and
+`Photos__Folder`.
 
 ### Start
 
@@ -127,7 +133,7 @@ dotnet run --project src/backend/FamilyMemories.Api      # API on http://127.0.0
 ```
 
 The API listens on loopback over HTTP only; HTTPS is provided by Cloudflare in production (SPEC-003). It never applies
-migrations at startup: run Setup step 4 after pulling a change that adds one.
+migrations at startup: run Setup step 5 after pulling a change that adds one.
 
 In a second terminal, start the frontend and open <http://localhost:5173>:
 

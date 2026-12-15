@@ -1,4 +1,5 @@
 using FamilyMemories.Domain.Access;
+using FamilyMemories.Domain.Photos;
 using Microsoft.EntityFrameworkCore;
 
 namespace FamilyMemories.Infrastructure.Persistence;
@@ -11,6 +12,8 @@ public sealed class FamilyMemoriesDbContext(DbContextOptions<FamilyMemoriesDbCon
     public DbSet<Member> Members => Set<Member>();
 
     public DbSet<Session> Sessions => Set<Session>();
+
+    public DbSet<Photo> Photos => Set<Photo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -15,17 +15,25 @@ namespace FamilyMemories.IntegrationTests.Infrastructure;
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public const string CONNECTION_STRING_KEY = "ConnectionStrings:Database";
+    public const string PHOTO_FOLDER_KEY = "Photos:Folder";
 
     private const string SECRETS_DIRECTORY_KEY = "SecretsDirectory";
     private const string TEST_ENVIRONMENT = "Testing";
 
     private readonly string? _connectionString;
+    private readonly TemporaryFolder _photos = new();
 
     /// <param name="connectionString">The connection string to use, or <c>null</c> to leave it unset.</param>
     public ApiFactory(string? connectionString)
     {
         _connectionString = connectionString;
+        PhotoFolder = _photos.FolderPath;
     }
+
+    /// <summary>
+    /// The folder of the photos: one of its own for every factory, unless a test sets another. Empty leaves it unset.
+    /// </summary>
+    public string PhotoFolder { get; init; }
 
     /// <summary>
     /// The folder of the built frontend, or <c>null</c> for an API without one, as in development.
@@ -81,6 +89,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         // An explicit empty value also hides a connection string set in the developer's shell environment
         builder.UseSetting(CONNECTION_STRING_KEY, _connectionString ?? string.Empty);
+        builder.UseSetting(PHOTO_FOLDER_KEY, PhotoFolder);
 
         if (WebRoot is not null)
         {
@@ -111,5 +120,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
 
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing == true)
+        {
+            _photos.Dispose();
+        }
     }
 }

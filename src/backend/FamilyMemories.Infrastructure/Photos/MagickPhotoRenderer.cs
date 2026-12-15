@@ -9,17 +9,16 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
     private const uint LARGE_EDGE = 2048;
     private const uint LARGE_QUALITY = 82;
 
-    private const ulong MAX_SIDE = 20_000;
     private const ulong MAX_MEMORY = 1024 * 1024 * 1024;
 
-    // One more than the 100 megapixels allowed: the library refuses a photo that equals its limit
-    private const ulong AREA_LIMIT = 100_000_001;
+    // One more than allowed: the library refuses a photo that equals its limit
+    private const ulong AREA_LIMIT = PhotoLimits.MAX_PIXELS + 1;
 
     public MagickPhotoRenderer()
     {
         // For the whole process. A photo that needs more fails, instead of using the disk (SPEC-005 plan §6)
-        ResourceLimits.Width = MAX_SIDE;
-        ResourceLimits.Height = MAX_SIDE;
+        ResourceLimits.Width = PhotoLimits.MAX_SIDE;
+        ResourceLimits.Height = PhotoLimits.MAX_SIDE;
         ResourceLimits.Area = AREA_LIMIT;
         ResourceLimits.Memory = MAX_MEMORY;
         ResourceLimits.MaxMemoryRequest = MAX_MEMORY;
