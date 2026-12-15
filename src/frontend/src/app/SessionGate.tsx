@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
 import { AppShell } from '@/components/layout/AppShell';
+import { UploadActivity } from '@/features/photos/upload-activity';
 import {
   Account,
   ConnectionProblemPage,
@@ -12,6 +13,7 @@ import {
 /** Shows the app only to someone the API knows (SPEC-004 T4-301). Every page receives the session from here. */
 export function SessionGate() {
   const { data: session, isError, isFetching, refetch } = useSession();
+  const [isUploading, setIsUploading] = useState(false);
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const isSignedIn = session !== undefined && session !== null;
@@ -39,12 +41,14 @@ export function SessionGate() {
   }
 
   return (
-    <AppShell
-      isAdmin={session.role === 'Admin'}
-      userName={session.name}
-      account={<Account name={session.name} />}
-    >
-      <Outlet context={session} />
-    </AppShell>
+    <UploadActivity value={setIsUploading}>
+      <AppShell
+        isAdmin={session.role === 'Admin'}
+        userName={session.name}
+        account={<Account name={session.name} isUploading={isUploading} />}
+      >
+        <Outlet context={session} />
+      </AppShell>
+    </UploadActivity>
   );
 }

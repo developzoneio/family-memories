@@ -118,7 +118,7 @@ describe('AppShell', () => {
     expect(document.body).not.toHaveTextContent('Thành viên');
   });
 
-  it('shows a member nothing that does not exist yet', () => {
+  it('offers the home and photo pages without adding unfinished features', () => {
     const { container } = renderShell();
 
     const enabledButtons = screen
@@ -128,8 +128,12 @@ describe('AppShell', () => {
       screen.getByRole('button', { name: 'Đăng xuất' }),
       screen.getByRole('button', { name: 'Mở menu' }),
     ]);
-    for (const link of screen.getAllByRole('link')) {
-      expect(link).toHaveAttribute('href', '/');
+    const destinations = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(new Set(destinations)).toEqual(new Set(['/', '/my-photos']));
+    for (const link of screen.getAllByRole('link', { name: 'Ảnh của tôi' })) {
+      expect(link).toHaveAttribute('href', '/my-photos');
     }
     expect(
       container.querySelector('input, textarea, select, form, img'),
