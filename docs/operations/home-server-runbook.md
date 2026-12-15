@@ -3,9 +3,9 @@
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
-> **Last updated:** 2026-12-14
+> **Last updated:** 2026-12-15
 
-Sets up the Family Memories server, releases a version, and restores the database. Its scripts are in
+Sets up the Family Memories server, releases a version, and restores the database and photo originals. Its scripts are in
 [`infra/home-server/`](../../infra/home-server/).
 
 - Follow the steps in order, on the server. Commands run in **PowerShell**, opened normally unless a step says
@@ -70,9 +70,9 @@ Repeat item 2 whenever a release changes `infra/home-server/`. It does not touch
 
 The drive is **not encrypted** in Milestone 2 (plan OQ-307, decided 2026-12-13): anyone who has the drive can read the
 backups. They hold the people's names and the hashes of codes, sessions and the Admin password, which give no access
-(SPEC-004 NFR-402), and no photos yet. Keep the drive at home. It stays unencrypted when Milestone 4 adds photos
+   (SPEC-004 NFR-402). Keep the drive at home. It stays unencrypted when Milestone 4 adds photos
 ([SPEC-005](../specs/005-photo-upload/spec.md) §6, decided 2026-12-14); real photos wait for an encrypted backup outside
-the house.
+the house. From Slice 4, the drive also holds the original photos in the backup folder.
 
 The drive also holds your own files, so it is **not renamed or reformatted**: the backup writes only into its own
 folder. You run the backup by hand, before each release and at least weekly (SPEC-003 FR-314); there is no scheduled
@@ -87,7 +87,10 @@ backup task.
 2. Pass this folder every time: `backup.ps1 -Destination '<backup-folder>'` and
    `release.ps1 <sha> -BackupDestination '<backup-folder>'`. Without it, the backup looks for a drive labelled
    `FM-BACKUP`, finds none and fails. If Windows gives the drive another letter, use the new path.
-3. The backup keeps the newest 30 backup files in that folder and touches nothing else on the drive.
+3. The backup keeps the newest 30 database dumps. `<backup-folder>\photos\originals` holds the original photos.
+   Originals removed from the site move to `photos\deleted\<yyyyMMdd>` and are kept until their archive day is
+   older than the oldest retained dump. Both folders preserve the year and month of each original. The site
+   rebuilds the WebPs from the originals.
 
 ### Step 5 — Create the alerts
 
@@ -112,7 +115,7 @@ In the Cloudflare dashboard:
 1. **Networking > Tunnels > Create a tunnel**, name `family-memories`, then **Create Tunnel**.
 2. The page shows an install command. **Do not run it.** Copy only the **token**, the long text at its end, into the
    password manager. Anyone who has it can take over the address of the site.
-3. Leave this page; the tunnel connects in Step 8.
+3. Leave this page. The tunnel connects in Step 9.
 
 ### Step 7 — Create the secrets
 
@@ -125,7 +128,20 @@ everything in `C:\FamilyMemories\secrets`. From then on, only your account and a
 `C:\FamilyMemories`. What you type for the token and the ping addresses stays hidden. It refuses to overwrite
 existing secrets: new database passwords would no longer match the database.
 
-### Step 8 — First release
+### Step 8 — Prepare the photo folder
+
+By default, the server keeps photos under `C:\FamilyMemories\photos`. To store them on a different disk, add one
+line to `C:\FamilyMemories\.env`, keeping the existing settings:
+
+```dotenv
+FM_PHOTO_FOLDER='D:/FamilyMemoriesPhotos'
+```
+
+Create the chosen folder before the first photo release so you can check its permissions (C-17).
+`release.ps1` also creates it if it is missing. If you are moving a folder that already holds photos, stop the app
+and copy the existing folder before changing this setting.
+
+### Step 9 — First release
 
 1. Run this. It skips the check of the public address, which does not exist yet, and must end with `Released`:
 
@@ -147,7 +163,7 @@ existing secrets: new database passwords would no longer match the database.
 5. Run `C:\FamilyMemories\release.ps1 <sha> -BackupDestination '<backup-folder>'`, this time with the check. It must end with `Released`. If every attempt
    says `not ready yet` and the name does not resolve, the route of item 3 was not saved.
 
-### Step 9 — Redirect HTTP to HTTPS
+### Step 10 — Redirect HTTP to HTTPS
 
 In the Cloudflare dashboard, open the parent domain **> Rules > Redirect Rules > Create rule**:
 
@@ -159,7 +175,7 @@ In the Cloudflare dashboard, open the parent domain **> Rules > Redirect Rules >
 
 Do **not** turn on *Always Use HTTPS*: it would change every site of the parent domain.
 
-### Step 10 — Turn on the alerts and run a backup
+### Step 11 — Turn on the alerts and run a backup
 
 1. Create the health ping task. `-NoBackupTask` also deletes the nightly backup task if an earlier run created it:
 
@@ -176,13 +192,13 @@ Do **not** turn on *Always Use HTTPS*: it would change every site of the parent 
 
 3. At Healthchecks.io, both checks must be green within 10 minutes.
 
-### Step 11 — Prove it
+### Step 12 — Prove it
 
 1. On a phone with Wi-Fi **off**, open `https://<custom-domain>`.
 2. Do the restore drill of Section 5.
 3. Complete the checklist of Section 6.
 
-### Step 12 — Create the Admin
+### Step 13 — Create the Admin
 
 Until then, nobody can enter. If `C:\FamilyMemories\set-admin.ps1` does not exist, repeat Step 3 first.
 
@@ -217,18 +233,23 @@ docker compose -f C:\FamilyMemories\compose.yml logs --tail 50
 C:\FamilyMemories\release.ps1 <sha> -BackupDestination '<backup-folder>'
 ```
 
-It backs up the database, applies any migration, starts the version and checks it. If a step fails, it says which one
+It backs up the database and original photos, applies any migration, starts the version and checks it. If a step fails, it says which one
 and stops. The running version is at `https://<custom-domain>/version.json`.
+
+For the first release with photos, wait until Slice 4 (#102) has merged and its image is published. Repeat Step 3
+to install the updated scripts and Compose file, then follow Step 8. After releasing, sign in from a phone, upload
+a few invented photos, and open their WebPs. Run a backup and check that the originals are on the drive.
+Delete the invented photos from the site and confirm they disappear.
 
 | Problem | Action |
 |---|---|
 | The new version is broken | `release.ps1 <previous-sha> -BackupDestination '<backup-folder>'`. Do not touch the database: the previous version works with the new schema |
 | A migration is wrong, data intact | Release a corrective migration |
 | Data is lost or damaged | Section 5 |
-| The Admin's username or password is forgotten | Step 12, item 1, with new ones. It signs the Admin out on every device; the family notices nothing |
+| The Admin's username or password is forgotten | Step 13, item 1, with new ones. It signs the Admin out on every device |
 | The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it |
 
-## 5. Restore the database
+## 5. Restore the database and photos
 
 A backup is restored into a **new** database beside the current one, so a mistake destroys nothing.
 
@@ -254,23 +275,66 @@ A backup is restored into a **new** database beside the current one, so a mistak
    \q
    ```
 
-3. **If this is a drill,** delete the copy and stop here:
+3. Restore the original photos. For a drill, use a new temporary photo folder. For real recovery, stop the app with
+   `docker compose stop app` before copying into the folder from Step 8. Use the photo backups beside the chosen
+   dump. Copy current originals first, then each dated archive, newest first. These commands keep originals
+   already present and stop if a copy fails:
+
+   ```powershell
+   $photoFolder = Read-Host 'Full path of the target photo folder'
+   $source = Join-Path (Split-Path -Parent $file) 'photos'
+   $target = Join-Path $photoFolder 'originals'
+   $copies = @(Join-Path $source 'originals')
+   $deleted = Join-Path $source 'deleted'
+   if (Test-Path -LiteralPath $deleted -PathType Container) {
+       $copies += Get-ChildItem -LiteralPath $deleted -Directory |
+           Where-Object { $_.Name -match '^\d{8}$' } | Sort-Object Name -Descending |
+           ForEach-Object FullName
+   }
+   foreach ($copy in $copies) {
+       if (Test-Path -LiteralPath $copy -PathType Container) {
+           robocopy $copy $target /E /XC /XN /XO /XJ /R:2 /W:1
+           if ($LASTEXITCODE -ge 8) { throw 'Photo restore failed. Check the Robocopy errors before starting the app.' }
+       }
+   }
+   ```
+
+   For a dump that contains the `photos` table, check that every original from the restored database exists in the
+   target folder. This counts the matches and reports any missing photo ID:
+
+   ```powershell
+   $query = @'
+   SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY/MM') || '/' || id || '.' ||
+          CASE original_format WHEN 'jpeg' THEN 'jpg' ELSE original_format END
+   FROM photos;
+   '@
+   $paths = @(docker compose exec -T db psql -v ON_ERROR_STOP=1 -U family_memories_admin -At -c $query family_memories_restored)
+   if ($LASTEXITCODE -ne 0) { throw 'Could not list the photos in the restored database.' }
+   $missing = @($paths | Where-Object { -not (Test-Path -LiteralPath (Join-Path $target $_) -PathType Leaf) })
+   if ($missing.Count -gt 0) { throw "Missing originals: $($missing -join ', ')" }
+   "Found all $($paths.Count) originals listed in the restored database."
+   ```
+
+   Originals from later dumps can still be on disk. The restored site only shows photos in its database. On startup
+   the worker rebuilds missing WebPs. Those photos show as **Đang xử lý** until they are ready.
+
+4. **If this is a drill,** record the count and clean up the temporary photo folder when you are done. Delete the
+   restored database and stop here:
 
    ```powershell
    docker compose exec db dropdb -U family_memories_admin family_memories_restored
    docker compose exec -u root db rm /tmp/restore.dump
    ```
 
-4. **If this is a real recovery,** stop the application and open the restored database:
+5. **If this is a real recovery,** open the restored database while the app is stopped:
 
    ```powershell
-   docker compose stop app
    docker compose exec db psql -U family_memories_admin family_memories_restored
    ```
 
    > **Warning: do not skip this.** The backup also brings back old access: people revoked, links replaced and an Admin
    > password changed after it was made. The site does not show which links are old. So this closes **all** access, and
-   > item 7 gives it again.
+   > item 8 gives it again.
 
    ```sql
    BEGIN;
@@ -284,7 +348,7 @@ A backup is restored into a **new** database beside the current one, so a mistak
    It lists the people who had access when the backup was made, and must end with `COMMIT`. If it ends with anything
    else, nothing was closed: stop here. Otherwise, type `\q`.
 
-5. Swap the databases. The damaged one is kept:
+6. Swap the databases. The damaged one is kept:
 
    ```powershell
    docker compose exec db psql -U family_memories_admin postgres
@@ -300,18 +364,18 @@ A backup is restored into a **new** database beside the current one, so a mistak
 
    ```powershell
    docker compose exec -u root db rm /tmp/restore.dump
-   docker compose start app
+   docker compose up --detach --wait app
    ```
 
-6. Confirm that `https://<custom-domain>/api/health/ready` answers.
-7. Give access again:
+7. Confirm that `https://<custom-domain>/api/health/ready` answers.
+8. Give access again:
 
    1. Run `C:\FamilyMemories\set-admin.ps1` and choose a **new** password.
    2. Sign in at `https://<custom-domain>/admin`. On the page **Thành viên**, everyone is **Đã thu hồi**.
    3. For each person who should have access today, choose **Cho vào lại** and send them the new link. Leave out anyone
       you had revoked, and add again anyone added after the backup.
 
-8. Look at the site. Delete `family_memories_damaged` only when you are certain.
+9. Look at the site. Delete `family_memories_damaged` only when you are certain.
 
 ## 6. Settings checklist
 
@@ -335,7 +399,9 @@ and then this file.
 | C-13 | `<backup-folder>` | The newest backup file is less than 8 days old; at most 30 backup files |
 | C-14 | `/version.json` | The commit you released |
 | C-15 | Database role `family_memories_app` | Cannot create a table |
-| C-16 | Database | No real family data before Milestone 3 (NFR-301) |
+| C-16 | Photo uploads | Use invented photos until the encrypted backup outside the house exists (SPEC-005 NFR-506) |
+| C-17 | Photo folder > Properties > Security | Same protection as C-05. Docker can write to the mounted folder |
+| C-18 | Photo disk and backup drive | Both have space for at least one more year of original photos (about 40–60 GB) |
 
 ## 7. Remove everything
 
@@ -369,3 +435,4 @@ Read 2026-12-10:
 | 2026-12-13 | 1.4.0 | Manual backup (SPEC-003 v1.1.0, plan v1.2.0 OQ-307, issue #66): Step 4 creates a folder instead of renaming the drive; every backup and release passes `<backup-folder>`; Step 10 uses `install-tasks.ps1 -NoBackupTask` and runs the backup by hand; the `backup` check expects a ping every 7 days (Step 5); C-12, C-13, Section 4 and Section 7 match. T3-304: the labels of Steps 1, 6 and 9 are confirmed on the server, so no **[verify]** mark is left. |
 | 2026-12-14 | 1.4.1 | C-12: a result other than `0x0` also means the ping did not reach Healthchecks.io, because `ping.ps1` now fails when it cannot send it (issue #67). The status records the approval of v1.4.0 by pull request #91. |
 | 2026-12-14 | 1.4.2 | Step 4: the drive stays unencrypted when photos arrive, by the approval of SPEC-005 (issue #94). |
+| 2026-12-15 | 1.5.0 | Add the photo folder, original-photo backup and restore, and checks C-16 through C-18 (SPEC-005 #102). **Approved** by the project maintainer in session. |

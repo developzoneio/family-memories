@@ -46,23 +46,34 @@ function Test-PublicSite {
 }
 
 if (Test-Path -LiteralPath $SettingsFile) {
-    Write-Host "Running now: $((Get-Content -LiteralPath $SettingsFile) -replace '^FM_COMMIT=', '')"
+    $settings = [IO.File]::ReadAllText($SettingsFile)
+    $oldCommit = [regex]::Match($settings, '(?m)^FM_COMMIT=([0-9a-f]{40})\r?$')
+    if ($oldCommit.Success) {
+        Write-Host "Running now: $($oldCommit.Groups[1].Value)"
+    }
+}
+else {
+    $settings = ''
 }
 
 # Overrides the file .env until the new version is started
 $previous = $env:FM_COMMIT
 $env:FM_COMMIT = $Commit
 try {
+    Invoke-Step 'Prepare the photo folder' {
+        [IO.Directory]::CreateDirectory((Get-PhotoFolder)) | Out-Null
+    }
     # Versions never change once published, so what is already here is not downloaded again
     Invoke-Step 'Download' { Invoke-Compose pull --quiet --policy missing app db cloudflared }
-    Invoke-Step 'Back up the database' {
+    Invoke-Step 'Back up the database and photos' {
         Invoke-Compose up --detach --wait db
         & (Join-Path $PSScriptRoot 'backup.ps1') -Destination $BackupDestination
     }
     Invoke-Step 'Migrate the database' { Invoke-Compose run --rm --no-deps -T migrate }
     Invoke-Step 'Start the new version' {
-        [IO.File]::WriteAllText($SettingsFile, "FM_COMMIT=$Commit`n")
         Invoke-Compose up --detach --wait --wait-timeout 180
+        $remaining = [regex]::Replace($settings, '(?m)^[ \t]*(?:export[ \t]+)?FM_COMMIT[ \t]*=[^\r\n]*(?:\r?\n|$)', '')
+        [IO.File]::WriteAllText($SettingsFile, "FM_COMMIT=$Commit`n$remaining")
     }
     if ($SkipPublicCheck) {
         Write-Host 'The public address was not checked.'
