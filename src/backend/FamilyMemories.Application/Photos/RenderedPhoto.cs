@@ -1,7 +1,9 @@
 namespace FamilyMemories.Application.Photos;
 
 /// <summary>
-/// The large rendition of a photo, in WebP, and the sizes of both once upright.
+/// Both WebP renditions and the original dimensions once upright.
 /// </summary>
 public sealed record RenderedPhoto(
-    int OriginalWidth, int OriginalHeight, int Width, int Height, ReadOnlyMemory<byte> Content);
+    int OriginalWidth, int OriginalHeight, RenderedRendition Large, RenderedRendition Small);
+
+public sealed record RenderedRendition(int Width, int Height, ReadOnlyMemory<byte> Content);

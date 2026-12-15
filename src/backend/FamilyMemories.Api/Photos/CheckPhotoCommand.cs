@@ -34,26 +34,24 @@ public sealed class CheckPhotoCommand(IPhotoRenderer renderer, ITerminal termina
         }
 
         RenderedPhoto rendered;
-        await using (var photo = File.OpenRead(arguments[0]))
+        try
         {
-            try
-            {
-                rendered = renderer.RenderLarge(photo);
-            }
-            catch (UnreadablePhotoException exception)
-            {
-                return Fail($"{exception.Message} {exception.Reason}");
-            }
+            rendered = renderer.Render(arguments[0], PhotoFormat.Heic);
+        }
+        catch (UnreadablePhotoException exception)
+        {
+            return Fail($"{exception.Message} {exception.Reason}");
         }
 
+        var large = rendered.Large;
         if (arguments.Count == 2)
         {
-            await File.WriteAllBytesAsync(arguments[1], rendered.Content, cancellationToken);
+            await File.WriteAllBytesAsync(arguments[1], large.Content, cancellationToken);
         }
 
         terminal.Say(
             $"Photo, upright: {rendered.OriginalWidth} x {rendered.OriginalHeight} px. "
-            + $"WebP: {rendered.Width} x {rendered.Height} px, {rendered.Content.Length} bytes.");
+            + $"WebP: {large.Width} x {large.Height} px, {large.Content.Length} bytes.");
         return SUCCESS;
     }
 

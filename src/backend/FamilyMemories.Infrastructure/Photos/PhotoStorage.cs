@@ -14,6 +14,8 @@ public sealed class PhotoStorage(
 {
     private const int BUFFER_LENGTH = 81_920;
 
+    private readonly Lock _renditionMoves = new();
+
     public async Task<IIncomingPhoto> ReceiveAsync(Guid id, Stream content, CancellationToken cancellationToken)
     {
         var photo = new IncomingPhoto(id, GetFullPath(paths.GetIncoming(id)), logger);
@@ -35,6 +37,24 @@ public sealed class PhotoStorage(
         var path = GetFullPath(paths.GetOriginal(photo.Id, createdAt, format));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.Move(photo.FilePath, path);
+    }
+
+    public async Task SaveRenditionsAsync(Photo photo, RenderedPhoto rendered, CancellationToken cancellationToken)
+    {
+        using var large = new IncomingPhoto(photo.Id, GetFullPath(paths.GetIncoming(Guid.NewGuid())), logger);
+        using var small = new IncomingPhoto(photo.Id, GetFullPath(paths.GetIncoming(Guid.NewGuid())), logger);
+        await File.WriteAllBytesAsync(large.FilePath, rendered.Large.Content, cancellationToken);
+        await File.WriteAllBytesAsync(small.FilePath, rendered.Small.Content, cancellationToken);
+
+        var largePath = GetFullPath(paths.GetLargeRendition(photo.Id, photo.CreatedAt));
+        var smallPath = GetFullPath(paths.GetSmallRendition(photo.Id, photo.CreatedAt));
+        Directory.CreateDirectory(Path.GetDirectoryName(largePath)!);
+        lock (_renditionMoves)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(large.FilePath, largePath, overwrite: true);
+            File.Move(small.FilePath, smallPath, overwrite: true);
+        }
     }
 
     public Stream? OpenRendition(Photo photo, RenditionSize size)

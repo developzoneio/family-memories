@@ -8,13 +8,17 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
 {
     private const uint LARGE_EDGE = 2048;
     private const uint LARGE_QUALITY = 82;
+    private const uint SMALL_EDGE = 400;
+    private const uint SMALL_QUALITY = 75;
 
     private const ulong MAX_MEMORY = 1024 * 1024 * 1024;
 
     // One more than allowed: the library refuses a photo that equals its limit
     private const ulong AREA_LIMIT = PhotoLimits.MAX_PIXELS + 1;
 
-    public MagickPhotoRenderer()
+    private readonly PhotoLimits _limits = new();
+
+    static MagickPhotoRenderer()
     {
         // For the whole process. A photo that needs more fails, instead of using the disk (SPEC-005 plan §6)
         ResourceLimits.Width = PhotoLimits.MAX_SIDE;
@@ -39,31 +43,51 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
         }
     }
 
-    public RenderedPhoto RenderLarge(Stream heicPhoto)
+    public RenderedPhoto Render(string filePath, PhotoFormat format)
     {
-        using var image = Read(heicPhoto);
-        image.AutoOrient();
-        var (width, height) = (image.Width, image.Height);
+        var size = ReadSize(filePath, format);
+        if (_limits.IsImageSizeAllowed(size.Width, size.Height) == false)
+        {
+            throw new UnreadablePhotoException("The photo dimensions exceed the rendering limits.");
+        }
 
-        // Only ever smaller
-        image.Resize(new MagickGeometry(LARGE_EDGE, LARGE_EDGE) { Greater = true });
-        image.Strip();
-        image.Quality = LARGE_QUALITY;
-        return new RenderedPhoto(
-            (int)width, (int)height, (int)image.Width, (int)image.Height, image.ToByteArray(MagickFormat.WebP));
-    }
-
-    private MagickImage Read(Stream photo)
-    {
         try
         {
             // The format is given, so the library never chooses another decoder from the content
-            return new MagickImage(photo, new MagickReadSettings { Format = MagickFormat.Heic });
+            using var image = new MagickImage(
+                new FileInfo(filePath), new MagickReadSettings { Format = GetMagickFormat(format) });
+            var (width, height) = ((int)image.Width, (int)image.Height);
+            if (image.Orientation is Orientation.LeftTop or Orientation.RightTop
+                or Orientation.RightBottom or Orientation.LeftBottom)
+            {
+                (width, height) = (height, width);
+            }
+
+            // Two full-size rotations can exhaust the shared pixel cache
+            image.Resize(new MagickGeometry(LARGE_EDGE, LARGE_EDGE) { Greater = true });
+            image.AutoOrient();
+            if (image.TransformColorSpace(ColorProfiles.SRGB) == false)
+            {
+                image.ColorSpace = ColorSpace.sRGB;
+            }
+
+            image.Strip();
+            var large = WriteWebP(image, LARGE_QUALITY);
+
+            image.Resize(new MagickGeometry(SMALL_EDGE, SMALL_EDGE) { Greater = true });
+            var small = WriteWebP(image, SMALL_QUALITY);
+            return new RenderedPhoto(width, height, large, small);
         }
         catch (MagickException exception)
         {
             throw new UnreadablePhotoException(exception.Message);
         }
+    }
+
+    private RenderedRendition WriteWebP(MagickImage image, uint quality)
+    {
+        image.Quality = quality;
+        return new RenderedRendition((int)image.Width, (int)image.Height, image.ToByteArray(MagickFormat.WebP));
     }
 
     private MagickFormat GetMagickFormat(PhotoFormat format)

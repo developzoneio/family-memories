@@ -3,8 +3,8 @@
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
-> v1.1.0, v1.2.0, v1.2.1 and **v1.2.2 approved 2026-12-15** (stated in session; issue #99)  
-> **Version:** 1.2.2  
+> v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session; issue #99); **v1.2.3 approved in session**<br>
+> **Version:** 1.2.3<br>
 > **Last updated:** 2026-12-15
 
 ## 1. How it works
@@ -41,7 +41,7 @@ on 2026-12-15.
 | DEC-508 | **The HEIC test photo is generated,** laid out as phones store one: portrait, stored sideways with a rotation, in tiles. `tests/fixtures/photos/README.md` says how. **A real iPhone photo is checked with `check-photo` before T5-403**, outside the repository, and is never committed. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one, and the maintainer has no iPhone at hand (2026-12-15). A generated file has no licence and no personal data (NFR-505), but does not prove that Apple's own files decode; the later check does (R-502). |
 | DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
 | DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. |
-| DEC-511 | **A `check-photo <photo> [<new WebP file>]` command in the API**, started like `set-admin`, reads one HEIC photo and reports its upright size and the WebP made from it. It writes the WebP only to the file named, so that a person can look at it. It needs no database, and no page or route reaches it. | T-1 must prove the decoder that is really released. A separate test program could use another version of the library or of the system. |
+| DEC-511 | **A `check-photo <photo> [<new WebP file>]` command in the API**, started like `set-admin`, uses the rendition renderer on one HEIC photo. It reports the upright size and the large WebP, and writes that WebP only to the file named. It needs no database, and no page or route reaches it. | T-1 must prove the renderer that is really released. |
 
 ## 3. Data
 
@@ -122,8 +122,14 @@ that lists every route therefore covers these too (FR-514).
 - For each photo: read the original with its format given explicitly and Magick.NET's resource limits set (20,000 px per
   side, 100 megapixels, 1 GiB of memory, no temporary disk files). The library refuses a photo that equals its area limit,
   so that setting is 100,000,001. The limits hold for the whole process: both photos share the 1 GiB. Then
-  turn it upright; convert to sRGB; remove every profile and metadata; shrink to 2048 px on the long edge, never
-  enlarging; write WebP 82; shrink that to 400 px and write WebP 75 (FR-506, FR-507, DEC-509).
+  shrink to 2048 px on the long edge, never enlarging; turn it upright; convert to sRGB; remove every profile and
+  metadata; write WebP 82; shrink those pixels to 400 px, never enlarging, and write WebP 75 (FR-506, FR-507, DEC-509).
+  Shrinking first lets two rotated 100-megapixel photos render together within the shared pixel-cache limit.
+- When the decoder can recover a cut-off JPEG or HEIC, use those pixels. Missing areas may be blank or grey. JPEG can
+  report a warning and HEIC can decode without one. A cut-off PNG that cannot be decoded fails. Keep the original
+  in every case.
+- Write both WebPs to separate temporary files in `incoming/` before moving them to their final paths in
+  `renditions/`. Each move replaces the old file. Only mark the photo `Ready` after both moves succeed.
 - Success sets `Ready`, the dimensions and `renditions_bytes`. A failure increments `attempts`; after the third it sets
   `Failed` with a short `failure` code (FR-509). Logs name the photo ID and the code only (NFR-504).
 - At startup, every `Ready` photo whose rendition files are missing goes back to `Processing` with its tries reset
@@ -252,3 +258,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-15 | 1.2.0 | The HEIC test photo is generated, and a real iPhone photo is checked before T5-403 (DEC-508, R-502, §9); `check-photo` can write its WebP to a file (DEC-511). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.1 | Clarified while building T5-102 and T5-103: the tries are counted from the first one (DEC-505); HEIC image sequences are refused (§5); `Photos:Folder` must be a full path, and a leftover that cannot be deleted does not stop the API (§4). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.2 | Clarified while building T5-104 and T5-105 (§5): the codes of refusals, with one for everything that gets 422; the original is kept when its row cannot be saved; storing finishes after a disconnection; retrying a photo that has not failed; a file that cannot be deleted; where the used space comes from. **Approved** by the project maintainer. |
+| 2026-12-15 | 1.2.3 | Shrink before orientation and colour conversion, keep decodable pixels in cut-off photos, and stage both WebPs before replacing them (§6). Use the renderer in `check-photo` (DEC-511). Slice 2 uses two pull requests (tasks §1). **Approved** by the project maintainer. |
