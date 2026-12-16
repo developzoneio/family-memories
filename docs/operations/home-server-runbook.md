@@ -1,15 +1,16 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); **v1.6.0 approved 2026-12-16** (issue #103)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-16
 
 Sets up the Family Memories server, releases a version, and restores the database and photo originals. Its scripts are in
 [`infra/home-server/`](../../infra/home-server/).
 
 - Follow the steps in order, on the server. Commands run in **PowerShell**, opened normally unless a step says
-  **as administrator**. It is included in Windows.
+  **as administrator**. It is included in Windows. Do not use **PowerShell ISE**: it turns Docker's progress messages
+  into errors, and `release.ps1` stops at `Download`.
 - Steps 1 to 9 and the restore of Section 5 were run on the server (issue #66), and every label in them was confirmed
   there. The scripts were also tried on a development computer.
 - **This repository is public.** Never put a password, a token, the real domain or a screenshot showing one here, in an
@@ -88,8 +89,9 @@ backup task.
    `release.ps1 <sha> -BackupDestination '<backup-folder>'`. Without it, the backup looks for a drive labelled
    `FM-BACKUP`, finds none and fails. If Windows gives the drive another letter, use the new path.
 3. The backup keeps the newest 30 database dumps. `<backup-folder>\photos\originals` holds the original photos.
-   Originals removed from the site move to `photos\deleted\<yyyyMMdd>` and are kept until their archive day is
-   older than the oldest retained dump. Both folders preserve the year and month of each original. The site
+   Originals deleted on the site move to `photos\deleted\<yyyyMMdd>` and are kept until their archive day is
+   older than the oldest retained dump. An original that is missing without having been deleted on the site is not
+   moved: the backup fails instead (Section 4). Both folders preserve the year and month of each original. The site
    rebuilds the WebPs from the originals.
 
 ### Step 5 — Create the alerts
@@ -138,8 +140,9 @@ FM_PHOTO_FOLDER='D:/FamilyMemoriesPhotos'
 ```
 
 Create the chosen folder before the first photo release so you can check its permissions (C-17).
-`release.ps1` also creates it if it is missing. If you are moving a folder that already holds photos, stop the app
-and copy the existing folder before changing this setting.
+`release.ps1` also creates it if it is missing, but only while the site has no photos. Later, a missing folder stops
+the release: check `FM_PHOTO_FOLDER`, and that its disk is connected. If you are moving a folder that already holds
+photos, stop the app and copy the existing folder before changing this setting.
 
 ### Step 9 — First release
 
@@ -246,8 +249,40 @@ Delete the invented photos from the site and confirm they disappear.
 | The new version is broken | `release.ps1 <previous-sha> -BackupDestination '<backup-folder>'`. Do not touch the database: the previous version works with the new schema |
 | A migration is wrong, data intact | Release a corrective migration |
 | Data is lost or damaged | Section 5 |
+| The backup says that photos need attention | See below. `release.ps1` also stops until this is solved |
 | The Admin's username or password is forgotten | Step 13, item 1, with new ones. It signs the Admin out on every device |
 | The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it |
+
+### The backup says that photos need attention
+
+The backup compares the originals on the server and on the drive with the database. If something is wrong, it names the
+photos, sends the failure ping, and moves or erases nothing on the drive. The database is still backed up, and the older
+backups stay until the problem is solved.
+
+**If it names many photos,** check first that `FM_PHOTO_FOLDER` in `C:\FamilyMemories\.env` is the right folder and that
+its disk is connected. Otherwise, for each photo:
+
+| Message | Action |
+|---|---|
+| `the original is missing on the server; a copy is ...` | Copy it back with the commands below |
+| `the original is missing on the server; the drive has no copy` | The original is lost. Ask the person who uploaded it to delete the photo on the site and upload it again |
+| `the original on the server is damaged` | It was damaged before its first backup. Ask the person who uploaded it to delete the photo and upload it again |
+| `its copy on the drive has the wrong size` | Move the named file out of the backup folder. The next backup copies the original again |
+
+```powershell
+$id = Read-Host 'ID of the photo'
+$backup = Join-Path '<backup-folder>' 'photos'
+$photoFolder = Read-Host 'Full path of the photo folder of the server'
+$copy = Get-ChildItem -LiteralPath $backup -Recurse -File -Filter "$id.*" | Select-Object -First 1
+if ($null -eq $copy) { throw 'The drive has no copy of this photo.' }
+$month = Join-Path $photoFolder "originals\$($copy.Directory.Parent.Name)\$($copy.Directory.Name)"
+New-Item -ItemType Directory $month -Force | Out-Null
+Copy-Item -LiteralPath $copy.FullName -Destination $month
+```
+
+Then run the backup again. It must succeed.
+
+A warning that a photo `was deleted during the backup, before it was ever copied` needs no action.
 
 ## 5. Restore the database and photos
 
@@ -436,3 +471,4 @@ Read 2026-12-10:
 | 2026-12-14 | 1.4.1 | C-12: a result other than `0x0` also means the ping did not reach Healthchecks.io, because `ping.ps1` now fails when it cannot send it (issue #67). The status records the approval of v1.4.0 by pull request #91. |
 | 2026-12-14 | 1.4.2 | Step 4: the drive stays unencrypted when photos arrive, by the approval of SPEC-005 (issue #94). |
 | 2026-12-15 | 1.5.0 | Add the photo folder, original-photo backup and restore, and checks C-16 through C-18 (SPEC-005 #102). **Approved** by the project maintainer in session. |
+| 2026-12-16 | 1.6.0 | What to do when the backup says that photos need attention, and how to copy an original back (Section 4); which originals move to `deleted` (Step 4); when a release creates the photo folder (Step 8); no PowerShell ISE. SPEC-005 plan v1.3.0, issue #103. **Approved** by the project maintainer in session. |
