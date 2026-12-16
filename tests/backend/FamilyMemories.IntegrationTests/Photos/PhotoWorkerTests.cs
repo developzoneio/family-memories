@@ -88,12 +88,13 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
         var firstTry = _clock.GetUtcNow();
         using var worker = CreateFactory(folder);
         using var client = worker.CreateClient();
-        await WaitForAsync(uploads, id, photo => photo.Attempts == 1);
+        // A try is counted when it starts. It has ended when the photo is no longer locked.
+        await WaitForAsync(uploads, id, photo => photo.Attempts == 1 && photo.LockedUntil is null);
         Assert.Equal(firstTry.AddMinutes(1), (await FindAsync(id)).NextAttemptAt);
 
         // The second attempt starts late. The third is still scheduled from the first attempt.
         _clock.Advance(TimeSpan.FromMinutes(2));
-        await WaitForAsync(uploads, id, photo => photo.Attempts == 2);
+        await WaitForAsync(uploads, id, photo => photo.Attempts == 2 && photo.LockedUntil is null);
         Assert.Equal(firstTry.AddMinutes(10), (await FindAsync(id)).NextAttemptAt);
 
         _clock.Advance(TimeSpan.FromMinutes(8));
@@ -114,7 +115,7 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
         using var retrying = new Device(worker) { Token = uploader.Token };
         using var retry = await retrying.SendAsync(HttpMethod.Post, $"{Uploads.PATH}/{id}/retry");
         Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
-        await WaitForAsync(uploads, id, photo => photo.State == PhotoState.Processing && photo.Attempts == 1);
+        await WaitForAsync(uploads, id, photo => photo.Attempts == 1 && photo.LockedUntil is null);
         Assert.Equal(firstTry.AddMinutes(11), (await FindAsync(id)).NextAttemptAt);
     }
 
