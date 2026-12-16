@@ -14,6 +14,8 @@ public sealed class PhotoRenditionQueue(
     TimeProvider clock,
     ILogger<PhotoRenditionQueue> logger)
 {
+    private const string INTERRUPTED = "interrupted";
+
     private static readonly TimeSpan _lease = TimeSpan.FromMinutes(5);
 
     public async Task RequeueMissingAsync(CancellationToken cancellationToken)
@@ -41,13 +43,20 @@ public sealed class PhotoRenditionQueue(
 
     public async Task<bool> RunNextAsync(CancellationToken cancellationToken)
     {
+        await GiveUpInterruptedAsync(cancellationToken);
+
+        // The try is counted here, and not with its result: a process that ends while rendering has no result. The next
+        // tries are planned from the first one.
         var now = clock.GetUtcNow();
         var processing = nameof(PhotoState.Processing);
         var claims = await context.Photos.FromSql($"""
-            UPDATE photos SET locked_until = {now + _lease}
+            UPDATE photos SET
+                locked_until = {now + _lease},
+                next_attempt_at = CASE WHEN attempts = 0 THEN {now} ELSE next_attempt_at END,
+                attempts = attempts + 1
             WHERE id = (
                 SELECT id FROM photos
-                WHERE state = {processing} AND next_attempt_at <= {now}
+                WHERE state = {processing} AND next_attempt_at <= {now} AND attempts < {RetrySchedule.MAX_ATTEMPTS}
                     AND (locked_until IS NULL OR locked_until <= {now})
                 ORDER BY next_attempt_at, id
                 LIMIT 1
@@ -60,12 +69,40 @@ public sealed class PhotoRenditionQueue(
             return false;
         }
 
-        await ProcessAsync(claim, cancellationToken);
+        await ProcessAsync(claim);
         return true;
     }
 
-    private async Task ProcessAsync(Photo claim, CancellationToken cancellationToken)
+    /// <summary>
+    /// Fails the photos whose last try was started and never ended. One that is still being rendered keeps its row
+    /// locked, and is skipped.
+    /// </summary>
+    private async Task GiveUpInterruptedAsync(CancellationToken cancellationToken)
     {
+        var now = clock.GetUtcNow();
+        var photos = await context.Photos.FromSql($"""
+            UPDATE photos SET state = {nameof(PhotoState.Failed)}, failure = {INTERRUPTED},
+                next_attempt_at = NULL, locked_until = NULL
+            WHERE id IN (
+                SELECT id FROM photos
+                WHERE state = {nameof(PhotoState.Processing)} AND attempts >= {RetrySchedule.MAX_ATTEMPTS}
+                    AND (locked_until IS NULL OR locked_until <= {now})
+                FOR UPDATE SKIP LOCKED
+            )
+            RETURNING *
+            """).AsNoTracking().ToListAsync(cancellationToken);
+        foreach (var photo in photos)
+        {
+            logger.LogWarning("Photo rendition attempt failed. PhotoId={PhotoId} Code={Code}", photo.Id, INTERRUPTED);
+        }
+    }
+
+    /// <summary>
+    /// It cannot be cancelled: rendering cannot stop halfway, and at shutdown its result is still worth saving.
+    /// </summary>
+    private async Task ProcessAsync(Photo claim)
+    {
+        var cancellationToken = CancellationToken.None;
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var processing = nameof(PhotoState.Processing);
 
@@ -98,14 +135,11 @@ public sealed class PhotoRenditionQueue(
         }
         else
         {
-            var attempts = claim.Attempts + 1;
-            var anchor = attempts == 1 ? claim.LockedUntil - _lease : claim.NextAttemptAt;
-            var next = anchor + schedule.GetDelayAfter(attempts);
+            var next = claim.NextAttemptAt + schedule.GetDelayAfter(claim.Attempts);
             var state = next.HasValue ? PhotoState.Processing : PhotoState.Failed;
             var finalFailure = next.HasValue ? null : failure;
             await row.ExecuteUpdateAsync(update => update
                 .SetProperty(photo => photo.State, state)
-                .SetProperty(photo => photo.Attempts, attempts)
                 .SetProperty(photo => photo.NextAttemptAt, next)
                 .SetProperty(photo => photo.LockedUntil, (DateTimeOffset?)null)
                 .SetProperty(photo => photo.Failure, finalFailure),

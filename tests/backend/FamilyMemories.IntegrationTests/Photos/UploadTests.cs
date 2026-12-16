@@ -143,6 +143,15 @@ public sealed class UploadTests : IClassFixture<MigratedDatabase>, IDisposable
     }
 
     [Fact]
+    public async Task Upload_WithOversizedMetadata_IsRefused()
+    {
+        await AssertRefusedAsync(
+            _photos.CreatePngWith(("zTXt", _photos.Compress("key\0\0", 9 * 1024 * 1024))),
+            HttpStatusCode.UnprocessableEntity,
+            UNREADABLE);
+    }
+
+    [Fact]
     public async Task Upload_OfExactlyTheLargestSize_IsStored()
     {
         var (_, device) = await _uploads.EnterAsync();
@@ -174,6 +183,33 @@ public sealed class UploadTests : IClassFixture<MigratedDatabase>, IDisposable
             using var response = await device.SendAsync(HttpMethod.Post, Uploads.PATH, content);
 
             await _uploads.AssertRefusedAsync(response, HttpStatusCode.BadRequest, MISSING);
+            AssertNothingStored();
+        }
+    }
+
+    [Theory]
+    [InlineData(70, HttpStatusCode.Created)]
+    [InlineData(71, HttpStatusCode.BadRequest)]
+    [InlineData(5000, HttpStatusCode.BadRequest)]
+    public async Task Upload_WithAFormBoundary_IsStoredOnlyUpToItsLongestLength(int length, HttpStatusCode status)
+    {
+        var boundary = new string('b', length);
+        using var body = new MemoryStream();
+        body.Write(System.Text.Encoding.ASCII.GetBytes(
+            $"--{boundary}\r\nContent-Disposition: form-data; name=\"{Uploads.FIELD}\"; filename=\"x.jpg\"\r\n\r\n"));
+        body.Write(_photos.CreateJpeg());
+        body.Write(System.Text.Encoding.ASCII.GetBytes($"\r\n--{boundary}--\r\n"));
+        using var content = new ByteArrayContent(body.ToArray());
+        content.Headers.TryAddWithoutValidation("Content-Type", $"multipart/form-data; boundary={boundary}");
+        var (_, device) = await _uploads.EnterAsync();
+        using var _ = device;
+
+        using var response = await device.SendAsync(HttpMethod.Post, Uploads.PATH, content);
+
+        Assert.Equal(status, response.StatusCode);
+        if (status == HttpStatusCode.BadRequest)
+        {
+            await _uploads.AssertRefusedAsync(response, status, MISSING);
             AssertNothingStored();
         }
     }

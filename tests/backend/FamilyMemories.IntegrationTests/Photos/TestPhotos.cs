@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Text;
 using ImageMagick;
 
 namespace FamilyMemories.IntegrationTests.Photos;
@@ -12,6 +14,8 @@ public sealed class TestPhotos
     private const int PNG_HEIGHT_START = 20;
     private const int PNG_CHECKED_START = 12;
     private const int PNG_CHECKSUM_START = 29;
+    private const int PNG_HEADER_END = 33;
+    private const int BOX_HEADER = 8;
 
     public static TestPhotos Instance { get; } = new();
 
@@ -59,6 +63,134 @@ public sealed class TestPhotos
         BinaryPrimitives.WriteUInt32BigEndian(
             photo.AsSpan(PNG_CHECKSUM_START), GetPngChecksum(photo.AsSpan(PNG_CHECKED_START..PNG_CHECKSUM_START)));
         return photo;
+    }
+
+    /// <summary>
+    /// A photo with these chunks of metadata, each as its type and its data.
+    /// </summary>
+    public byte[] CreatePngWith(params IEnumerable<(string Type, byte[] Data)> chunks)
+    {
+        var photo = CreatePng();
+        using var result = new MemoryStream();
+        result.Write(photo.AsSpan(..PNG_HEADER_END));
+        foreach (var (type, data) in chunks)
+        {
+            byte[] content = [.. Encoding.ASCII.GetBytes(type), .. data];
+            WriteNumber(result, (uint)data.Length);
+            result.Write(content);
+            WriteNumber(result, GetPngChecksum(content));
+        }
+
+        result.Write(photo.AsSpan(PNG_HEADER_END..));
+        return result.ToArray();
+    }
+
+    /// <summary>
+    /// The data of a compressed PNG chunk: what comes before the compressed part, and how long that part expands to.
+    /// </summary>
+    public byte[] Compress(string start, int expandedLength)
+    {
+        using var result = new MemoryStream();
+        result.Write(Encoding.Latin1.GetBytes(start));
+        using (var compressed = new ZLibStream(result, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            compressed.Write(Enumerable.Repeat((byte)'a', expandedLength).ToArray());
+        }
+
+        return result.ToArray();
+    }
+
+    public byte[] CreateJpegWithComments(int count)
+    {
+        var photo = CreateJpeg();
+
+        // After the start of the image: the marker of a comment, its length, and one letter
+        return [.. photo[..2], .. Enumerable.Repeat<byte[]>([0xFF, 0xFE, 0, 3, (byte)'x'], count).SelectMany(x => x),
+            .. photo[2..]];
+    }
+
+    /// <summary>
+    /// The HEIC photo with one more piece of metadata, which names the same bytes of the file again and again.
+    /// </summary>
+    public byte[] CreateHeicWithRepeatedMetadata(int length, int repeats)
+    {
+        const ushort item = 1000;
+        var photo = Heic;
+        var metaStart = ReadNumber(photo, 0);
+        var metaEnd = metaStart + ReadNumber(photo, metaStart);
+        using var result = new MemoryStream();
+
+        // The old box becomes free space, so that everything after it stays in its place
+        result.Write(photo.AsSpan(..metaEnd));
+        result.Position = metaStart + 4;
+        result.Write("free"u8);
+        result.Position = result.Length;
+        result.Write(photo.AsSpan(metaEnd..));
+        var dataStart = (uint)result.Length + BOX_HEADER;
+        WriteBox(result, "mdat", Enumerable.Repeat((byte)'x', length).ToArray());
+
+        using var meta = new MemoryStream();
+        meta.Write(photo.AsSpan(metaStart + BOX_HEADER, 4));
+        for (var start = metaStart + BOX_HEADER + 4; start < metaEnd; start += ReadNumber(photo, start))
+        {
+            var type = Encoding.ASCII.GetString(photo, start + 4, 4);
+            using var box = new MemoryStream();
+            box.Write(photo.AsSpan((start + BOX_HEADER)..(start + ReadNumber(photo, start))));
+            switch (type)
+            {
+                case "iloc":
+                    AddOne(box, countStart: 6);
+                    box.Write([item >> 8, item & 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte)repeats]);
+                    for (var repeat = 0; repeat < repeats; repeat++)
+                    {
+                        WriteNumber(box, dataStart);
+                        WriteNumber(box, (uint)length);
+                    }
+
+                    break;
+                case "iinf":
+                    AddOne(box, countStart: 4);
+                    WriteBox(box, "infe",
+                        [2, 0, 0, 0, item >> 8, item & 0xFF, 0, 0, .. "mime\0application/rdf+xml\0\0"u8]);
+                    break;
+                case "iref":
+                    // It describes the main image, whose number the box "pitm" holds
+                    var main = photo.AsSpan().IndexOf("pitm"u8) + 8;
+                    WriteBox(box, "cdsc", [item >> 8, item & 0xFF, 0, 1, photo[main], photo[main + 1]]);
+                    break;
+            }
+
+            WriteBox(meta, type, box.ToArray());
+        }
+
+        WriteBox(result, "meta", meta.ToArray());
+        return result.ToArray();
+    }
+
+    private static int ReadNumber(byte[] data, int start)
+    {
+        return (int)BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(start));
+    }
+
+    private static void WriteNumber(Stream stream, uint value)
+    {
+        Span<byte> bytes = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(bytes, value);
+        stream.Write(bytes);
+    }
+
+    private static void WriteBox(Stream stream, string type, byte[] content)
+    {
+        WriteNumber(stream, (uint)content.Length + BOX_HEADER);
+        stream.Write(Encoding.ASCII.GetBytes(type));
+        stream.Write(content);
+    }
+
+    private static void AddOne(MemoryStream box, int countStart)
+    {
+        // The fixture has fewer than 255 items
+        box.GetBuffer()[countStart + 1]++;
+        box.Position = box.Length;
     }
 
     private byte[] Create(MagickFormat format)

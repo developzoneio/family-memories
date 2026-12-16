@@ -14,6 +14,9 @@ readonly IMAGE="${1:-family-memories:local}"
 readonly RUN_ID="fm-image-check-$$"
 readonly COMMIT="$(git rev-parse HEAD)"
 readonly POSTGRES="$(sed -nE 's/^ *image: *(postgres:[^[:space:]]+).*/\1/p' infra/compose.dev.yml)"
+# The application runs here with the limits of the home server
+readonly MEMORY="$(sed -nE 's/^ *mem_limit: *([0-9]+[mg]).*/\1/p' infra/home-server/compose.yml)"
+readonly LIMITS=(--memory "${MEMORY:?compose.yml has no mem_limit}" --cap-drop ALL --security-opt no-new-privileges:true)
 readonly CONNECTION="Host=db;Database=family_memories;Username=check;Password=check"
 
 cleanup() {
@@ -75,7 +78,7 @@ docker run --rm --entrypoint grep "$IMAGE" -qi libde265 /app/licenses/Magick.NET
 
 echo "==> Image: reads a HEIC photo"
 # Copied and not mounted: mounting a Windows folder needs a different path in Git Bash
-docker create --name "$RUN_ID-photo" "$IMAGE" check-photo /tmp/portrait.heic /tmp/portrait.webp >/dev/null
+docker create --name "$RUN_ID-photo" "${LIMITS[@]}" "$IMAGE" check-photo /tmp/portrait.heic /tmp/portrait.webp >/dev/null
 docker cp --quiet tests/fixtures/photos/portrait.heic "$RUN_ID-photo:/tmp/portrait.heic"
 photo="$(docker start --attach "$RUN_ID-photo" 2>&1)" || fail "the HEIC photo: $photo"
 [[ "$photo" == *"upright: 3024 x 4032 px. WebP: 1536 x 2048 px"* ]] || fail "the HEIC photo has the wrong size: $photo"
@@ -101,7 +104,7 @@ second="$(migrate 2>&1)" || fail "the second migration run: $second"
 [[ "$second" == *"already up to date"* ]] || fail "the second migration run changed something: $second"
 
 echo "==> Image: pages and health"
-docker run --detach --name "$RUN_ID-app" --network "$RUN_ID" --publish 127.0.0.1::8080 \
+docker run --detach --name "$RUN_ID-app" --network "$RUN_ID" --publish 127.0.0.1::8080 "${LIMITS[@]}" \
     --tmpfs /data/photos --env Photos__Folder=/data/photos \
     --env ConnectionStrings__Database="$CONNECTION" "$IMAGE" >/dev/null
 port="$(docker port "$RUN_ID-app" 8080/tcp | sed 's/.*://')"
