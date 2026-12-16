@@ -1,4 +1,3 @@
-using System.Data.Common;
 using FamilyMemories.Infrastructure.Photos;
 
 namespace FamilyMemories.Api.Photos;
@@ -23,9 +22,11 @@ public sealed class PhotoRenditionWorker(
                 await queue.RequeueMissingAsync(stoppingToken);
                 break;
             }
-            catch (DbException)
+            catch (Exception exception) when (IsShutdown(exception, stoppingToken) == false)
             {
-                logger.LogWarning("The photo worker could not check for missing renditions.");
+                // Not the exception itself: its text could hold a path
+                logger.LogWarning(
+                    "The photo worker could not check for missing renditions. Error={Error}", exception.GetType().Name);
                 await Task.Delay(_pollInterval, stoppingToken);
             }
         }
@@ -46,12 +47,22 @@ public sealed class PhotoRenditionWorker(
                     continue;
                 }
             }
-            catch (DbException)
+            catch (Exception exception) when (IsShutdown(exception, stoppingToken) == false)
             {
-                logger.LogWarning("The photo worker could not reach or update the photo queue.");
+                logger.LogWarning(
+                    "The photo worker could not reach or update the photo queue. Error={Error}",
+                    exception.GetType().Name);
             }
 
             await wakeup.WaitAsync(_pollInterval, stoppingToken);
         }
+    }
+
+    /// <summary>
+    /// Any other error must not leave the worker, because .NET would then stop the whole application.
+    /// </summary>
+    private bool IsShutdown(Exception exception, CancellationToken stoppingToken)
+    {
+        return exception is OperationCanceledException && stoppingToken.IsCancellationRequested == true;
     }
 }

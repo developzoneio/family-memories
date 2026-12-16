@@ -12,6 +12,9 @@ public sealed class PhotoForm
 {
     private const string FIELD = "photo";
 
+    // RFC 2046 section 5.1.1
+    private const int MAX_BOUNDARY = 70;
+
     private readonly MultipartReader _reader;
 
     private PhotoForm(MultipartReader reader, Stream photo)
@@ -26,7 +29,7 @@ public sealed class PhotoForm
     {
         if (MediaTypeHeaderValue.TryParse(request.ContentType, out var type) == false
             || type.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase) == false
-            || HeaderUtilities.RemoveQuotes(type.Boundary).Value is not { Length: > 0 } boundary)
+            || HeaderUtilities.RemoveQuotes(type.Boundary).Value is not { Length: > 0 and <= MAX_BOUNDARY } boundary)
         {
             throw new PhotoMissingException();
         }

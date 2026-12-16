@@ -6,6 +6,8 @@ using FamilyMemories.Infrastructure.Photos;
 using FamilyMemories.IntegrationTests.Access;
 using FamilyMemories.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace FamilyMemories.IntegrationTests.Photos;
 
@@ -64,7 +66,9 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
         await restored.WaitUntilAsync(
             async () => (await FindAsync(id)).State == PhotoState.Ready && restored.FindFiles("renditions").Length == 2,
             "the missing rendition was rebuilt");
-        Assert.Equal(0, (await FindAsync(id)).Attempts);
+
+        // The tries started again from zero, and this one counts
+        Assert.Equal(1, (await FindAsync(id)).Attempts);
         Assert.Equal(SHA256.HashData(jpeg), SHA256.HashData(await File.ReadAllBytesAsync(original, Cancellation)));
     }
 
@@ -171,6 +175,105 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
         await WaitForAsync(uploads, held, photo => photo.State == PhotoState.Ready);
     }
 
+    [Fact]
+    public async Task InterruptedTries_AreCountedAndEndAsFailed()
+    {
+        using var folder = new TemporaryFolder();
+        var renderer = new InterruptedRenderer();
+        using var factory = CreateFactory(folder, renderer: renderer);
+        var uploads = CreateUploads(factory);
+        var (_, device) = await uploads.EnterAsync();
+        using var _ = device;
+
+        var id = await uploads.StoreAsync(device, TestPhotos.Instance.CreateJpeg());
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            await uploads.WaitUntilAsync(() => Task.FromResult(renderer.Calls == attempt), $"try {attempt} started");
+            var tried = await FindAsync(id);
+            Assert.Equal((PhotoState.Processing, attempt), (tried.State, tried.Attempts));
+            _clock.Advance(TimeSpan.FromMinutes(10));
+        }
+
+        await WaitForAsync(uploads, id, photo => photo.State == PhotoState.Failed);
+        var failed = await FindAsync(id);
+        Assert.Equal("interrupted", failed.Failure);
+        Assert.Null(failed.NextAttemptAt);
+        Assert.Null(failed.LockedUntil);
+        Assert.Equal(3, renderer.Calls);
+        Assert.DoesNotContain(factory.Logs.Entries, entry =>
+            $"{entry.Message} {entry.Exception}".Contains(InterruptedRenderer.SECRET, StringComparison.Ordinal));
+
+        using var retry = await device.SendAsync(HttpMethod.Post, $"{Uploads.PATH}/{id}/retry");
+        Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
+        await uploads.WaitUntilAsync(() => Task.FromResult(renderer.Calls == 4), "the uploader's try started");
+    }
+
+    [Fact]
+    public async Task LastTry_StillRendering_IsLeftAloneByAnotherHost()
+    {
+        using var folder = new TemporaryFolder();
+        using var renderer = new PausingRenderer();
+        using var setup = CreateFactory(folder, runWorker: false);
+        var uploads = CreateUploads(setup);
+        var (_, device) = await uploads.EnterAsync();
+        using var _ = device;
+        var id = await uploads.StoreAsync(device, TestPhotos.Instance.CreateJpeg());
+        await using (var context = _database.CreateContext())
+        {
+            await context.Database.ExecuteSqlAsync($"UPDATE photos SET attempts = 2 WHERE id = {id}", Cancellation);
+        }
+
+        using var first = CreateFactory(folder, renderer: renderer);
+        using var firstClient = first.CreateClient();
+        try
+        {
+            await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+            _clock.Advance(TimeSpan.FromMinutes(6));
+            using var second = CreateFactory(folder);
+            var otherUploads = CreateUploads(second);
+            var (_, other) = await otherUploads.EnterAsync();
+            using var __ = other;
+            var available = await otherUploads.StoreAsync(other, TestPhotos.Instance.CreateJpeg());
+            await WaitForAsync(uploads, available, photo => photo.State == PhotoState.Ready);
+            Assert.Equal(PhotoState.Processing, (await FindAsync(id)).State);
+        }
+        finally
+        {
+            renderer.Release();
+        }
+
+        await WaitForAsync(uploads, id, photo => photo.State == PhotoState.Ready);
+    }
+
+    [Fact]
+    public async Task Shutdown_KeepsThePhotoThatIsBeingRendered()
+    {
+        using var folder = new TemporaryFolder();
+        using var renderer = new PausingRenderer();
+        var factory = CreateFactory(folder, renderer: renderer);
+        var uploads = CreateUploads(factory);
+        var (_, device) = await uploads.EnterAsync();
+        using var _ = device;
+        var id = await uploads.StoreAsync(device, TestPhotos.Instance.CreateJpeg());
+        await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+        var stopping = factory.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+
+        var stopped = Task.Run(factory.Dispose, Cancellation);
+        try
+        {
+            await uploads.WaitUntilAsync(
+                () => Task.FromResult(stopping.IsCancellationRequested), "the host is stopping");
+        }
+        finally
+        {
+            renderer.Release();
+        }
+
+        await stopped;
+        var photo = await FindAsync(id);
+        Assert.Equal((PhotoState.Ready, 1), (photo.State, photo.Attempts));
+    }
+
     private ApiFactory CreateFactory(TemporaryFolder folder, bool runWorker = true, IPhotoRenderer? renderer = null)
     {
         return new ApiFactory(_database.ConnectionString)
@@ -197,6 +300,30 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
     private Task WaitForAsync(Uploads uploads, Guid id, Func<Photo, bool> condition)
     {
         return uploads.WaitUntilAsync(async () => condition(await FindAsync(id)), $"photo {id} to change state");
+    }
+
+    /// <summary>
+    /// Leaves a photo as a process that ends while rendering would: claimed, and with no result.
+    /// </summary>
+    private sealed class InterruptedRenderer : IPhotoRenderer
+    {
+        public const string SECRET = "the text of the error";
+
+        private readonly MagickPhotoRenderer _inner = new();
+        private int _calls;
+
+        public int Calls => Volatile.Read(ref _calls);
+
+        public (long Width, long Height) ReadSize(string filePath, PhotoFormat format)
+        {
+            return _inner.ReadSize(filePath, format);
+        }
+
+        public RenderedPhoto Render(string filePath, PhotoFormat format)
+        {
+            Interlocked.Increment(ref _calls);
+            throw new InvalidOperationException(SECRET);
+        }
     }
 
     private sealed class PausingRenderer : IPhotoRenderer, IDisposable

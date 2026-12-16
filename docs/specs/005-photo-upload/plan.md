@@ -3,9 +3,10 @@
 > **Milestone:** 4 — Photo upload and renditions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
-> v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session; issue #99); **v1.2.3 approved in session**<br>
-> **Version:** 1.2.3<br>
-> **Last updated:** 2026-12-15
+> v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session; issue #99); v1.2.3 approved in session;
+> **v1.3.0 approved 2026-12-16** (stated in session; issue #103)<br>
+> **Version:** 1.3.0<br>
+> **Last updated:** 2026-12-16
 
 ## 1. How it works
 
@@ -27,15 +28,15 @@ The API answers as soon as the original is stored (FR-508). Renditions are made 
 ## 2. Plan decisions
 
 Decided by the maintainer on 2026-12-14 ("all recommended"). DEC-508, the side limit of DEC-509, and DEC-511 were decided
-on 2026-12-15.
+on 2026-12-15. DEC-503 and DEC-505 were revised in v1.3.0.
 
 | ID | Decision | Why, and what was not chosen |
 |---|---|---|
 | DEC-501 | **Magick.NET** (`Magick.NET-Q8-AnyCPU` 15.x, Apache-2.0) reads JPEG, PNG and HEIC, and writes WebP. | Checked on 2026-12-14 in a Linux .NET 10 container: its built-in ImageMagick lists the `heic` and `webp` delegates, reads HEIC and writes WebP. Nothing to install in the image. NetVips' prebuilt libvips has no HEVC decoder; ImageSharp and SkiaSharp do not read HEIC. Ubuntu's `libheif` with its HEVC plugin is the fallback if a real iPhone photo does not decode (T-1, §9). Resolves OQ-B03 and part of OQ-514. |
 | DEC-502 | **Photos live in a Windows folder mounted into the container,** `<photo-folder>`, by default `C:\FamilyMemories\photos`. | The folder inherits the protection already checked by C-05, and the backup copies it with ordinary Windows tools. If C: is not the large disk, the runbook places it on that disk with the same protection. A Docker volume would hide the files inside Docker's virtual disk. Resolves OQ-B04. |
-| DEC-503 | **The backup copies only new originals.** An original no longer on the server moves on the drive to `photos\deleted\<date>`, and is erased once it is older than the oldest kept database backup. | Every one of the 30 kept database backups can still be restored with all its photos (FR-516). Erasing at once would break older backups; never erasing would keep deleted photos forever. Resolves OQ-511. |
+| DEC-503 | **The backup copies only new originals.** An original that is neither on the server nor in the new database dump moves on the drive to `photos\deleted\<date>`, and is erased once it is older than the oldest kept database backup. **An original that the database still lists but the server lacks is lost, not deleted:** nothing is moved or erased, and the backup fails (§8). | Every one of the 30 kept database backups can still be restored with all its photos (FR-516). Erasing at once would break older backups; never erasing would keep deleted photos forever. The database says which photos were deleted; a missing file alone does not, and the drive may hold the last copy. Resolves OQ-511. |
 | DEC-504 | **One ordinary request per photo,** with upload progress. Uploading in pieces is added only if the slow-upload test fails (§9, R-501). | Simplest code that fits every limit of the path (spec §2). Resolves OQ-512, subject to the test. |
-| DEC-505 | **The photo's state lives in its own row; one background worker in the API** handles 2 photos at a time, with 3 tries: at once, then 1 minute and 10 minutes after the first try. At startup it queues again every photo whose renditions are missing. | No separate job table yet (Backend Design MED-04 sketched a general one). Re-queuing at startup makes a restore need no extra step (FR-516). Resolves OQ-B05. |
+| DEC-505 | **The photo's state lives in its own row; one background worker in the API** handles 2 photos at a time, with 3 tries: at once, then 1 minute and 10 minutes after the first try. **A try is counted when the photo is claimed,** before rendering, so a try that is interrupted counts too. At startup it queues again every photo whose renditions are missing. | No separate job table yet (Backend Design MED-04 sketched a general one). Re-queuing at startup makes a restore need no extra step (FR-516). Counting at the claim gives every photo an end state. Resolves OQ-B05. |
 | DEC-506 | **The page asks for news every 3 seconds** while one of its photos is processing, and stops otherwise. | Enough for FR-508. Pushed updates (SignalR) belong to the notifications decision (OQ-B08). |
 | DEC-507 | **The original file name is not kept.** | Names often hold people's names or places (NFR-504). Milestone 7 names downloads from the date. Resolves OQ-513. |
 | DEC-508 | **The HEIC test photo is generated,** laid out as phones store one: portrait, stored sideways with a rotation, in tiles. `tests/fixtures/photos/README.md` says how. **A real iPhone photo is checked with `check-photo` before T5-403**, outside the repository, and is never committed. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one, and the maintainer has no iPhone at hand (2026-12-15). A generated file has no licence and no personal data (NFR-505), but does not prove that Apple's own files decode; the later check does (R-502). |
@@ -53,12 +54,12 @@ on 2026-12-15.
 | `uploader_id` | `members.id`; deleting a member is refused while they have photos |
 | `created_at` | When the original was stored |
 | `original_format` | `jpeg`, `png` or `heic`, from the file's content |
-| `original_bytes`, `original_sha256` | Checked by AT-504; the backup does not need them |
+| `original_bytes`, `original_sha256` | Checked by AT-504. The backup compares the checksum of each new copy, and the size of every copy (§8) |
 | `width`, `height` | Of the photo turned upright, filled in with the renditions |
 | `renditions_bytes` | Both renditions together, for the Admin's space display |
 | `state` | `Processing`, `Ready` or `Failed` |
-| `attempts`, `next_attempt_at`, `locked_until` | Background work (§6) |
-| `failure` | A short code such as `undecodable`; never image data or a file name |
+| `attempts`, `next_attempt_at`, `locked_until` | Background work (§6); `attempts` counts the tries started |
+| `failure` | A short code: `undecodable`, `storage` or `interrupted`; never image data or a file name |
 
 An index on `(uploader_id, created_at)` serves "Ảnh của tôi"; one on `(state, next_attempt_at)` serves the worker.
 Deleting a photo deletes its row and its files (§5).
@@ -90,16 +91,17 @@ that lists every route therefore covers these too (FR-514).
 | `GET /api/admin/storage` | Admin | Bytes used by originals and renditions, and bytes free on the photo disk |
 
 - **Checking an upload:** the request may hold at most 27,262,976 bytes (the photo plus 1 MiB for the form); more gets
-  413. The file is streamed to `incoming/` while its SHA-256 is computed. Its first bytes decide its format: JPEG,
-  PNG, or an HEIF `ftyp` box with the brand of an HEVC still image (`heic` or `heix`, not an image sequence); anything
-  else gets 415, whatever its name (NFR-503). Magick.NET then reads only the header, with the format set explicitly,
-  so a file is never handed to another decoder. Reading the header applies no resource limit, so the application
-  itself compares the size with DEC-509: over 100 megapixels, over 20,000 px on a side, or unreadable gets 422. A
-  photo that §6 would refuse for its size is therefore never stored. Refusals are Problem Details with a `code` that
-  the page translates (FR-502): `photo_missing` (400, not exactly one whole photo), `photo_too_large` (413),
-  `photo_format_unsupported` (415) and `photo_unreadable` (422, for damage and for both size limits). When a request
-  is far over its limit, the server can close the connection before the browser reads the answer, so the page checks
-  the size first (§7).
+  413. The file is streamed to `incoming/` while its SHA-256 is computed. Its first bytes decide its format: JPEG, PNG,
+  or an HEIF `ftyp` box with the brand of an HEVC still image (`heic` or `heix`, not an image sequence); anything else
+  gets 415, whatever its name (NFR-503). Magick.NET then reads only the header, with the format set explicitly, so a
+  file is never handed to another decoder. The metadata it may load is bounded (§6). Reading the header applies no
+  resource limit, so the application itself compares the size with DEC-509: over 100 megapixels, over 20,000 px on a
+  side, or unreadable gets 422. A photo that §6 would refuse for its size is therefore never stored. Refusals are
+  Problem Details with a `code` that the page translates (FR-502): `photo_missing` (400, not exactly one whole photo,
+  or a form boundary of more than 70 characters, the limit of RFC 2046), `photo_too_large` (413),
+  `photo_format_unsupported` (415) and `photo_unreadable` (422, for damage and for both size limits). When a request is
+  far over its limit, the server can close the connection before the browser reads the answer, so the page checks the
+  size first (§7).
 - **Storing:** the original is moved into place first and its row saved next, so a photo in the database always has
   its original. If saving the row fails, the original is kept and its ID logged, because the database may have saved
   the row all the same. Once the whole photo has arrived, storing finishes even if the person has disconnected.
@@ -117,8 +119,18 @@ that lists every route therefore covers these too (FR-514).
 ## 6. Renditions
 
 - A `BackgroundService` in the API claims up to 2 photos whose `state` is `Processing` and whose `next_attempt_at` has
-  passed, with `FOR UPDATE SKIP LOCKED`. It sets `locked_until` to 5 minutes later, so a photo claimed by a process that
-  stopped is taken up again. It checks every 5 seconds, and at once after an upload.
+  passed, with `FOR UPDATE SKIP LOCKED`. The claim increments `attempts` and sets `locked_until` to 5 minutes later, and
+  is committed before rendering starts. A photo claimed by a process that stopped is therefore taken up again, with one
+  try used. It checks every 5 seconds, and at once after an upload.
+- **Interrupted tries:** a photo is never claimed a fourth time. One that has used its 3 tries, and whose last claim has
+  expired, becomes `Failed` with the code `interrupted`; the uploader can try again (FR-509). A photo that is still being
+  rendered keeps its row locked, and is left alone. When the API is stopped in the ordinary way, a photo being rendered
+  is still saved if it finishes before the process ends; otherwise that try counts as interrupted.
+- **Unexpected errors:** any error in the worker, other than its own cancellation at shutdown, is logged with a fixed
+  message, without the text of the exception, and the worker continues after the next 5 seconds. It never stops the API.
+- **Metadata is bounded on every read,** for the header at upload and for rendering. A photo with more is refused as
+  unreadable, or rendered without the excess. Ordinary colour profiles and EXIF data stay well below the bound. The values
+  live next to the other limits in the renderer, and are set from measurements.
 - For each photo: read the original with its format given explicitly and Magick.NET's resource limits set (20,000 px per
   side, 100 megapixels, 1 GiB of memory, no temporary disk files). The library refuses a photo that equals its area limit,
   so that setting is 100,000,001. The limits hold for the whole process: both photos share the 1 GiB. Then
@@ -130,7 +142,7 @@ that lists every route therefore covers these too (FR-514).
   in every case.
 - Write both WebPs to separate temporary files in `incoming/` before moving them to their final paths in
   `renditions/`. Each move replaces the old file. Only mark the photo `Ready` after both moves succeed.
-- Success sets `Ready`, the dimensions and `renditions_bytes`. A failure increments `attempts`; after the third it sets
+- Success sets `Ready`, the dimensions and `renditions_bytes`. A failure plans the next try; after the third it sets
   `Failed` with a short `failure` code (FR-509). Logs name the photo ID and the code only (NFR-504).
 - At startup, every `Ready` photo whose rendition files are missing goes back to `Processing` with its tries reset
   (DEC-505). At 10,000 photos a year this checks a few tens of thousands of files, in seconds.
@@ -159,18 +171,35 @@ that lists every route therefore covers these too (FR-514).
 ## 8. Server, backup and restore
 
 **Compose:** the `app` service mounts `${FM_PHOTO_FOLDER:-./photos}` at `/data/photos` and sets `Photos__Folder`.
-`release.ps1` creates the folder if it is missing. `FM_PHOTO_FOLDER` lives in the same `.env` file as `FM_COMMIT`.
+`FM_PHOTO_FOLDER` lives in the same `.env` file as `FM_COMMIT`. `app` drops all Linux capabilities, cannot gain
+privileges (`no-new-privileges`), and has a memory limit. The limit is above the measured peak of two 100-megapixel photos
+rendering together, with room to spare; the measurement is recorded in the pull request.
+
+**Photo folder at release:** `release.ps1` starts the database, then creates the photo folder if it is missing, but only
+while the database has no photos (or no `photos` table yet). If it has photos, the release stops and names the folder: it
+is mistyped, or its disk is missing.
 
 **Backup (`backup.ps1`, FR-515, DEC-503):**
 
-1. Dump the database, as today.
-2. Copy `<photo-folder>\originals` to `<backup-folder>\photos\originals` with `robocopy`: only files not there yet, never
-   overwriting. A `robocopy` result of 8 or more fails the backup and its ping, as a failed dump does.
-3. Move each original on the drive that is no longer on the server to `photos\deleted\<yyyyMMdd>\`, keeping its path.
-4. Erase `photos\deleted\<date>` folders older than the oldest kept database backup.
+1. Dump the database, as today, and read the list of photos from the dump.
+2. Copy the originals that the dump lists from `<photo-folder>\originals` to `<backup-folder>\photos\originals` with
+   `robocopy`: only files not there yet, never overwriting. Each new copy is compared with the SHA-256 in the dump before
+   it takes its final name. A `robocopy` result of 8 or more fails the backup and its ping, as a failed dump does. A photo
+   uploaded after the dump is copied and checked by the next backup.
+3. Look for problems. For each photo in the dump whose original is missing on the server, ask the running database:
+   - its row is gone: it was deleted during the backup. A copy on the drive stays where it is, and the next backup moves
+     it. If there was no copy yet, the backup only warns: restoring this dump shows that photo as failed;
+   - its row is still there: the original is **lost**, also when a copy is in `photos\originals` or `photos\deleted`.
 
-The dump comes first, so every photo it lists is copied in step 2, or kept in step 3 if it was deleted in between.
-Renditions are not copied.
+   A new copy with the wrong checksum, or an older copy with the wrong size, is a problem too.
+4. If there is a problem, **keep the new dump, but move and erase nothing,** neither originals nor older dumps. Name the
+   photo IDs and fail, with the failure ping. One lost photo then does not stop the backups of the database.
+5. Otherwise, move each original on the drive that is neither on the server nor in the dump to
+   `photos\deleted\<yyyyMMdd>\`, keeping its path.
+6. Keep the newest 30 dumps, and erase `photos\deleted\<date>` folders older than the oldest of them.
+
+Renditions are not copied. A release stops while the backup reports a problem, because the backup is one of its steps. The
+maintainer copies the original back from the drive, or, if no copy is left, its uploader deletes the photo on the site.
 
 **Restore (runbook Section 5):** after the database, copy `photos\originals` and every `photos\deleted\<date>` from
 the drive into `<photo-folder>\originals`, without overwriting, then start the application. The worker makes the missing
@@ -200,6 +229,11 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
   and with the expected size, with the command of DEC-511. If it fails, the plan switches to Ubuntu's `libheif` (DEC-501)
   before anything else is built. A real iPhone photo follows before T5-403 (DEC-508).
 - **Backend unit tests:** recognizing formats from their first bytes, paths, the order of retries.
+- **Limits (v1.3.0):** photos with oversized metadata, at upload and in the worker, with the peak memory recorded, and
+  ordinary photos with a colour profile and EXIF data; a worker that dies while rendering uses up a try, and after the
+  third the photo is `Failed` and not claimed again; an ordinary shutdown during rendering; a database outage longer than
+  5 seconds with the worker running, after which readiness and renditions recover without a restart; a form boundary of 70
+  and of 71 characters; the production image under its new limits, writing to a mounted folder.
 - **Backend integration tests** against PostgreSQL and a temporary folder: upload, list, serve, retry and delete; refused
   files (too large, renamed, unsupported, 21 photos are a page check); checksums (AT-504); orientation and the absence
   of GPS data in renditions (AT-505); a file that cannot be decoded fails after 3 tries with a controlled clock (AT-506);
@@ -208,7 +242,10 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 - **Frontend:** component tests with MSW, and browser tests at 360, 768 and 1280 px with a simulated API, for choosing,
   progress, retry, states, the dialog and deleting (AT-503, AT-506, AT-507, AT-516).
 - **Backup script:** on a copy as described above: only new originals copied, deleted ones moved and later erased, a
-  failed copy fails the backup (AT-511).
+  failed copy fails the backup (AT-511). Also: a lost original fails every later backup while its copy stays; a photo
+  deleted during the backup does not fail it; a damaged original is reported; an empty or wrong photo folder moves and
+  erases nothing; a first release without a `photos` table or a folder works; a release with photos but without the
+  folder stops; a restore still finds every original.
 - **Slow upload (AT-513, R-501):** the local API is published for an hour through a temporary Cloudflare tunnel
   (`cloudflared tunnel --url`), with no account and no change to the site's tunnel, and a 25 MB photo is sent with the
   browser's upload speed limited to 2 Mbit/s. No real photo is used. It runs on this workstation, by decision of the
@@ -247,6 +284,9 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | R-506 | Tests touch the live server, since the development computer is the server | Separate folders, Compose project and script copies only (§9) |
 | R-507 | A restore of an older database leaves originals it does not know | They stay unused on disk (§8); a cleanup can come later |
 | R-508 | A version between Slice 1 and Slice 4 is released, and the site does not start | No release until #102 is merged (§8); the pull requests of #99 to #101 say so |
+| R-509 | A photo that renders slowly makes other photos wait, since rendering has no time limit | Accepted: 2 photos at a time, and the site stays usable meanwhile |
+| R-510 | Renditions stay in the browser's cache after signing out | Accepted: §5 chose this caching for speed; a shared computer needs its browser data cleared |
+| R-511 | Photos fill the server's disk | **Before any real family photo:** uploads are refused with a clear code when the free space falls below a reserve. Until then, C-18 and the Admin's space display |
 
 ## 12. Change history
 
@@ -259,3 +299,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-15 | 1.2.1 | Clarified while building T5-102 and T5-103: the tries are counted from the first one (DEC-505); HEIC image sequences are refused (§5); `Photos:Folder` must be a full path, and a leftover that cannot be deleted does not stop the API (§4). **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.2 | Clarified while building T5-104 and T5-105 (§5): the codes of refusals, with one for everything that gets 422; the original is kept when its row cannot be saved; storing finishes after a disconnection; retrying a photo that has not failed; a file that cannot be deleted; where the used space comes from. **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.3 | Shrink before orientation and colour conversion, keep decodable pixels in cut-off photos, and stage both WebPs before replacing them (§6). Use the renderer in `check-photo` (DEC-511). Slice 2 uses two pull requests (tasks §1). **Approved** by the project maintainer. |
+| 2026-12-16 | 1.3.0 | An original is archived only when the database no longer lists it, and a lost one fails the backup while the dump is kept; new copies are compared by checksum (DEC-503, §3, §8). A try is counted when it starts, and an interrupted photo ends as `Failed` (DEC-505, §6). Image metadata is bounded on every read; worker errors never stop the API (§5, §6). Form boundary of at most 70 characters (§5). Limits for the `app` container, and when a release may create the photo folder (§8). Tests and risks R-509 … R-511 (§9, §11). **Approved** by the project maintainer. |

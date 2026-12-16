@@ -39,6 +39,11 @@ services:
   app:
     <<: *service
     image: ${FM_IMAGE:-ghcr.io/developzoneio/family-memories}:${FM_COMMIT:?Run release.ps1}
+    # Two photos of 100 megapixels rendering together were measured at up to 2.2 GB (SPEC-005 plan §8)
+    mem_limit: 3g
+    # It is an ordinary user that needs no special rights
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       SecretsDirectory: /run/secrets
       Photos__Folder: /data/photos

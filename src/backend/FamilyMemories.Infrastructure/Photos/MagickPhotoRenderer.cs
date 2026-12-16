@@ -11,12 +11,17 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
     private const uint SMALL_EDGE = 400;
     private const uint SMALL_QUALITY = 75;
 
+    // The decoders keep metadata outside the memory limit below, so it is checked before they read the file
+    private const int MAX_METADATA_PARTS = 1000;
+    private const int MAX_EXPANDED_METADATA = 8 * 1024 * 1024;
+
     private const ulong MAX_MEMORY = 1024 * 1024 * 1024;
 
     // One more than allowed: the library refuses a photo that equals its limit
     private const ulong AREA_LIMIT = PhotoLimits.MAX_PIXELS + 1;
 
     private readonly PhotoLimits _limits = new();
+    private readonly PhotoMetadataCheck _metadata = new(MAX_METADATA_PARTS, MAX_EXPANDED_METADATA);
 
     static MagickPhotoRenderer()
     {
@@ -31,6 +36,7 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
 
     public (long Width, long Height) ReadSize(string filePath, PhotoFormat format)
     {
+        _metadata.Check(filePath, format);
         try
         {
             var image = new MagickImageInfo(
@@ -45,6 +51,7 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
 
     public RenderedPhoto Render(string filePath, PhotoFormat format)
     {
+        // This also checks the metadata
         var size = ReadSize(filePath, format);
         if (_limits.IsImageSizeAllowed(size.Width, size.Height) == false)
         {
