@@ -45,6 +45,23 @@ function Test-PublicSite {
     throw "The public address does not run $Commit, or is not healthy."
 }
 
+function Read-Database([string]$Query) {
+    return Invoke-Compose exec -T db psql --username family_memories_admin --no-align --tuples-only `
+        --set ON_ERROR_STOP=1 --command $Query family_memories
+}
+
+# An empty folder in place of the real one would look as if every photo was lost
+function Initialize-PhotoFolder {
+    $folder = Get-PhotoFolder
+    if (Test-Path -LiteralPath $folder -PathType Container) { return }
+    # Before the first release with photos there is no such table
+    if ((Read-Database "SELECT to_regclass('public.photos') IS NOT NULL") -eq 't' -and
+        (Read-Database 'SELECT EXISTS (SELECT FROM photos)') -eq 't') {
+        throw "The photo folder $folder does not exist, but the site has photos. Check FM_PHOTO_FOLDER and its disk."
+    }
+    [IO.Directory]::CreateDirectory($folder) | Out-Null
+}
+
 if (Test-Path -LiteralPath $SettingsFile) {
     $settings = [IO.File]::ReadAllText($SettingsFile)
     $oldCommit = [regex]::Match($settings, '(?m)^FM_COMMIT=([0-9a-f]{40})\r?$')
@@ -60,13 +77,11 @@ else {
 $previous = $env:FM_COMMIT
 $env:FM_COMMIT = $Commit
 try {
-    Invoke-Step 'Prepare the photo folder' {
-        [IO.Directory]::CreateDirectory((Get-PhotoFolder)) | Out-Null
-    }
     # Versions never change once published, so what is already here is not downloaded again
     Invoke-Step 'Download' { Invoke-Compose pull --quiet --policy missing app db cloudflared }
+    Invoke-Step 'Start the database' { Invoke-Compose up --detach --wait db }
+    Invoke-Step 'Prepare the photo folder' { Initialize-PhotoFolder }
     Invoke-Step 'Back up the database and photos' {
-        Invoke-Compose up --detach --wait db
         & (Join-Path $PSScriptRoot 'backup.ps1') -Destination $BackupDestination
     }
     Invoke-Step 'Migrate the database' { Invoke-Compose run --rm --no-deps -T migrate }

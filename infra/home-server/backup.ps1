@@ -34,14 +34,21 @@ function Backup-Database([string]$Folder, [string]$name, [string]$PhotoFolder) {
         if ((Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash -ne $expected) {
             throw 'The copy on the drive differs from the backup.'
         }
+        $source = Join-Path $PhotoFolder 'originals'
         $photoBackup = Join-Path $Folder 'photos'
-        Copy-Originals (Join-Path $PhotoFolder 'originals') $photoBackup
-        Move-DeletedOriginals (Join-Path $PhotoFolder 'originals') $photoBackup $name.Substring(16, 8)
+        $photos = @(Read-DumpedPhotos (
+            Invoke-Compose exec -T db pg_restore --data-only --table=photos --file=- $inContainer))
+        $damaged = @(Copy-Originals $photos $source $photoBackup)
+        $problems = @($damaged) + @(Find-Problems $photos $damaged $source $photoBackup)
 
-        # A photo deleted after the database snapshot must still have a copy on the drive.
-        $photos = Invoke-Compose exec -T db pg_restore --data-only --table=photos --file=- $inContainer
-        Assert-PhotoCopies $photos $photoBackup
+        # The dump is good, so a problem with a photo must not cost the backup of the database
         [IO.File]::Move($partial, $file)
+        if ($problems.Count -gt 0) {
+            Write-Problems $problems
+            throw ("$($problems.Count) photo(s) need attention, see above. The database was backed up, and nothing " +
+                'was moved or erased on the drive. See the runbook, Section 4.')
+        }
+        Move-DeletedOriginals $photos $source $photoBackup $name.Substring(16, 8)
     }
     finally {
         Remove-Item -LiteralPath $partial -ErrorAction SilentlyContinue
@@ -98,36 +105,47 @@ function Get-OriginalRelativePath([IO.FileInfo]$Photo) {
     return Join-Path $Photo.Directory.Parent.Name (Join-Path $Photo.Directory.Name $Photo.Name)
 }
 
-function Initialize-OriginalMonth([string]$Root, [IO.FileInfo]$Photo) {
-    $year = Join-Path $Root $Photo.Directory.Parent.Name
-    New-BackupDirectory $year
-    New-BackupDirectory (Join-Path $year $Photo.Directory.Name)
+function Initialize-OriginalMonth([string]$Root, [string]$Relative) {
+    $month = Split-Path -Parent (Join-Path $Root $Relative)
+    New-BackupDirectory (Split-Path -Parent $month)
+    New-BackupDirectory $month
 }
 
-function Copy-Originals([string]$Source, [string]$PhotoBackup) {
+# Copies the originals of the dump that the drive does not have yet, and checks each one before it gets its final name.
+# A photo uploaded after the dump waits for the next backup, because nothing could check it now.
+# Returns the problems it found.
+function Copy-Originals([object[]]$Photos, [string]$Source, [string]$PhotoBackup) {
     New-BackupDirectory $PhotoBackup
     $current = Join-Path $PhotoBackup 'originals'
     New-BackupDirectory $current
+    $onServer = New-Object Collections.Generic.HashSet[string]
+    foreach ($file in Get-Originals $Source) { $null = $onServer.Add((Get-OriginalRelativePath $file)) }
     $stage = Join-Path $PhotoBackup ('.copy-' + [guid]::NewGuid().ToString('N'))
-    $groups = Get-Originals $Source | Where-Object {
-        Initialize-OriginalMonth $current $_
-        -not (Test-Path -LiteralPath (Join-Path $current (Get-OriginalRelativePath $_)))
-    } | Group-Object DirectoryName
+    $groups = $Photos | Where-Object {
+        $onServer.Contains($_.Relative) -and -not [IO.File]::Exists((Join-Path $current $_.Relative))
+    } | Group-Object { Split-Path -Parent $_.Relative }
     try {
         foreach ($group in $groups) {
             [IO.Directory]::CreateDirectory($stage) | Out-Null
             for ($start = 0; $start -lt $group.Count; $start += 100) {
                 $batch = @($group.Group | Select-Object -Skip $start -First 100)
-                $names = @($batch | ForEach-Object Name)
-                & robocopy.exe $group.Name $stage @names /R:2 /W:1 /XJ /NJH /NJS /NFL /NDL /NP | Out-Null
+                $names = @($batch | ForEach-Object { Split-Path -Leaf $_.Relative })
+                & robocopy.exe (Join-Path $Source $group.Name) $stage @names /R:2 /W:1 /XJ /NJH /NJS /NFL /NDL /NP |
+                    Out-Null
                 if ($LASTEXITCODE -ge 8) {
                     throw "Robocopy failed to copy originals (exit $LASTEXITCODE)."
                 }
                 foreach ($photo in $batch) {
-                    $staged = Join-Path $stage $photo.Name
-                    if (Test-Path -LiteralPath $staged -PathType Leaf) {
-                        [IO.File]::Move($staged, (Join-Path $current (Get-OriginalRelativePath $photo)))
+                    $staged = Join-Path $stage (Split-Path -Leaf $photo.Relative)
+                    # It can be deleted on the site in the meantime
+                    if (-not [IO.File]::Exists($staged)) { continue }
+                    if ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -ne $photo.Sha256) {
+                        [IO.File]::Delete($staged)
+                        New-Problem $photo 'the original on the server is damaged: it differs from what was uploaded'
+                        continue
                     }
+                    Initialize-OriginalMonth $current $photo.Relative
+                    [IO.File]::Move($staged, (Join-Path $current $photo.Relative))
                 }
             }
         }
@@ -140,15 +158,22 @@ function Copy-Originals([string]$Source, [string]$PhotoBackup) {
     }
 }
 
-function Move-DeletedOriginals([string]$Source, [string]$PhotoBackup, [string]$Day) {
+function New-Problem([object]$Photo, [string]$Text) {
+    return [pscustomobject]@{ Id = $Photo.Id; Text = $Text }
+}
+
+# Only a photo that the database no longer lists was deleted. A missing file alone proves nothing.
+function Move-DeletedOriginals([object[]]$Photos, [string]$Source, [string]$PhotoBackup, [string]$Day) {
+    $listed = New-Object Collections.Generic.HashSet[string]
+    foreach ($photo in $Photos) { $null = $listed.Add($photo.Relative) }
     $deleted = Join-Path $PhotoBackup 'deleted'
     New-BackupDirectory $deleted
     $archive = Join-Path $deleted $Day
     foreach ($photo in Get-Originals (Join-Path $PhotoBackup 'originals')) {
         $relative = Get-OriginalRelativePath $photo
-        if (Test-Path -LiteralPath (Join-Path $Source $relative) -PathType Leaf) { continue }
+        if ($listed.Contains($relative) -or [IO.File]::Exists((Join-Path $Source $relative))) { continue }
         New-BackupDirectory $archive
-        Initialize-OriginalMonth $archive $photo
+        Initialize-OriginalMonth $archive $relative
         $destination = Join-Path $archive $relative
         if ([IO.File]::Exists($destination)) {
             if ((Get-FileHash -LiteralPath $photo.FullName).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
@@ -171,8 +196,7 @@ function Get-ArchiveDays([string]$PhotoBackup) {
 }
 
 # pg_restore emits the photos table in COPY format, with its column names. An older dump has no photos table.
-function Assert-PhotoCopies([string[]]$Dump, [string]$PhotoBackup) {
-    $roots = @(Join-Path $PhotoBackup 'originals') + @(Get-ArchiveDays $PhotoBackup | ForEach-Object FullName)
+function Read-DumpedPhotos([string[]]$Dump) {
     $columns = @()
     foreach ($line in $Dump) {
         if ($line -match '^COPY public\.photos \((.+)\) FROM stdin;$') {
@@ -183,21 +207,71 @@ function Assert-PhotoCopies([string[]]$Dump, [string]$PhotoBackup) {
         if ($line -eq '\.') { return }
         $row = $line -split "`t"
         $id = [guid]$row[$columns.IndexOf('id')]
-        $date = [DateTimeOffset]::Parse($row[$columns.IndexOf('created_at')], [Globalization.CultureInfo]::InvariantCulture)
+        $date = [DateTimeOffset]::Parse(
+            $row[$columns.IndexOf('created_at')], [Globalization.CultureInfo]::InvariantCulture)
         $format = $row[$columns.IndexOf('original_format')]
         if ($format -eq 'jpeg') { $format = 'jpg' }
         if ($format -notin @('jpg', 'png', 'heic')) { throw 'The backup contains an unknown photo format.' }
-        $relative = '{0}/{1}.{2}' -f $date.UtcDateTime.ToString('yyyy/MM', [Globalization.CultureInfo]::InvariantCulture), $id, $format
-        $expectedBytes = [long]$row[$columns.IndexOf('original_bytes')]
-        $found = $false
-        foreach ($root in $roots) {
-            $path = Join-Path $root $relative
-            if ([IO.File]::Exists($path) -and ([IO.FileInfo]::new($path)).Length -eq $expectedBytes) {
-                $found = $true
-                break
-            }
+        # Bytes are written as \x and hexadecimal digits, and COPY doubles the backslash
+        $sha256 = $row[$columns.IndexOf('original_sha256')] -replace '^\\+x', ''
+        if ($sha256 -notmatch '^[0-9a-f]{64}$') { throw "The backup contains no checksum for photo $id." }
+        $month = $date.UtcDateTime.ToString('yyyy\\MM', [Globalization.CultureInfo]::InvariantCulture)
+        [pscustomobject]@{
+            Id       = $id
+            Relative = "$month\$id.$format"
+            Bytes    = [long]$row[$columns.IndexOf('original_bytes')]
+            Sha256   = $sha256
         }
-        if (-not $found) { throw "The backup has no complete original for photo $id." }
+    }
+}
+
+# Compares the photos of the dump with the server and the drive, after copying. Damaged photos are already reported.
+function Find-Problems([object[]]$Photos, [object[]]$Damaged, [string]$Source, [string]$PhotoBackup) {
+    $roots = @(Join-Path $PhotoBackup 'originals') + @(Get-ArchiveDays $PhotoBackup | ForEach-Object FullName)
+    $known = @($Damaged | ForEach-Object { $_.Id })
+    $missing = @($Photos | Where-Object { -not [IO.File]::Exists((Join-Path $Source $_.Relative)) })
+
+    # Asked after looking for the files, because the site deletes the row of a photo before its file
+    $alive = New-Object Collections.Generic.HashSet[guid]
+    if ($missing.Count -gt 0) {
+        $rows = Invoke-Compose exec -T db psql --username family_memories_admin --no-align --tuples-only `
+            --set ON_ERROR_STOP=1 --command 'SELECT id FROM photos' family_memories
+        foreach ($row in $rows) { $null = $alive.Add([guid]$row) }
+    }
+    $gone = New-Object Collections.Generic.HashSet[guid]
+    foreach ($photo in $missing) {
+        $copy = $roots | ForEach-Object { Join-Path $_ $photo.Relative } |
+            Where-Object { [IO.File]::Exists($_) } | Select-Object -First 1
+        $null = $gone.Add($photo.Id)
+        if ($alive.Contains($photo.Id)) {
+            $where = if ($null -eq $copy) { 'the drive has no copy' } else { "a copy is $copy" }
+            New-Problem $photo "the original is missing on the server; $where"
+        }
+        elseif ($null -eq $copy) {
+            Write-Warning "Photo $($photo.Id) was deleted during the backup, before it was ever copied."
+        }
+    }
+
+    foreach ($photo in $Photos) {
+        if ($gone.Contains($photo.Id) -or $known -contains $photo.Id) { continue }
+        $copy = [IO.FileInfo]::new((Join-Path $roots[0] $photo.Relative))
+        if (-not $copy.Exists) {
+            New-Problem $photo 'the original was not copied'
+        }
+        elseif ($copy.Length -ne $photo.Bytes) {
+            New-Problem $photo "its copy on the drive has the wrong size: $($copy.FullName)"
+        }
+    }
+}
+
+# Photo IDs only. A wrong photo folder makes every photo a problem, so the list is cut off.
+function Write-Problems([object[]]$Problems) {
+    $shown = 50
+    foreach ($problem in $Problems | Select-Object -First $shown) {
+        Write-Warning "Photo $($problem.Id): $($problem.Text)."
+    }
+    if ($Problems.Count -gt $shown) {
+        Write-Warning "And $($Problems.Count - $shown) more. Is FM_PHOTO_FOLDER the right folder?"
     }
 }
 
