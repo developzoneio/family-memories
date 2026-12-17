@@ -27,6 +27,7 @@ This folder holds the Spec-Driven Development (SDD) documents for Family Memorie
 | SPEC-005 | [specs/005-photo-upload/plan.md](specs/005-photo-upload/plan.md) | Photo upload technical plan |
 | SPEC-005 | [specs/005-photo-upload/tasks.md](specs/005-photo-upload/tasks.md) | Photo upload implementation tasks |
 | SPEC-005 | [specs/005-photo-upload/verification.md](specs/005-photo-upload/verification.md) | Photo upload verification report and security review |
+| SPEC-006 | [specs/006-google-drive-backup/spec.md](specs/006-google-drive-backup/spec.md) | Backup to Google Drive requirements |
 | SPEC-004 | [specs/004-family-access/spec.md](specs/004-family-access/spec.md) | Family access requirements |
 | SPEC-004 | [specs/004-family-access/plan.md](specs/004-family-access/plan.md) | Family access technical plan |
 | SPEC-004 | [specs/004-family-access/tasks.md](specs/004-family-access/tasks.md) | Family access implementation tasks |

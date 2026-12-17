@@ -1,7 +1,7 @@
 # Family Memories — Product Requirements Baseline
 
 > **Document ID:** DES-001  
-> **Version:** 1.3.0  
+> **Version:** 1.4.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#34](https://github.com/developzoneio/family-memories/pull/34)). v1.0.1 correction (QLT-07) approved
 > 2026-11-27 (confirmed by merging PR #35)  
@@ -94,7 +94,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | PRV-01 | Content visibility is **family-scoped**: content is visible to the members of the family (the single family of the deployment, FAM-01) and to no one else by default. | Confirmed | P: "B. Phạm vi hiển thị: family"; SPEC-001 §2; M (OQ-P02) |
 | PRV-02 | **No real family data** may be stored in production until an authentication and authorization specification is approved and implemented. | Confirmed | ADR-003 (Consequences); SPEC-003 NFR-301 |
 | PRV-03 | No real family member accounts, private photos or secrets appear in source control, test fixtures, screenshots or logs. | Confirmed | SPEC-001 NFR-001 |
-| PRV-04 | Photos are stored on the **maintainer's home server** and its external backup drive, both in the house, and the maintainer administers them. The drive is not encrypted while it stays at home; the copy outside the house must be encrypted, and real family photos wait for it. | Confirmed | ADR-003; SPEC-005 (M, 2026-12-14) §2, §6, NFR-506 |
+| PRV-04 | Photos are stored on the **maintainer's home server** and its external backup drive, both in the house, and as a copy in the **maintainer's Google Drive**; the maintainer administers them. Neither the drive nor the copy in Google Drive is encrypted by Family Memories. Real family photos wait until that copy has been restored once as a test. | Confirmed | ADR-003; SPEC-005 §2, §6, NFR-506; SPEC-006 (M, 2026-12-17) §2, §6, NFR-610 |
 | PRV-05 | Content is **never shared outside the family**: there are no public links, guest links or guest accounts. Anyone who needs to see content must be invited as a member (FAM-03). This decision replaces whatever interview option C ("Câu 3. Cách thức chia sẻ và kiểm soát quyền truy cập => C") said; that option's text was not recovered. | Confirmed | M (OQ-P06: "Never, family only"); P |
 | PRV-06 | Visibility finer than the family (per album, per post or per member). | Open | OQ-P06 |
 | PRV-07 | A person deletes their own photos and the Admin any photo; deleting is permanent. The manual backup copies photo originals with the database. Renditions carry no location or camera data; originals are kept unchanged, with theirs. Still open: retention, deleting accounts, and whether deleted photos leave the backup drive. | Confirmed (decided parts) / Open (the rest) | SPEC-005 (M, 2026-12-14) FR-507, FR-511, FR-515; OQ-P15 |
@@ -185,7 +185,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | OQ-P12 | **Resolved 2026-12-14:** JPEG, PNG and HEIC, up to 25 MB per photo (2026-11-27); up to 20 photos at a time, and two WebP renditions of about 400 and 2048 px (SPEC-005). | CAP-01, CAP-02 |
 | OQ-P13 | **Resolved 2026-11-27:** up to 50 members and about 10,000 photos a year (QLT-01). | QLT-01, QLT-01a |
 | OQ-P14 | **Partly resolved 2026-11-27:** Vietnamese UI at launch, ready for translation (QLT-08). Still open: which browsers and devices are supported, and what accessibility level is required? | QLT-08, QLT-09 |
-| OQ-P15 | **Partly resolved 2026-12-14** (SPEC-005): the data stays on the home server and its drive, administered by the maintainer; the drive is unencrypted at home and the copy outside the house encrypted; deleting photos, backing them up and the metadata of renditions are decided. Still open: retention, deleting accounts, and whether deleted photos leave the backup drive (SPEC-005 OQ-511). | PRV-04, PRV-07 |
+| OQ-P15 | **Partly resolved 2026-12-14** (SPEC-005): the data stays on the home server and its drive, administered by the maintainer, with a copy in the maintainer's Google Drive (SPEC-006, 2026-12-17); neither is encrypted by Family Memories; deleting photos, backing them up and the metadata of renditions are decided. Still open: retention, deleting accounts, and whether deleted photos leave the backup drive (SPEC-005 OQ-511). | PRV-04, PRV-07 |
 | OQ-P16 | Where is the approved mockup, and can it be added to the repository? | UX-02; DES-005 |
 | OQ-P17 | **Partly resolved 2026-11-27:** M3 auth → M4 upload → M5 timeline → M6 albums → M7 download (MS-05). Still open: where notifications, search and video fit. | MS-05, MS-06 |
 
@@ -208,3 +208,4 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | 2026-12-10 | 1.1.0 | ADR-003: home server instead of Azure (PRV-02, OUT-02, QLT-04, MS-02, Section 13); hosting notice added. |
 | 2026-12-11 | 1.2.0 | SPEC-004: personal links replace invite links; one Admin with a username and password (USR-05, USR-07, FAM-02 … FAM-05, CAP-07 … CAP-09, OQ-P03, OQ-P04). |
 | 2026-12-14 | 1.3.0 | SPEC-005 approved: CAP-01, CAP-02, QLT-06, PRV-04, PRV-07, FAM-08; OQ-P05 and OQ-P12 resolved, OQ-P15 partly resolved. |
+| 2026-12-17 | 1.4.0 | SPEC-006 approved: PRV-04 and OQ-P15 name the copy in Google Drive, not encrypted by Family Memories. |
