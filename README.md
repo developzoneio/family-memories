@@ -22,8 +22,8 @@ docs/
 │   │   └── tasks.md                # v1.0.0, approved (issue #61)
 │   ├── 005-photo-upload/
 │   │   ├── spec.md                 # SPEC-005 v1.0.0, approved (issue #94)
-│   │   ├── plan.md                 # v1.3.0, approved (issue #95)
-│   │   └── tasks.md                # v1.3.0, approved (issues #99 … #103)
+│   │   ├── plan.md                 # v1.3.1, approved (issue #95)
+│   │   └── tasks.md                # v1.3.1, approved (issues #99 … #103)
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
@@ -36,7 +36,7 @@ docs/
 │       └── checklists/
 │           └── requirements.md     # review checklist; complete (issue #24)
 ├── operations/
-│   ├── home-server-runbook.md      # v1.6.0, approved (issue #103)
+│   ├── home-server-runbook.md      # v1.7.0, approved (issue #103)
 │   ├── azure-portal-runbook.md     # Azure runbook, deferred (ADR-003)
 │   └── release-guide.md            # Azure release guide, deferred (ADR-003)
 ├── architecture/

@@ -1,11 +1,11 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.3.0 and [spec.md](spec.md) v1.0.0<br>
+> **Source:** [plan.md](plan.md) v1.3.1 and [spec.md](spec.md) v1.0.0<br>
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
 > v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session, issue #99); v1.2.3 approved in session;
-> **v1.3.0 approved 2026-12-16** (stated in session; issue #103)<br>
-> **Version:** 1.3.0<br>
+> **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103)<br>
+> **Version:** 1.3.1<br>
 > **Last updated:** 2026-12-16
 
 ## 1. How to use this document
@@ -26,7 +26,8 @@ change control), with these differences:
 7. **Slice 1 uses three pull requests:** T5-101; T5-102 and T5-103; T5-104 and T5-105. Only the last one closes #99.
 8. **Slice 2 uses two pull requests:** T5-201; T5-202 and T5-203. Only the second closes #100.
 9. **The changes of plan v1.3.0 use two pull requests** within T5-501: the application and Compose file; then the backup,
-   the release script and the runbook. Neither closes #103.
+   the release script and the runbook. **The changes of plan v1.3.1 use a third:** the backup scripts and the runbook.
+   None of them closes #103.
 
 ## 2. Slice overview
 
@@ -207,7 +208,7 @@ say so.
 - **Do:** an independent review of the whole change by a reviewer that did not write it: hostile files, paths, who can
   fetch or delete what, and what reaches the logs.
 - **Done when:** every serious finding is fixed, and the rest are recorded with a decision. The tests of plan §9 for
-  v1.3.0 pass, and the maintainer approves the runbook change.
+  v1.3.0 and v1.3.1 pass, and the maintainer approves the runbook changes.
 - **Traces:** FR-509, FR-514 … FR-516, NFR-503, NFR-504 · plan §5, §6, §8, DEC-503, DEC-505
 
 ### T5-502 — Verification report
@@ -253,3 +254,4 @@ say so.
 | 2026-12-15 | 1.2.2 | Follows plan v1.2.2; the files of T5-104 and T5-105 include Domain, and those of T5-105 Infrastructure. **Approved** by the project maintainer. |
 | 2026-12-15 | 1.2.3 | Follows plan v1.2.3 for rendering, damage handling, staging and `check-photo`; adds the corresponding tests and the pull request split for Slice 2. **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.0 | Follows plan v1.3.0: the changes are made within T5-501, in two pull requests (§1); real photos also wait for the free-space reserve (T5-502). **Approved** by the project maintainer. |
+| 2026-12-16 | 1.3.1 | Follows plan v1.3.1: a third pull request within T5-501 (§1), and its tests in the Done when of T5-501. **Approved** by the project maintainer. |
