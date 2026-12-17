@@ -4,9 +4,10 @@
 > **Source of truth:** [spec.md](spec.md) — SPEC-005 v1.0.0, approved 2026-12-14  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
 > v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session; issue #99); v1.2.3 approved in session;
-> **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103)<br>
-> **Version:** 1.3.1<br>
-> **Last updated:** 2026-12-16
+> **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
+> **v1.4.0 approved 2026-12-17** (stated in session; issue #116)<br>
+> **Version:** 1.4.0<br>
+> **Last updated:** 2026-12-17
 
 ## 1. How it works
 
@@ -43,6 +44,7 @@ on 2026-12-15. DEC-503 and DEC-505 were revised in v1.3.0, and DEC-503 again in 
 | DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
 | DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. |
 | DEC-511 | **A `check-photo <photo> [<new WebP file>]` command in the API**, started like `set-admin`, uses the rendition renderer on one HEIC photo. It reports the upright size and the large WebP, and writes that WebP only to the file named. It needs no database, and no page or route reaches it. | T-1 must prove the renderer that is really released. |
+| DEC-512 | **Uploads stop while the photo disk has less than 10 GiB free** (10,737,418,240 bytes). Below 50 GiB, the Admin page gives an early warning. Both values are fixed in the code. | R-511. 10 GiB holds about 400 of the largest photos, so uploads already on their way and renditions still fit, and Windows, Docker and the database keep room when they share the disk. 50 GiB is about one year of photos (QLT-01a). A setting was not chosen: nobody needs to change it, and a wrong value would remove the protection. An email was not chosen: the site sends none. |
 
 ## 3. Data
 
@@ -88,7 +90,7 @@ that lists every route therefore covers these too (FR-514).
 | `GET /api/photos/{id}/small`, `/large` | Signed in | The rendition, `image/webp`; 404 while it does not exist |
 | `POST /api/photos/{id}/retry` | Uploader | A `Failed` photo goes back to `Processing` with its tries reset |
 | `DELETE /api/photos/{id}` | Uploader or Admin | Deletes the row, then the files |
-| `GET /api/admin/storage` | Admin | Bytes used by originals and renditions, and bytes free on the photo disk |
+| `GET /api/admin/storage` | Admin | Bytes used by originals and renditions, bytes free on the photo disk, and the `level` of that space: `Enough`, `Low` or `Stopped` (DEC-512) |
 
 - **Checking an upload:** the request may hold at most 27,262,976 bytes (the photo plus 1 MiB for the form); more gets
   413. The file is streamed to `incoming/` while its SHA-256 is computed. Its first bytes decide its format: JPEG, PNG,
@@ -115,6 +117,13 @@ that lists every route therefore covers these too (FR-514).
   logged as an error with the photo's ID, for the maintainer to delete; the answer is still 204.
 - **Retrying** a photo that has not failed changes nothing and also gets 204, so a second tap is harmless.
 - **Space:** the used bytes are added up from the database, the free bytes come from the disk of the photo folder.
+- **Reserve (DEC-512):** the free space is read when an upload starts. With less than the reserve, the photo is refused
+  with 507 and the code `photo_storage_full`, and nothing is written. The server still reads the request to its end, and
+  throws it away, before it answers: if it answered earlier, the connection could close first, and the page would blame
+  the person's network. Exactly the reserve is enough. An upload that has started is never stopped, so uploads at the
+  same time can go slightly below the reserve. Each refusal logs a warning with the free bytes only. Listing, viewing,
+  retrying, deleting and making renditions continue. Uploads resume by themselves once there is enough space. If the
+  free space cannot be read, the upload fails as any unexpected error does.
 
 ## 6. Renditions
 
@@ -167,6 +176,11 @@ that lists every route therefore covers these too (FR-514).
   opens the large rendition in a full-screen dialog (DEC-510). Deleting asks for confirmation with the existing
   `ConfirmDialog`.
 - Leaving the page while photos are being sent asks for confirmation.
+- **When the server answers `photo_storage_full`,** the photo shows "Trang web đang tạm ngừng nhận ảnh vì ổ đĩa sắp đầy.
+  Bạn hãy báo cho người quản trị." The photos still waiting are not sent, and show the same text. Each keeps "Thử lại".
+- **The Admin page** shows a message above the space display. `Low`: "Ổ đĩa sắp đầy. Khi còn dưới 10 GiB, trang web sẽ
+  ngừng nhận ảnh." `Stopped`: "Trang web đang tạm ngừng nhận ảnh vì ổ đĩa còn dưới 10 GiB. Hãy giải phóng chỗ trống
+  trên ổ đĩa."
 
 ## 8. Server, backup and restore
 
@@ -296,6 +310,15 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 
   Also: leftovers of interrupted runs are deleted, and nothing else is. The runbook's commands never copy back or restore
   a corrupt copy, and a replaced server can be released and restored. The earlier cases of this list still pass.
+- **Reserve (v1.4.0),** with a simulated free space; no test fills a real disk:
+  - one byte below the reserve, an upload gets 507 with its code, also when the photo is 25 MB, and leaves no file and no
+    row; with exactly the reserve it is stored;
+  - below the reserve, listing, viewing, retrying, deleting and renditions still work, and an upload works again once
+    there is space;
+  - the log holds the free bytes, and no file name;
+  - the Admin gets each `level`, at and just below both values;
+  - the page shows the text, does not send the waiting photos, and can send them again later; the Admin page shows each
+    message. Browser tests at 360, 768 and 1280 px.
 - **Slow upload (AT-513, R-501):** the local API is published for an hour through a temporary Cloudflare tunnel
   (`cloudflared tunnel --url`), with no account and no change to the site's tunnel, and a 25 MB photo is sent with the
   browser's upload speed limited to 2 Mbit/s. No real photo is used. It runs on this workstation, by decision of the
@@ -336,7 +359,7 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | R-508 | A version between Slice 1 and Slice 4 is released, and the site does not start | No release until #102 is merged (§8); the pull requests of #99 to #101 say so |
 | R-509 | A photo that renders slowly makes other photos wait, since rendering has no time limit | Accepted: 2 photos at a time, and the site stays usable meanwhile |
 | R-510 | Renditions stay in the browser's cache after signing out | Accepted: §5 chose this caching for speed; a shared computer needs its browser data cleared |
-| R-511 | Photos fill the server's disk | **Before any real family photo:** uploads are refused with a clear code when the free space falls below a reserve. Until then, C-18 and the Admin's space display |
+| R-511 | Photos fill the server's disk | Uploads stop at a reserve, and the Admin page warns earlier (DEC-512, §5, §7; issue #116). **Required before any real family photo.** If the photos have a disk of their own, the reserve does not protect the disk of the database; the Admin sees only the photo disk, and C-18 also covers the backup drive |
 
 ## 12. Change history
 
@@ -351,3 +374,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-15 | 1.2.3 | Shrink before orientation and colour conversion, keep decodable pixels in cut-off photos, and stage both WebPs before replacing them (§6). Use the renderer in `check-photo` (DEC-511). Slice 2 uses two pull requests (tasks §1). **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.0 | An original is archived only when the database no longer lists it, and a lost one fails the backup while the dump is kept; new copies are compared by checksum (DEC-503, §3, §8). A try is counted when it starts, and an interrupted photo ends as `Failed` (DEC-505, §6). Image metadata is bounded on every read; worker errors never stop the API (§5, §6). Form boundary of at most 70 characters (§5). Limits for the `app` container, and when a release may create the photo folder (§8). Tests and risks R-509 … R-511 (§9, §11). **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.1 | Corrections from the re-check of T5-501 (issue #103). The server file decides whether an original or its copy is bad; only a copy with the right checksum is offered, copied back or restored; one unreadable original no longer costs the whole backup; an empty database or a wrong clock stops the backup before anything is moved or erased; leftovers are deleted; the photo folder may have Vietnamese letters; the first release of a replaced server uses an empty backup folder; scripts are never rolled back (DEC-503, §3, §8, §9). **Approved** by the project maintainer. |
+| 2026-12-17 | 1.4.0 | Uploads stop before the photo disk is full, and the Admin page warns earlier (DEC-512, §5, §7, §9, R-511; issue #116). **Approved** by the project maintainer. |

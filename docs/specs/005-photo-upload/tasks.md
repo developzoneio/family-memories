@@ -1,12 +1,13 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.3.1 and [spec.md](spec.md) v1.0.0<br>
+> **Source:** [plan.md](plan.md) v1.4.0 and [spec.md](spec.md) v1.0.0<br>
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
 > v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session, issue #99); v1.2.3 approved in session;
-> **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103)<br>
-> **Version:** 1.3.1<br>
-> **Last updated:** 2026-12-16
+> **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
+> **v1.4.0 approved 2026-12-17** (stated in session; issue #116)<br>
+> **Version:** 1.4.0<br>
+> **Last updated:** 2026-12-17
 
 ## 1. How to use this document
 
@@ -38,6 +39,7 @@ change control), with these differences:
 | 3 — Pages (#101) | T5-301 … T5-305 | Slice 2 |
 | 4 — Server and backup (#102) | T5-401 … T5-403 | Slice 3; T5-403 also needs the home server (#67, #68) |
 | Acceptance (#103) | T5-501 … T5-502 | Slices 1 … 4 |
+| Free-space reserve (#116) | T5-601 … T5-602 | Slice 4. Not part of acceptance, but required before any real family photo |
 
 **No release to the server** from the merge of T5-103 until #102 is merged (plan §8, R-508). The pull requests in between
 say so.
@@ -220,7 +222,27 @@ say so.
   (plan R-511), the register says that Milestone 4 is complete but real photos must wait.
 - **Traces:** AT-501 … AT-517, NFR-505, NFR-506, NFR-508
 
-## 8. Traceability
+## 8. Free-space reserve
+
+One pull request closes #116.
+
+### T5-601 — The server stops uploads
+
+- **Files:** Domain, Application, Infrastructure and Api (photos, errors and the storage route), unit and integration tests
+- **Do:** plan §5 and DEC-512: the reserve, 507 with `photo_storage_full`, the `level` in the storage answer. The free
+  space can be replaced in tests.
+- **Done when:** the backend tests of plan §9 for v1.4.0 pass, each first seen failing for the expected reason.
+- **Traces:** FR-502, FR-517, NFR-504 · plan §5, DEC-512, R-511
+
+### T5-602 — The pages and the runbook
+
+- **Files:** frontend (`api`, `features/photos`, the Vietnamese texts, tests), the runbook, register, README
+- **Do:** plan §7. The runbook says what to do when the Admin page gives each message.
+- **Done when:** the component and browser tests of plan §9 for v1.4.0 pass; the maintainer approves the Vietnamese texts
+  and the runbook change.
+- **Traces:** FR-502, FR-504, FR-517, NFR-507 · plan §7, DEC-512, R-511
+
+## 9. Traceability
 
 | Acceptance test | Tasks that provide the evidence |
 |---|---|
@@ -242,7 +264,7 @@ say so.
 | AT-516 | T5-305, T5-402 |
 | AT-517 | T5-502 |
 
-## 9. Change history
+## 10. Change history
 
 | Date | Version | Change |
 |---|---|---|
@@ -255,3 +277,4 @@ say so.
 | 2026-12-15 | 1.2.3 | Follows plan v1.2.3 for rendering, damage handling, staging and `check-photo`; adds the corresponding tests and the pull request split for Slice 2. **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.0 | Follows plan v1.3.0: the changes are made within T5-501, in two pull requests (§1); real photos also wait for the free-space reserve (T5-502). **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.1 | Follows plan v1.3.1: a third pull request within T5-501 (§1), and its tests in the Done when of T5-501. **Approved** by the project maintainer. |
+| 2026-12-17 | 1.4.0 | Follows plan v1.4.0: T5-601 and T5-602 for the free-space reserve (issue #116). **Approved** by the project maintainer. |
