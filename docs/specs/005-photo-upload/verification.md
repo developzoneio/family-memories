@@ -1,7 +1,7 @@
 # SPEC-005 — Implementation Verification Report
 
 > **Specification:** [`spec.md`](./spec.md) — SPEC-005 v1.0.0, approved  
-> **Version:** 1.0.0  
+> **Version:** 1.0.1  
 > **Status:** **Approved** by the project maintainer, 2026-12-17 (stated in session). AT-501 to AT-516 pass; AT-517 stays
 > open until real use  
 > **Verified:** 2026-12-17, on the released commit
@@ -93,7 +93,7 @@ Decided on 2026-12-17 (stated in session).
 
 | Required | State |
 |---|---|
-| An encrypted backup outside the house (NFR-506, OQ-515) | **Open.** It needs its own specification |
+| A backup outside the house, restored once as a test (NFR-506, OQ-515) | **Open:** [SPEC-006](../006-google-drive-backup/spec.md) is approved, not built yet |
 | Free space for three years of photos, about 120–180 GB, on both disks (NFR-508, OQ-510) | Photo disk: 582 GiB free on 2026-12-17, enough. Backup drive: **open,** not recorded yet |
 | Uploads stop before the disk is full (plan R-511) | **Open:** [#116](https://github.com/developzoneio/family-memories/issues/116), plan approved |
 | An independent check of malformed image files, with memory and time, in the production image with its limits | **Open:** task 3 of #103 |
@@ -138,3 +138,4 @@ None of these blocks acceptance.
 |---|---|---|
 | 2026-12-17 | 0.1.0 | Draft: AT-501 to AT-516 pass on the released version (issue #103). |
 | 2026-12-17 | 1.0.0 | **Approved** by the project maintainer, with the decisions of Section 5. AT-517 stays open. |
+| 2026-12-17 | 1.0.1 | Section 6 names SPEC-006, approved the same day: the backup outside the house goes to Google Drive and is not encrypted by Family Memories. No result changes. |

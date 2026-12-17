@@ -2,8 +2,8 @@
 
 > **Project:** Family Memories  
 > **Milestone:** 4 — Photo upload and renditions  
-> **Status:** **Approved** — 2026-12-14, project maintainer (stated in session; issue #94)  
-> **Version:** 1.0.0  
+> **Status:** **Approved** — 2026-12-14, project maintainer (stated in session; issue #94); v1.1.0 approved with SPEC-006, 2026-12-17  
+> **Version:** 1.1.0  
 > **Created:** 2026-12-14  
 > **Specification owner:** Project maintainer  
 > **Decision basis:** maintainer decisions in session, 2026-12-14 (§2)
@@ -43,7 +43,7 @@ This changes earlier decisions, which are updated when this specification is app
 |---|---|
 | Photos in Azure Blob Storage, uploaded by the browser directly to it (Backend Design MED-01, MED-02; Technical Design CTX-05; Product Requirements QLT-06) | Photos on the home server's disk, outside the database. Each photo is sent to the site in its own request, which fits Cloudflare's 100 MB request limit and the application's own limit |
 | The manual backup copies the database (SPEC-003 FR-314) | The same backup also copies new originals to the external drive |
-| Encryption of the backup drive decided again before Milestone 4 (SPEC-003 plan OQ-307, runbook Step 4) | The drive stays unencrypted at home, and the maintainer accepts the risk (§6). The backup outside the house is encrypted |
+| Encryption of the backup drive decided again before Milestone 4 (SPEC-003 plan OQ-307, runbook Step 4) | The drive stays unencrypted at home, and the maintainer accepts the risk (§6). The backup outside the house is not encrypted either (SPEC-006, 2026-12-17) |
 | Rules for the Azure region that holds the photos (Product Requirements PRV-04) | The photos stay on the home server and its drive; the copy outside the house is decided in its own specification |
 
 Unchanged: JPEG, PNG and HEIC up to 25 MB (CAP-01), originals kept unchanged (CAP-02), photos only (CAP-10), content
@@ -142,15 +142,17 @@ As the Admin, I want to see how much space the photos use, so I know when the di
 | NFR-503 | **A file is not trusted:** a renamed file is refused; a damaged or hostile image, such as one that claims enormous dimensions, cannot stop the application or affect other photos. |
 | NFR-504 | **Logs hold photo IDs only:** no file names, image data or location. |
 | NFR-505 | **No real family photos** in Git, tests, CI logs, issues or screenshots. Test photos are made by the tests or carry a licence that allows it. |
-| NFR-506 | **No real family photos on the server** until a backup outside the house exists (SPEC-003 NFR-307). |
+| NFR-506 | **No real family photos on the server** until a backup outside the house exists (SPEC-003 NFR-307): the one in Google Drive, restored once as a test ([SPEC-006](../006-google-drive-backup/spec.md) AT-608). |
 | NFR-507 | The pages are in Vietnamese, and usable by keyboard and at 360, 768 and 1280 px, with text an older relative can follow. Choosing photos works from the photo library of an iPhone and of an Android phone. |
 | NFR-508 | **Room to grow:** at about 40–60 GB of originals a year (QLT-01a), the server disk and the external drive hold at least three years of photos (OQ-510). |
 
 ## 6. Accepted risk
 
 **The external drive is not encrypted.** Anyone who has it can see the family's original photos. The maintainer accepts
-this while the drive stays at home; it is why the backup outside the house must be encrypted, and why real photos wait
-for it (NFR-506).
+this while the drive stays at home.
+
+**The backup outside the house is not encrypted by Family Memories.** Its risk is accepted in
+[SPEC-006](../006-google-drive-backup/spec.md) §6, and real photos wait for it (NFR-506).
 
 **Originals keep their location data,** because they are kept unchanged (CAP-02). In this milestone only the uploader
 sees their own photos; the question returns with downloading originals (Milestone 7).
@@ -192,7 +194,7 @@ those photos are seen.
 | AT-514 | A hostile image (enormous dimensions, damaged file) is refused or fails alone, and the application keeps running | NFR-503 |
 | AT-515 | Logs of a full run hold no file name or image data; the secret scan passes, and tests use generated or licensed photos | NFR-504, NFR-505 |
 | AT-516 | Browser tests pass at 360, 768 and 1280 px, including by keyboard; the maintainer chooses photos from an iPhone and an Android phone and reviews the Vietnamese text | NFR-507 |
-| AT-517 | Before real use, the maintainer confirms the backup outside the house exists and the free space on both disks covers three years | NFR-506, NFR-508 |
+| AT-517 | Before real use, the maintainer confirms the backup outside the house exists and was restored once (SPEC-006 AT-608), and the free space on both disks covers three years | NFR-506, NFR-508 |
 
 ## 9. Open questions
 
@@ -205,21 +207,21 @@ those photos are seen.
 | OQ-505 | **Resolved 2026-12-14:** a revoked member's photos stay under their name; only the Admin can delete them (FAM-07). | Maintainer |
 | OQ-506 | **Resolved 2026-12-14:** "Đang xử lý", retries by the server, then "Không xử lý được ảnh này" with try again or delete. Original question: what does the person see while processing, or when it fails? | Maintainer |
 | OQ-507 | **Resolved 2026-12-14:** a minimal page "Ảnh của tôi" in this milestone. Original question: does viewing wait for Milestone 5? | Maintainer |
-| OQ-508 | **Resolved 2026-12-14:** real photos wait for an encrypted backup outside the house, specified separately; the external drive stays unencrypted at home. Original question: how are SPEC-003 NFR-307 and the drive's encryption handled? | Maintainer |
+| OQ-508 | **Resolved 2026-12-14:** real photos wait for an encrypted backup outside the house, specified separately; the external drive stays unencrypted at home. **Changed 2026-12-17:** that backup is not encrypted by Family Memories (SPEC-006). Original question: how are SPEC-003 NFR-307 and the drive's encryption handled? | Maintainer |
 | OQ-509 | **Resolved 2026-12-14:** no limit per person; the Admin sees space used and free (Frontend Design OQ-F07). | Maintainer |
 | OQ-510 | How much free space do the server disk and the external drive have for photos (NFR-508)? | Maintainer, before real use (AT-517) |
 | OQ-511 | **Resolved 2026-12-14 (plan DEC-503):** a deleted original stays on the drive until it is older than the oldest kept database backup. Original question: should the backup also remove deleted photos from the drive, and after how long? | Maintainer, in the plan |
 | OQ-512 | **Resolved 2026-12-14 (plan DEC-504):** one request per photo, measured through a temporary tunnel to the development API (plan §9); pieces only if the test fails. Original question: does a slow upload count against Cloudflare's 125-second limit? | Plan |
 | OQ-513 | **Resolved 2026-12-14 (plan DEC-507):** not kept. Original question: is the original file name kept, for downloading in Milestone 7? | Plan |
 | OQ-514 | **Resolved 2026-12-14 (plan DEC-501, DEC-502, DEC-505, DEC-509):** Magick.NET, a mounted Windows folder, one worker with 3 tries, 26,214,400 bytes. Original question: the image library, storage layout, background work and retries, and the byte value of 25 MB. | Plan |
-| OQ-515 | When, and in which specification, is the encrypted backup outside the house made (NFR-506)? | Maintainer |
+| OQ-515 | **Resolved 2026-12-17:** in [SPEC-006](../006-google-drive-backup/spec.md), to Google Drive, not encrypted by Family Memories, before real family photos. Original question: when, and in which specification, is the encrypted backup outside the house made (NFR-506)? | Maintainer |
 
 ## 10. Dependencies
 
 - SPEC-004 implemented and verified (done).
 - OQ-501 to OQ-509 answered (done); OQ-511 in the plan, OQ-510 before real use.
 - The home server (SPEC-003, #67, #68), for release only.
-- A backup outside the house (OQ-515), before real family photos.
+- A backup outside the house (SPEC-006), before real family photos.
 
 ## 11. Change control
 
@@ -231,3 +233,4 @@ new version and the maintainer's approval.
 | 2026-12-14 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-14 (issue #94). |
 | 2026-12-14 | 1.0.0 | **Approved,** with no change to the requirements. OQ-510 moves to before real use (AT-517), and OQ-511 to the plan. |
 | 2026-12-14 | 1.0.0 | Administrative: OQ-511 to OQ-514 marked resolved by the approved plan. No requirement or version change. |
+| 2026-12-17 | 1.1.0 | NFR-506, AT-517, §2, §6, OQ-508 and OQ-515 follow the approved SPEC-006: the backup outside the house is in Google Drive and not encrypted by Family Memories. Real family photos still wait for it, and now also for a restore test. |

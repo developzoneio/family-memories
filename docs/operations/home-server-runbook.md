@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
 > **Last updated:** 2026-12-17
@@ -73,8 +73,9 @@ for an older version, also not when you roll back: it would bring back an older 
 The drive is **not encrypted** in Milestone 2 (plan OQ-307, decided 2026-12-13): anyone who has the drive can read the
 backups. They hold the people's names and the hashes of codes, sessions and the Admin password, which give no access
    (SPEC-004 NFR-402). Keep the drive at home. It stays unencrypted when Milestone 4 adds photos
-([SPEC-005](../specs/005-photo-upload/spec.md) §6, decided 2026-12-14); real photos wait for an encrypted backup outside
-the house. From Slice 4, the drive also holds the original photos in the backup folder.
+([SPEC-005](../specs/005-photo-upload/spec.md) §6, decided 2026-12-14); real photos wait for the backup in Google
+Drive ([SPEC-006](../specs/006-google-drive-backup/spec.md)), which does not exist yet. From Slice 4,
+the drive also holds the original photos in the backup folder.
 
 The drive also holds your own files, so it is **not renamed or reformatted**: the backup writes only into its own
 folder. You run the backup by hand, before each release and at least weekly (SPEC-003 FR-314); there is no scheduled
@@ -506,7 +507,7 @@ and then this file.
 | C-13 | `<backup-folder>` | The newest backup file is less than 8 days old; at most 30 backup files |
 | C-14 | `/version.json` | The commit you released |
 | C-15 | Database role `family_memories_app` | Cannot create a table |
-| C-16 | Photo uploads | Use invented photos until the encrypted backup outside the house exists (SPEC-005 NFR-506) |
+| C-16 | Photo uploads | Use invented photos until the backup in Google Drive has been restored once as a test (SPEC-005 NFR-506, SPEC-006 AT-608) |
 | C-17 | Photo folder > Properties > Security | Same protection as C-05. Docker can write to the mounted folder |
 | C-18 | Photo disk and backup drive | Both have space for at least one more year of original photos (about 40–60 GB) |
 
@@ -545,3 +546,4 @@ Read 2026-12-10:
 | 2026-12-15 | 1.5.0 | Add the photo folder, original-photo backup and restore, and checks C-16 through C-18 (SPEC-005 #102). **Approved** by the project maintainer in session. |
 | 2026-12-16 | 1.6.0 | What to do when the backup says that photos need attention, and how to copy an original back (Section 4); which originals move to `deleted` (Step 4); when a release creates the photo folder (Step 8); no PowerShell ISE. SPEC-005 plan v1.3.0, issue #103. **Approved** by the project maintainer in session. |
 | 2026-12-17 | 1.7.0 | Section 4: compare the server file and all copies with the database before deleting a photo, copy back only a copy with the right checksum, a wrong clock, and `-AllPhotosDeleted`. Section 5: choose a backup from before the failure, and compare the checksums of restored originals. A replaced server makes its first release with an empty backup folder. Step 3 is never repeated for an older version. SPEC-005 plan v1.3.1, issue #103. |
+| 2026-12-17 | 1.7.1 | Step 4 and C-16: real photos wait for the backup in Google Drive, which is not encrypted by Family Memories, by the approval of SPEC-006. No step changes. |

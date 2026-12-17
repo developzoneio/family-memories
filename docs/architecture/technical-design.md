@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.8.0  
+> **Version:** 1.9.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -184,7 +184,7 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | SEC-04 | No secrets, tokens, connection strings or personal content appear in source control, test fixtures, screenshots, CI output or logs; logs identify records by ID only. | Confirmed (no secrets or personal data) / Proposal (IDs only) | DES-001 PRV-03; SPEC-001 NFR-001; DES-002 LOG-02 |
 | SEC-05 | Health and error responses expose no hosts, names, versions, stack traces or internal topology. | Confirmed | SPEC-001 FR-005, FR-011; DES-002 API-03, API-05 |
 | SEC-06 | The browser talks to one origin, so no CORS policy is opened (CTX-04). | Confirmed | DES-002 AUT-02; PLAN-001 (#9) |
-| SEC-07 | Data stays on the home server and its external drive, in the house, administered by the maintainer. The drive is not encrypted while it stays at home; the backup outside the house must be encrypted, and real family photos wait for it. Deleting a photo is permanent. Retention and deleting accounts are still open. | Confirmed (decided parts) / Open (retention) | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-005 (M, 2026-12-14) (OQ-T04) |
+| SEC-07 | Data stays on the home server and its external drive, in the house, with a copy in the maintainer's Google Drive, all administered by the maintainer. Neither the drive nor the copy in Google Drive is encrypted by Family Memories. Real family photos wait until that copy has been restored once as a test. Deleting a photo is permanent. Retention and deleting accounts are still open. | Confirmed (decided parts) / Open (retention) | DES-001 PRV-04, PRV-07, OQ-P15; SPEC-005 (M, 2026-12-14); SPEC-006 (M, 2026-12-17) (OQ-T04) |
 
 ### 8.2 Operations and data lifecycle
 
@@ -239,3 +239,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-12-10 | 1.6.0 | Rows that named Azure synchronized with the approved SPEC-003 plan (issue #60). |
 | 2026-12-11 | 1.7.0 | MIL-03 names the approved SPEC-004. |
 | 2026-12-14 | 1.8.0 | SPEC-005 approved: CTX-05 Confirmed on the home server; MIL-04 names SPEC-005; SEC-07 and OQ-T04 partly decided. |
+| 2026-12-17 | 1.9.0 | SPEC-006 approved: SEC-07 names the copy in Google Drive, not encrypted by Family Memories. |
