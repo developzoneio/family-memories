@@ -188,6 +188,16 @@ It stops at the first failing stage and prints its name after `FAILED:`. Add gro
 
 To build and check the production image, which CI also does, run `scripts/verify-image.sh` the same way.
 
+After a change in `infra/home-server/` or the runbook, also test the scripts of the home server in **Windows PowerShell
+5.1**. The tests work on copies in a temporary folder, with their own Docker Compose project and invented photos. CI runs
+them in the job **Home server scripts**, with a PostgreSQL in place of Docker:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\home-server\run-tests.ps1
+```
+
+Add `-Only 'B5*'` to run only the cases whose names match.
+
 The `http proxy error` lines of the browser tests are expected: they run without a backend on purpose.
 
 The checks one by one. Backend tests (Docker must be running: each test run starts its own disposable PostgreSQL
