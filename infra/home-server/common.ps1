@@ -25,7 +25,16 @@ function Invoke-Compose {
 
 # Use the exact source of the app's mount, including the .env file and any shell override.
 function Get-PhotoFolder {
-    $config = (Invoke-Compose config --format json | Out-String) | ConvertFrom-Json
+    # Windows PowerShell would read Docker's UTF-8 output with the code page of the console, and get a path with
+    # Vietnamese letters wrong. A file is read as UTF-8.
+    $file = [IO.Path]::GetTempFileName()
+    try {
+        Invoke-Compose config --format json --output $file | Out-Null
+        $config = [IO.File]::ReadAllText($file) | ConvertFrom-Json
+    }
+    finally {
+        [IO.File]::Delete($file)
+    }
     $mount = $config.services.app.volumes | Where-Object { $_.target -eq '/data/photos' }
     return $mount.source
 }

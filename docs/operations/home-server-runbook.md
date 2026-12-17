@@ -1,9 +1,9 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); **v1.6.0 approved 2026-12-16** (issue #103)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410  
-> **Last updated:** 2026-12-16
+> **Last updated:** 2026-12-17
 
 Sets up the Family Memories server, releases a version, and restores the database and photo originals. Its scripts are in
 [`infra/home-server/`](../../infra/home-server/).
@@ -65,7 +65,8 @@ Sets up the Family Memories server, releases a version, and restores the databas
    Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
    ```
 
-Repeat item 2 whenever a release changes `infra/home-server/`. It does not touch the secrets.
+Repeat item 2 whenever a **newer** version changes `infra/home-server/`. It does not touch the secrets. Never repeat it
+for an older version, also not when you roll back: it would bring back an older `backup.ps1`.
 
 ### Step 4 — Prepare the backup drive
 
@@ -251,7 +252,8 @@ Delete the invented photos from the site and confirm they disappear.
 | Data is lost or damaged | Section 5 |
 | The backup says that photos need attention | See below. `release.ps1` also stops until this is solved |
 | The Admin's username or password is forgotten | Step 13, item 1, with new ones. It signs the Admin out on every device |
-| The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it |
+| The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it, but do not use it yet. **Make the releases of Step 9 with a new, empty folder as `<backup-folder>`,** for example `E:\FirstRelease`: the new database is empty, and the real folder would stop the release. Use the real folder in Section 5 and from then on, then delete the other one |
+| The backup says that the clock is wrong, or that the database lists no photos | See below |
 
 ### The backup says that photos need attention
 
@@ -259,36 +261,81 @@ The backup compares the originals on the server and on the drive with the databa
 photos, sends the failure ping, and moves or erases nothing on the drive. The database is still backed up, and the older
 backups stay until the problem is solved.
 
-**If it names many photos,** check first that `FM_PHOTO_FOLDER` in `C:\FamilyMemories\.env` is the right folder and that
-its disk is connected. Otherwise, for each photo:
+**Do not delete a photo on the site yet.** First check that `FM_PHOTO_FOLDER` in `C:\FamilyMemories\.env` is the right
+folder and that its disk is connected, above all if the backup names many photos. Then, for each photo:
 
 | Message | Action |
 |---|---|
-| `the original is missing on the server; a copy is ...` | Copy it back with the commands below |
-| `the original is missing on the server; the drive has no copy` | The original is lost. Ask the person who uploaded it to delete the photo on the site and upload it again |
-| `the original on the server is damaged` | It was damaged before its first backup. Ask the person who uploaded it to delete the photo and upload it again |
+| `the original is missing on the server`, `... is damaged` or `... cannot be read` | Run the commands below. They compare the file on the server and every copy on the drive with the database |
+| `its copy was corrupted on the way to the drive, twice` | The original is good. Run the backup again. If it happens again, check the cable and the drive |
 | `its copy on the drive has the wrong size` | Move the named file out of the backup folder. The next backup copies the original again |
+| `the original was not copied` | Run the backup again |
 
 ```powershell
-$id = Read-Host 'ID of the photo'
-$backup = Join-Path '<backup-folder>' 'photos'
-$photoFolder = Read-Host 'Full path of the photo folder of the server'
-$copy = Get-ChildItem -LiteralPath $backup -Recurse -File -Filter "$id.*" | Select-Object -First 1
-if ($null -eq $copy) { throw 'The drive has no copy of this photo.' }
-$month = Join-Path $photoFolder "originals\$($copy.Directory.Parent.Name)\$($copy.Directory.Name)"
-New-Item -ItemType Directory $month -Force | Out-Null
-Copy-Item -LiteralPath $copy.FullName -Destination $month
+& {
+    $ErrorActionPreference = 'Stop'
+    $id = [guid](Read-Host 'ID of the photo')
+    $backup = Join-Path '<backup-folder>' 'photos'
+    $photoFolder = Read-Host 'Full path of the photo folder of the server'
+    $query = @"
+SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY/MM') || '/' || id || '.' ||
+       CASE original_format WHEN 'jpeg' THEN 'jpg' ELSE original_format END || ' ' || encode(original_sha256, 'hex')
+FROM photos WHERE id = '$id';
+"@
+    $row = docker compose -f C:\FamilyMemories\compose.yml exec -T db psql -v ON_ERROR_STOP=1 -U family_memories_admin -At -c $query family_memories
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read the database.' }
+    if (-not $row) { throw 'The database does not list this photo.' }
+    $path, $sha256 = $row -split ' '
+    function Test-Original($file) {
+        try { (Get-FileHash -LiteralPath $file -ErrorAction Stop).Hash -eq $sha256 } catch { $false }
+    }
+
+    $original = Join-Path $photoFolder "originals\$path"
+    if (Test-Original $original) { return 'The original on the server is good. Run the backup again.' }
+    $folders = @(Join-Path $backup 'originals')
+    $folders += Get-ChildItem -LiteralPath (Join-Path $backup 'deleted') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^\d{8}$' } | ForEach-Object FullName
+    $copy = $folders | ForEach-Object { Join-Path $_ $path } | Where-Object { Test-Original $_ } | Select-Object -First 1
+    if ($null -eq $copy) { throw 'No copy on the drive matches the database.' }
+
+    New-Item -ItemType Directory (Split-Path -Parent $original) -Force | Out-Null
+    if (Test-Path -LiteralPath $original) {
+        Rename-Item -LiteralPath $original "$(Split-Path -Leaf $original).damaged-$(Get-Date -Format yyyyMMddHHmmss)"
+    }
+    Copy-Item -LiteralPath $copy -Destination $original
+    if (-not (Test-Original $original)) { throw 'The file on the server is still wrong. Run this again.' }
+    "Copied back from $copy"
+}
 ```
 
-Then run the backup again. It must succeed.
+- **It says `Copied back` or that the original is good:** run the backup again. It must succeed. A damaged file stays
+  beside the original with `.damaged` in its name; delete it after that backup.
+- **It says `No copy on the drive matches the database`:** the original is lost. Only now ask the person who uploaded it
+  whether they still have the photo, and to delete it on the site and upload it again. Deleting it also removes the
+  version that the site still shows. If they no longer have the photo, save that version first.
 
 A warning that a photo `was deleted during the backup, before it was ever copied` needs no action.
+
+### The backup stops before it has made a backup
+
+| Message | Action |
+|---|---|
+| `The clock of this computer is wrong, or was wrong before` | Correct the clock of Windows. If the clock is right, the named file has a wrong date: move it out of the backup folder. Then run the backup again |
+| `The database lists no photos, but the drive has originals` | **Every photo really was deleted on the site,** for example the invented ones after a test: run the command below once. **Anything else,** such as a new or repaired server: do not run it. Restore first (Section 5) |
+
+```powershell
+C:\FamilyMemories\backup.ps1 -Destination '<backup-folder>' -AllPhotosDeleted
+```
+
+It moves the originals on the drive to `photos\deleted`, where they are kept as in Step 4. Then repeat the release, if
+one had stopped.
 
 ## 5. Restore the database and photos
 
 A backup is restored into a **new** database beside the current one, so a mistake destroys nothing.
 
-1. Choose the backup file on the drive and copy it into the database container:
+1. Choose the backup file on the drive. **After a failure, choose one from before it:** the newest can be of a database
+   that was already empty or damaged. Copy it into the database container:
 
    ```powershell
    cd C:\FamilyMemories
@@ -334,21 +381,46 @@ A backup is restored into a **new** database beside the current one, so a mistak
    }
    ```
 
-   For a dump that contains the `photos` table, check that every original from the restored database exists in the
-   target folder. This counts the matches and reports any missing photo ID:
+   For a dump that contains the `photos` table, compare every original with the checksum in the restored database. If one
+   is missing or wrong, this looks for a good copy in the other folders of the drive. It can take a while:
 
    ```powershell
-   $query = @'
+   & {
+       $query = @'
    SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY/MM') || '/' || id || '.' ||
-          CASE original_format WHEN 'jpeg' THEN 'jpg' ELSE original_format END
+          CASE original_format WHEN 'jpeg' THEN 'jpg' ELSE original_format END || ' ' || encode(original_sha256, 'hex')
    FROM photos;
    '@
-   $paths = @(docker compose exec -T db psql -v ON_ERROR_STOP=1 -U family_memories_admin -At -c $query family_memories_restored)
-   if ($LASTEXITCODE -ne 0) { throw 'Could not list the photos in the restored database.' }
-   $missing = @($paths | Where-Object { -not (Test-Path -LiteralPath (Join-Path $target $_) -PathType Leaf) })
-   if ($missing.Count -gt 0) { throw "Missing originals: $($missing -join ', ')" }
-   "Found all $($paths.Count) originals listed in the restored database."
+       $rows = @(docker compose exec -T db psql -v ON_ERROR_STOP=1 -U family_memories_admin -At -c $query family_memories_restored)
+       if ($LASTEXITCODE -ne 0) { throw 'Could not list the photos in the restored database.' }
+       if ($rows.Count -eq 0 -and (Get-ChildItem -LiteralPath $copies[0] -Recurse -File -ErrorAction SilentlyContinue)) {
+           throw 'This backup lists no photos, but the drive has originals. Choose an earlier backup.'
+       }
+       function Test-Original($file, $sha256) {
+           try { (Get-FileHash -LiteralPath $file -ErrorAction Stop).Hash -eq $sha256 } catch { $false }
+       }
+       $lost = @()
+       foreach ($row in $rows) {
+           $path, $sha256 = $row -split ' '
+           $original = Join-Path $target $path
+           if (Test-Original $original $sha256) { continue }
+           $good = $copies | ForEach-Object { Join-Path $_ $path } | Where-Object { Test-Original $_ $sha256 } | Select-Object -First 1
+           if ($null -ne $good) {
+               if (Test-Path -LiteralPath $original) {
+                   Rename-Item -LiteralPath $original "$(Split-Path -Leaf $original).damaged-$(Get-Date -Format yyyyMMddHHmmss)"
+               }
+               Copy-Item -LiteralPath $good -Destination $original
+           }
+           if (-not (Test-Original $original $sha256)) { $lost += $path }
+       }
+       if ($lost.Count -gt 0) { throw "No good original for $($lost.Count) of $($rows.Count) photos: $($lost -join ', ')" }
+       "All $($rows.Count) originals match the restored database."
+   }
    ```
+
+   If it says that the backup lists no photos, delete the restored database as in item 4, and start again with an earlier
+   backup. If it names photos, try an older copy of the drive if you have one. Continue without them only if you accept
+   that they are lost.
 
    Originals from later dumps can still be on disk. The restored site only shows photos in its database. On startup
    the worker rebuilds missing WebPs. Those photos show as **Đang xử lý** until they are ready.
@@ -472,3 +544,4 @@ Read 2026-12-10:
 | 2026-12-14 | 1.4.2 | Step 4: the drive stays unencrypted when photos arrive, by the approval of SPEC-005 (issue #94). |
 | 2026-12-15 | 1.5.0 | Add the photo folder, original-photo backup and restore, and checks C-16 through C-18 (SPEC-005 #102). **Approved** by the project maintainer in session. |
 | 2026-12-16 | 1.6.0 | What to do when the backup says that photos need attention, and how to copy an original back (Section 4); which originals move to `deleted` (Step 4); when a release creates the photo folder (Step 8); no PowerShell ISE. SPEC-005 plan v1.3.0, issue #103. **Approved** by the project maintainer in session. |
+| 2026-12-17 | 1.7.0 | Section 4: compare the server file and all copies with the database before deleting a photo, copy back only a copy with the right checksum, a wrong clock, and `-AllPhotosDeleted`. Section 5: choose a backup from before the failure, and compare the checksums of restored originals. A replaced server makes its first release with an empty backup folder. Step 3 is never repeated for an older version. SPEC-005 plan v1.3.1, issue #103. |
