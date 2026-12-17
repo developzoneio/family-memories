@@ -1,8 +1,8 @@
 # SPEC-006 — Technical Plan: Backup to Google Drive
 
 > **Source of truth:** [spec.md](spec.md) — SPEC-006 v1.0.0, approved 2026-12-17  
-> **Status:** **Approved** — 2026-12-17, project maintainer (stated in session)  
-> **Version:** 1.0.0  
+> **Status:** **Approved v1.0.0** — 2026-12-17, project maintainer (stated in session); v1.0.1 approved the same day, with the tasks  
+> **Version:** 1.0.1  
 > **Last updated:** 2026-12-17
 
 ## 1. How it works
@@ -101,7 +101,8 @@ The script never prints the account, the folder's ID or the contents of `rclone.
   drive is good and the copy to Google Drive is not.
 - **`release.ps1`:** backs up with `-NoCloudCopy`, and starts the copy after the last step if that backup had succeeded.
   The result of the release does not depend on it. The maintainer may stop the copy with Ctrl+C and run it later.
-- **`init-secrets.ps1`:** also asks for the `cloud` ping address, and lets it be left empty.
+- **`init-secrets.ps1`** does not change. It refuses to run on a server that already has secrets, so `cloud-backup.ps1 -Setup`
+  asks for the `cloud` ping address instead.
 
 The rules of SPEC-005 for the external drive do not change.
 
@@ -113,9 +114,11 @@ Done once by the maintainer, about half an hour:
 2. In Google Cloud, create a project, turn on the Google Drive API, set the audience to *External*, add only the
    permission `drive.file`, create a client of type *Desktop app*, and **publish** it.
 3. Install rclone and compare its checksum.
-4. Run `cloud-backup.ps1 -Setup`. It opens Google's sign-in in the browser, stores the access in `secrets\rclone.conf`,
-   and makes the private folder with its marker.
-5. Create the `cloud` check and run the first copy.
+4. Create the `cloud` check.
+5. Run `cloud-backup.ps1 -Setup`. It asks for the client and the address of the check, opens Google's sign-in in the
+   browser, stores the access in `secrets\rclone.conf`, and makes the private folder with its marker. Run again, it renews
+   the sign-in and keeps the same folder.
+6. Run the first copy.
 
 **Withdrawing access:** remove the client under the Google account's third-party connections, then delete
 `secrets\rclone.conf`. The password does not change, and the files stay.
@@ -160,7 +163,7 @@ production containers, the scheduled tasks or the real Google Drive folder.
   - nothing is removed for a failed backup, or an empty, missing, wrong or new backup folder (AT-604);
   - pings for success and failure; the external backup and the release are unaffected (AT-605); low space (AT-606);
   - no secret, account or folder ID in the output (AT-609); paths with spaces and Vietnamese letters.
-- **The existing 29 checks of `backup.ps1`** are run again, because it changes.
+- **The existing 29 checks of `backup.ps1` and `release.ps1`** are committed too and run in the same job, because both change.
 - **With Google, by the maintainer:** AT-607, the restore test AT-608 in a separate Compose project, and AT-610 while a large
   invented file set is uploading.
 
@@ -209,3 +212,4 @@ Checked 2026-12-17.
 |---|---|---|
 | 2026-12-17 | 0.1.0 | First draft. |
 | 2026-12-17 | 1.0.0 | **Approved** by the project maintainer, including unplugging the external drive between backups (DEC-607). |
+| 2026-12-17 | 1.0.1 | Found while writing the tasks: `-Setup` asks for the `cloud` ping address, because `init-secrets.ps1` cannot run on the existing server (§5, §6); the existing 29 checks are committed (§8). No decision changes. **Approved** by the project maintainer. |
