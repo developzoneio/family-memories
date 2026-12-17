@@ -162,7 +162,7 @@ importing existing photos (MIL-10).
 | OQ-602 | **Resolved 2026-12-17: no.** The release needs the backup on the external drive; the copy to Google Drive alerts by itself (FR-608). Original question: does a failed copy to Google Drive stop a release? | Maintainer |
 | OQ-603 | **Resolved 2026-12-17: yes,** the maintainer tells them before they upload real photos (NFR-610). Original question: are the family told that their photos are also stored with Google, not encrypted by Family Memories? | Maintainer |
 | OQ-604 | How fast is the home's upload connection? It decides how long a copy takes and how much of the connection it may use (NFR-607). | Maintainer, for the plan |
-| OQ-605 | Which tool makes the copy, how does it get limited access that does not expire unnoticed, and how long do files deleted by mistake or by an attacker stay recoverable? | Plan |
+| OQ-605 | **Resolved 2026-12-17 (plan DEC-601, DEC-602, DEC-605, DEC-607):** rclone, limited to the files it created; removed files stay in the trash for 30 days, and the external drive is unplugged between backups. Original question: which tool makes the copy, how does it get limited access that does not expire unnoticed, and how long do files deleted by mistake or by an attacker stay recoverable? | Plan |
 
 ## 10. Dependencies
 
@@ -186,3 +186,4 @@ Google account yet. A change to a requirement needs a new version and the mainta
 |---|---|---|
 | 2026-12-17 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-17. |
 | 2026-12-17 | 1.0.0 | **Approved.** OQ-601 to OQ-603 resolved as proposed, which extends FR-608, NFR-602, NFR-610, AT-605, AT-607 and AT-608. |
+| 2026-12-17 | 1.0.0 | Administrative: OQ-605 marked resolved by the approved plan. No requirement or version change. |

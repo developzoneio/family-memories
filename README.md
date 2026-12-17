@@ -26,7 +26,8 @@ docs/
 │   │   ├── tasks.md                # v1.3.1, approved (issues #99 … #103)
 │   │   └── verification.md         # v1.0.0, AT-501 … AT-516 passed, AT-517 open (issue #103)
 │   ├── 006-google-drive-backup/
-│   │   └── spec.md                 # SPEC-006 v1.0.0, approved
+│   │   ├── spec.md                 # SPEC-006 v1.0.0, approved
+│   │   └── plan.md                 # v1.0.0, approved
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
