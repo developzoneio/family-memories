@@ -1,8 +1,8 @@
 # SPEC-006 — Implementation Tasks
 
-> **Source:** [plan.md](plan.md) v1.0.1 and [spec.md](spec.md) v1.0.0  
-> **Status:** **Approved** — 2026-12-17, project maintainer (stated in session, tracking issue #125); Gate C exit  
-> **Version:** 1.0.0  
+> **Source:** [plan.md](plan.md) v1.0.2 and [spec.md](spec.md) v1.0.0  
+> **Status:** **Approved** — 2026-12-17, project maintainer (stated in session, tracking issue #125); Gate C exit; v1.0.1 approved 2026-12-17 (issue #121)  
+> **Version:** 1.0.1  
 > **Last updated:** 2026-12-17
 
 ## 1. How to use this document
@@ -37,9 +37,9 @@ Merging the scripts changes nothing on the server: they reach it only when M rep
 ### T6-101 — Try the Google access
 
 - **Who:** A writes the commands, M runs them (about an hour)
-- **Do:** M turns on 2-Step Verification, makes and publishes the Google client (plan §6), and downloads rclone 1.76.1 into a
+- **Do:** M turns on 2-Step Verification, makes the Google client (plan §6), and downloads rclone 1.76.1 into a
   temporary folder, where its checksum is compared. With invented files and a **test folder** in Google Drive, show that:
-  1. the client can be published without a verification by Google, and what it asks for (R-603);
+  1. the client works in Personal mode without a verification by Google (R-603);
   2. rclone can create the folder, upload, list with SHA-256, move to the trash and report the free space;
   3. it cannot see a file that M uploaded through the website;
   4. an upload stopped half-way leaves no file, and the next run completes it;
@@ -153,10 +153,10 @@ Merging the scripts changes nothing on the server: they reach it only when M rep
 
 - **Who:** M signs in and downloads, A runs the rest · **Depends on:** T6-303
 - **Do:** following only the runbook, with the external drive **unplugged** and without reading the server's data, download
-  the backup of invented photos with read-only access and restore it in a separate Compose project with new secrets.
+  the backup of invented photos with a second, read-only client and restore it in a separate Compose project with new secrets.
 - **Done when:** every original matches the checksum in the restored database, the renditions return, old access is closed,
   and an invented photo opens in the browser. Deviations are corrected in the runbook. The project, the download and the
-  read-only access are removed.
+  second client are removed, and the server's next copy still works.
 - **Traces:** FR-610, FR-611, NFR-610 · AT-608
 
 ### T6-403 — Verification report
@@ -189,3 +189,4 @@ Merging the scripts changes nothing on the server: they reach it only when M rep
 |---|---|---|
 | 2026-12-17 | 0.1.0 | First draft from plan v1.0.1: 13 tasks in three slices and acceptance. |
 | 2026-12-17 | 1.0.0 | **Approved** by the project maintainer. T6-101: the test access is deleted after the later check, not before. Issues #121 … #125 created. |
+| 2026-12-17 | 1.0.1 | Follows plan v1.0.2: Personal mode (T6-101), and a second client for the restore test (T6-402). **Approved** by the project maintainer. |

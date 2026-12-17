@@ -1,8 +1,8 @@
 # SPEC-006 — Technical Plan: Backup to Google Drive
 
 > **Source of truth:** [spec.md](spec.md) — SPEC-006 v1.0.0, approved 2026-12-17  
-> **Status:** **Approved v1.0.0** — 2026-12-17, project maintainer (stated in session); v1.0.1 approved the same day, with the tasks  
-> **Version:** 1.0.1  
+> **Status:** **Approved v1.0.0** — 2026-12-17, project maintainer (stated in session); v1.0.1 approved the same day, with the tasks; v1.0.2 approved 2026-12-17 (issue #121)  
+> **Version:** 1.0.2  
 > **Last updated:** 2026-12-17
 
 ## 1. How it works
@@ -29,7 +29,7 @@ Decided by the maintainer on 2026-12-17.
 | ID | Decision | Why, and what was not chosen |
 |---|---|---|
 | DEC-601 | **rclone** (1.76.1, MIT licence) makes the copy. It is one Windows program in `C:\FamilyMemories\rclone`, with a fixed version whose SHA-256 is checked at installation. | It continues after interruptions, limits its speed, refuses to overwrite, and reads the SHA-256 that Google Drive computes. *Google Drive for desktop* mirrors deletions and damage too, cannot be limited to one folder, and does not report a result to a script. Our own program against Google's API would be more code to maintain. This is the one new program on the server (SPEC-003 NFR-304). |
-| DEC-602 | **The server may use only files that it created** (Google's permission `drive.file`), through the maintainer's **own Google Cloud client**, published as "In production". | With this permission, rclone cannot see the maintainer's other files or Gmail (NFR-604). Our own client is necessary: rclone's shared one stops working during 2026. While a client is in "Testing", its access ends after 7 days; "In production" removes that limit. Google also ends access unused for six months, which a weekly copy prevents. If access ends for any reason, the copy fails and alerts. |
+| DEC-602 | **The server may use only files that it created** (Google's permission `drive.file`), through the maintainer's **own Google Cloud client** in **Personal mode**. | With this permission, rclone cannot see the maintainer's other files or Gmail (NFR-604). Our own client is necessary: rclone's shared one stops working during 2026. In Personal mode only the account that made the client can use it, nothing is published or verified, and the 7-day limit of test clients does not apply. A published client was tried first on 2026-12-17: Google did not allow publishing it as it was. Google also ends access unused for six months, which a weekly copy prevents. If access ends for any reason, the copy fails and alerts. |
 | DEC-603 | **Google Drive has one flat `photos` folder,** without `originals` and `deleted`. An original stays there as long as the external drive has it in either place. | The content of a photo never changes, so nothing ever needs to be moved or replaced in Google Drive. The retention stays the one of SPEC-005 DEC-503. |
 | DEC-604 | **Only a backup that fully succeeded is copied.** `backup.ps1` then writes `last-backup.json`, with the name and checksum of the dump and the path, size and checksum of each photo in it. | The script can check Google Drive against the **database's** checksums without opening the dump, and knows that the external drive is healthy (FR-606). |
 | DEC-605 | **Files expire only when the external drive holds all of the newest 30 dumps in Google Drive.** Otherwise nothing is removed. Removed files go to Google Drive's trash, where Google deletes them after 30 days. | A new, empty, wrong or replaced backup folder then never empties Google Drive. After a new drive, removal starts again by itself once 30 new backups exist. The trash gives 30 days to undo a mistake. |
@@ -111,8 +111,8 @@ The rules of SPEC-005 for the external drive do not change.
 Done once by the maintainer, about half an hour:
 
 1. Turn on 2-Step Verification, and keep recovery codes **outside the house** (NFR-602, NFR-603).
-2. In Google Cloud, create a project, turn on the Google Drive API, set the audience to *External*, add only the
-   permission `drive.file`, create a client of type *Desktop app*, and **publish** it.
+2. On Google Cloud's Personal mode page, create a new project with a client of type *Desktop app*, and turn on the Google
+   Drive API in it. `-Setup` asks for the permission `drive.file` only.
 3. Install rclone and compare its checksum.
 4. Create the `cloud` check.
 5. Run `cloud-backup.ps1 -Setup`. It asks for the client and the address of the check, opens Google's sign-in in the
@@ -125,7 +125,8 @@ Done once by the maintainer, about half an hour:
 
 **Checklist, Section 6 of the runbook:** C-11 also names `cloud`; C-16 waits for AT-608, as today. New: C-19, the Google
 Drive folder is not shared; C-20, 2-Step Verification is on and the recovery codes are outside the house; C-21, the
-external drive is unplugged (DEC-607); C-22, the client is still "In production" and has only `drive.file`.
+external drive is unplugged (DEC-607); C-22, the client's user type is *Personal*, and the server's
+sign-in in `rclone.conf` has only `drive.file`.
 
 ## 7. Restore from Google Drive alone (runbook, new part of Section 5)
 
@@ -135,14 +136,15 @@ passwords are made new by `init-secrets.ps1`. Nothing from the old server is nee
 
 1. Set up the server by Section 2, with a new, empty backup folder for the first release, as for any replaced server. Do
    not do Step 14 yet, so the empty database is not copied.
-2. Install rclone, and sign in with **read-only** access in a separate, temporary settings file. This does not depend on
-   the old client, and cannot damage the copy.
+2. Install rclone. Make a **second** Personal mode client, and sign in with **read-only** access in a separate, temporary
+   settings file. This does not depend on the server's client, and cannot damage the copy. It can read the whole Google
+   Drive, so it is removed in item 5. Removing it does not affect the server's client.
 3. Download the chosen dump and `photos` into `<folder>`, with the photos in `<folder>\photos\originals`. This is the layout
    of the external drive.
 4. Continue with Section 5 as it is: it restores, compares every original with the restored database, closes old access
    and starts the site (FR-611).
-5. Withdraw the read-only access and delete its settings file. Then do Step 14 with a **new** Google Drive folder, and keep
-   the old one until the new copy has succeeded.
+5. Withdraw the access of the second client and delete its settings file. Then do Step 14 with a **new** Google
+   Drive folder, and keep the old one until the new copy has succeeded.
 
 Without rclone, the same files can be downloaded from the Google Drive website.
 
@@ -188,7 +190,7 @@ production containers, the scheduled tasks or the real Google Drive folder.
 |---|---|---|
 | R-601 | Someone who controls the server erases the copy in Google Drive | DEC-607. Remaining risk: an attack while the external drive is connected |
 | R-602 | Google ends the server's access without notice | The copy fails and alerts; run `-Setup` again. The files stay |
-| R-603 | Google asks for a home page and privacy page before it publishes the client | Use a page of the maintainer's, and never write its address in this repository. If that is not wanted, the plan is changed before anything else is built (T-1) |
+| R-603 | Google changes or ends Personal mode | The copy fails and alerts. The alternative is a published client, which needs a home page and a privacy page |
 | R-604 | A damaged file on the external drive keeps its size and date, so the copy does not notice it | It never replaces the good file in Google Drive, which is compared with the database every time |
 | R-605 | A fault in the script removes too much | DEC-605, the trash for 30 days, and the tests of §8 |
 | R-606 | The maintainer forgets to plug the drive in | The backup fails at once, or the reminder comes after 8 days, as today |
@@ -203,7 +205,8 @@ Checked 2026-12-17.
   <https://github.com/rclone/rclone/releases/tag/v1.76.1>
 - Google Drive permissions: <https://developers.google.com/workspace/drive/api/guides/api-specific-auth>; deleting for good
   with `drive.file`: <https://developers.google.com/workspace/drive/api/reference/rest/v3/files/delete>
-- When access expires: <https://developers.google.com/identity/protocols/oauth2>
+- When access expires: <https://developers.google.com/identity/protocols/oauth2>; Personal mode:
+  <https://support.google.com/cloud/answer/15549945>
 - Trash, 30 days: <https://developers.google.com/workspace/drive/api/guides/delete>
 
 ## 12. Change history
@@ -213,3 +216,4 @@ Checked 2026-12-17.
 | 2026-12-17 | 0.1.0 | First draft. |
 | 2026-12-17 | 1.0.0 | **Approved** by the project maintainer, including unplugging the external drive between backups (DEC-607). |
 | 2026-12-17 | 1.0.1 | Found while writing the tasks: `-Setup` asks for the `cloud` ping address, because `init-secrets.ps1` cannot run on the existing server (§5, §6); the existing 29 checks are committed (§8). No decision changes. **Approved** by the project maintainer. |
+| 2026-12-17 | 1.0.2 | From T6-101: the Google client uses Personal mode instead of being published (DEC-602, §6, R-603), and a restore uses a second client (§7). **Approved** by the project maintainer. |
