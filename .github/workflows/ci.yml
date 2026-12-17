@@ -88,11 +88,25 @@ jobs:
       - name: Build and check the production image
         run: scripts/verify-image.sh
 
+  home-server:
+    name: Home server scripts
+    # Windows PowerShell 5.1 runs them on the server
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Linux containers cannot run here, so the tests start the PostgreSQL that the runner has
+      - name: Test the backup and release scripts and the commands of the runbook
+        shell: powershell
+        run: tests\home-server\run-tests.ps1 -PostgresBin $env:PGBIN
+
   # The home server runs these images, one per commit of main (SPEC-003 plan OQ-305).
   publish:
     name: Publish the image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repository, backend, frontend, browser, image]
+    needs: [repository, backend, frontend, browser, image, home-server]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
