@@ -1,6 +1,7 @@
 #requires -PSEdition Desktop
 # Tests the scripts of infra/home-server and the commands of its runbook, in the Windows PowerShell 5.1 that runs them
-# on the server. It tests copies, in a temporary folder, with invented photos. Pings are written to a file, and nothing
+# on the server. It tests copies, in a temporary folder, with invented photos, and a local folder in place of Google
+# Drive, which rclone (get-rclone.ps1) copies to. Pings are written to a file, and nothing
 # reaches C:\FamilyMemories, the drive E:, the scheduled tasks or the containers of the server (guards.ps1).
 #
 #   powershell -ExecutionPolicy Bypass -File tests\home-server\run-tests.ps1
@@ -22,6 +23,8 @@ Set-StrictMode -Version Latest
 # PowerShell 7 passes its own modules on, and 5.1 cannot load them
 $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
 
+# Before the guards, which stop every download
+$rclone = & (Join-Path $PSScriptRoot 'get-rclone.ps1')
 . (Join-Path $PSScriptRoot 'guards.ps1')
 $runbook = Join-Path $PSScriptRoot '..\..\docs\operations\home-server-runbook.md'
 $work = Join-Path ([IO.Path]::GetTempPath()) "fm-script-tests-$PID"
@@ -41,6 +44,7 @@ try {
     . (Join-Path $PSScriptRoot 'guards.tests.ps1')
     . (Join-Path $PSScriptRoot 'backup.tests.ps1')
     . (Join-Path $PSScriptRoot 'runbook.tests.ps1')
+    . (Join-Path $PSScriptRoot 'cloud.tests.ps1')
 }
 finally {
     Stop-Database

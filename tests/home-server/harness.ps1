@@ -1,9 +1,11 @@
-# The tools of the cases. Loaded by run-tests.ps1, which sets $work, $bin, $Scripts, $PostgresBin and $Only.
+# The tools of the cases. Loaded by run-tests.ps1, which sets $work, $bin, $rclone, $Scripts, $PostgresBin and $Only.
 $script:results = @()
 $script:failed = @()
-# Set for each case: the photo folder, the backup folder, and the output and exit code of the last script
+# Set for each case: the photo folder, the backup folder, the folder in place of Google Drive, and the output and exit
+# code of the last script
 $script:photo = ''
 $script:drive = ''
+$script:cloud = ''
 $script:out = ''
 $script:code = 0
 
@@ -11,7 +13,7 @@ $script:code = 0
 
 # Copies the scripts, and replaces what would reach outside the test
 function Copy-Scripts {
-    foreach ($name in 'common.ps1', 'backup.ps1', 'release.ps1') {
+    foreach ($name in 'common.ps1', 'backup.ps1', 'release.ps1', 'cloud-backup.ps1') {
         $text = [IO.File]::ReadAllText((Join-Path $Scripts $name))
         if ($text -match '[^\x00-\x7F]') { throw "$name is not ASCII." }
         if ($name -eq 'common.ps1') {
@@ -23,9 +25,15 @@ function Copy-Scripts {
             $text = $text.Replace('robocopy.exe', 'Invoke-TestRobocopy').Replace('FM-BACKUP', 'FM-TEST-NONE')
             if ($text -notmatch '& Invoke-TestRobocopy') { throw 'Robocopy was not replaced.' }
         }
+        if ($name -eq 'cloud-backup.ps1') {
+            $text = $text.Replace('& $Rclone ', '& Invoke-TestRclone ')
+            if ($text -notmatch '& Invoke-TestRclone') { throw 'rclone was not replaced.' }
+        }
         Assert-Isolated $text $name
         [IO.File]::WriteAllText((Join-Path $bin $name), $text)
     }
+    [IO.Directory]::CreateDirectory("$bin\rclone") | Out-Null
+    Copy-Item $rclone "$bin\rclone"
     foreach ($name in 'compose.yml', 'guards.ps1', 'fake-docker.ps1') {
         Copy-Item (Join-Path $PSScriptRoot $name) $bin
     }
@@ -107,6 +115,7 @@ function New-Site([string]$Name) {
     Set-PhotoFolder (Join-Path $root 'photos')
     [IO.Directory]::CreateDirectory("$script:photo\originals") | Out-Null
     Set-Fault ''
+    New-Cloud "$root cloud"
     Sql ('SET client_min_messages = warning; DROP TABLE IF EXISTS photos; ' +
         'CREATE TABLE photos (id uuid PRIMARY KEY, created_at timestamptz NOT NULL, original_format text NOT NULL, ' +
         'original_bytes bigint NOT NULL, original_sha256 bytea NOT NULL)')
@@ -120,6 +129,20 @@ function Set-PhotoFolder([string]$Path) {
 
 # See Invoke-TestRobocopy in fakes.ps1
 function Set-Fault([string]$Fault) { [IO.File]::WriteAllText("$bin\fault.txt", $Fault) }
+
+# See Invoke-TestRclone in fakes.ps1
+function Set-CloudFault([string]$Fault) { [IO.File]::WriteAllText("$bin\cloud-fault.txt", $Fault) }
+
+# An empty folder in place of Google Drive, as the setup leaves it, and the access to it. The token is invented
+function New-Cloud([string]$Path) {
+    $script:cloud = $Path
+    [IO.Directory]::CreateDirectory($Path) | Out-Null
+    [IO.File]::WriteAllText("$Path\family-memories-backup", '')
+    [IO.Directory]::CreateDirectory("$bin\secrets") | Out-Null
+    $lines = '[google]', 'type = alias', "remote = $($Path.Replace('\', '/'))", 'token = invented-token', ''
+    [IO.File]::WriteAllText("$bin\secrets\rclone.conf", ($lines -join "`n"), (New-Object Text.UTF8Encoding $false))
+    Set-CloudFault ''
+}
 
 function Compose {
     & docker compose --file "$bin\compose.yml" @args
@@ -137,13 +160,13 @@ function Get-InsertSql($Photo) {
         "decode('$($Photo.Sha)', 'hex'))"
 }
 
-# An invented original on the site: its file and, without -NoRow, its row
-function New-Photo([switch]$NoRow) {
+# An invented original on the site: its file and, without -NoRow, its row. -Padding makes it larger
+function New-Photo([switch]$NoRow, [int]$Padding) {
     $id = [guid]::NewGuid().ToString()
     $relative = "2026\12\$id.jpg"
     $file = "$script:photo\originals\$relative"
     [IO.Directory]::CreateDirectory((Split-Path $file)) | Out-Null
-    [IO.File]::WriteAllText($file, "invented photo $id")
+    [IO.File]::WriteAllText($file, "invented photo $id$(' ' * $Padding)")
     $new = [pscustomobject]@{
         Id    = $id
         Rel   = $relative
@@ -199,6 +222,11 @@ function Invoke-Release([string]$Folder = $script:drive) {
     Invoke-Script 'release.ps1' "$('a' * 40) -SkipPublicCheck -BackupDestination `"$Folder`""
 }
 
+function Invoke-Cloud([string]$Folder = $script:drive) {
+    foreach ($file in 'pings.txt', 'uploads.txt') { [IO.File]::WriteAllText("$bin\$file", '') }
+    Invoke-Script 'cloud-backup.ps1' "-Source `"$Folder`""
+}
+
 # The console wraps long lines, so white space is ignored
 function Test-Says([string]$Text) {
     ($script:out -replace '\s', '').Contains(($Text -replace '\s', ''))
@@ -215,4 +243,23 @@ function Check-Passed {
 function Check-Failed {
     Check 'the backup fails' ($script:code -ne 0)
     Check 'only the failure ping is sent' ((Get-Pings) -eq 'ping-backup/fail')
+}
+
+# What the last copy uploaded, in order
+function Get-Uploads { @([IO.File]::ReadAllLines("$bin\uploads.txt")) }
+function Get-UploadCount { @(Get-Uploads).Count }
+
+function Get-CloudFiles {
+    @(Get-ChildItem -LiteralPath $script:cloud -Recurse -File |
+            ForEach-Object { $_.FullName.Substring($script:cloud.Length + 1).Replace('\', '/') })
+}
+
+function Check-Copied {
+    Check 'the copy succeeds' ($script:code -eq 0)
+    Check 'only the success ping is sent' ((Get-Pings) -eq 'ping-cloud')
+}
+
+function Check-NotCopied {
+    Check 'the copy fails' ($script:code -ne 0)
+    Check 'only the failure ping is sent' ((Get-Pings) -eq 'ping-cloud/fail')
 }

@@ -266,3 +266,59 @@ Case 'G of 60 missing photos, 50 are named' {
     Check 'the list is cut off' (Test-Says 'And 10 more')
     Check 'the copies stay' (@($all | Where-Object { -not (Test-Good $_ $_.Copy) }).Count -eq 0)
 }
+
+# last-backup.json, which says what the copy to Google Drive must contain (SPEC-006 plan, DEC-604)
+function Read-LastBackup { [IO.File]::ReadAllText("$script:drive\last-backup.json") }
+
+Case 'L1 a backup writes down its dump and its photos' {
+    $a = New-Photo
+    $b = New-Photo
+    Invoke-Backup
+    Check-Passed
+    $dump = Get-ChildItem -LiteralPath $script:drive -Filter '*.dump'
+    $last = Read-LastBackup | ConvertFrom-Json
+    Check 'it has nothing else' (($last.PSObject.Properties.Name -join ' ') -eq 'dump photos')
+    Check 'the dump has nothing else' (($last.dump.PSObject.Properties.Name -join ' ') -eq 'name sha256')
+    Check 'the dump is named' ($last.dump.name -eq $dump.Name)
+    Check 'the dump has its checksum' ($last.dump.sha256 -ceq (Get-FileHash $dump.FullName).Hash.ToLower())
+    $expected = $a, $b | ForEach-Object { "$($_.Rel.Replace('\', '/')) $($_.Bytes) $($_.Sha)" } | Sort-Object
+    $actual = $last.photos | ForEach-Object { "$($_.path) $($_.bytes) $($_.sha256)" } | Sort-Object
+    Check 'the photos are listed' (($actual -join "`n") -ceq ($expected -join "`n"))
+    Check 'a photo has nothing else' (($last.photos[0].PSObject.Properties.Name -join ' ') -eq 'path bytes sha256')
+    Check 'no temporary file is left' (-not (Test-Path "$script:drive\last-backup.json.partial"))
+    Invoke-Backup
+    Check-Passed
+    Check 'the next backup replaces it' ((Read-LastBackup | ConvertFrom-Json).dump.name -gt $last.dump.name)
+}
+
+Case 'L2 a backup that fails or reports a photo does not change it' {
+    $a = New-Photo
+    Invoke-Backup
+    Check-Passed
+    $before = Read-LastBackup
+    Remove-Item $a.File
+    Invoke-Backup
+    Check-Failed
+    Check 'unchanged after a reported photo, although its dump is kept' (
+        (Read-LastBackup) -ceq $before -and (Get-DumpCount) -eq 2)
+    Copy-Item $a.Copy $a.File
+    $null = New-Photo
+    Set-Fault 'drive'
+    Invoke-Backup
+    Check-Failed
+    Check 'unchanged after a failure' ((Read-LastBackup) -ceq $before)
+}
+
+Case 'L3 without photos the list is empty, and a photo that was never copied is not listed' {
+    Invoke-Backup
+    Check-Passed
+    Check 'the list is empty' ((Read-LastBackup) -match '"photos":\s*\[\s*\]')
+    $a = New-Photo
+    $b = New-Photo
+    [IO.File]::WriteAllText("$bin\victim.txt", $b.File)
+    Set-Fault "sql DELETE FROM photos WHERE id = '$($b.Id)'"
+    Invoke-Backup
+    Check-Passed
+    $paths = @((Read-LastBackup | ConvertFrom-Json).photos | ForEach-Object path)
+    Check 'only the copied photo is listed' ($paths.Count -eq 1 -and $paths[0] -eq $a.Rel.Replace('\', '/'))
+}

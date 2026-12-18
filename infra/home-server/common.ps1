@@ -7,6 +7,9 @@ Set-StrictMode -Version Latest
 $SecretsFolder = Join-Path $PSScriptRoot 'secrets'
 $ComposeFile = Join-Path $PSScriptRoot 'compose.yml'
 
+# The newest dumps that are kept, on the external drive and in Google Drive
+$CopiesToKeep = 30
+
 function Read-Secret([string]$Name) {
     $path = Join-Path $SecretsFolder $Name
     if (-not (Test-Path -LiteralPath $path)) {
@@ -37,6 +40,72 @@ function Get-PhotoFolder {
     }
     $mount = $config.services.app.volumes | Where-Object { $_.target -eq '/data/photos' }
     return $mount.source
+}
+
+function Get-PlainDirectory([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
+        $item = Get-Item -LiteralPath $Path -Force
+        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'A photo backup directory is not an ordinary folder.'
+        }
+        return $item
+    }
+}
+
+# Only the yyyy/MM/<id>.<ext> paths written by the application are managed by the backup.
+function Get-Originals([string]$Root) {
+    if ($null -eq (Get-PlainDirectory $Root)) { return }
+    foreach ($year in Get-ChildItem -LiteralPath $Root -Directory -Force) {
+        if ($year.Name -notmatch '^\d{4}$') { continue }
+        $null = Get-PlainDirectory $year.FullName
+        foreach ($month in Get-ChildItem -LiteralPath $year.FullName -Directory -Force) {
+            if ($month.Name -notmatch '^(0[1-9]|1[0-2])$') { continue }
+            $null = Get-PlainDirectory $month.FullName
+            foreach ($photo in Get-ChildItem -LiteralPath $month.FullName -File -Force) {
+                if ($photo.Name -match '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png|heic)$') {
+                    if ($photo.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                        throw 'An original photo is a filesystem link.'
+                    }
+                    $photo
+                }
+            }
+        }
+    }
+}
+
+function Get-OriginalRelativePath([IO.FileInfo]$Photo) {
+    return Join-Path $Photo.Directory.Parent.Name (Join-Path $Photo.Directory.Name $Photo.Name)
+}
+
+function Get-ArchiveDays([string]$PhotoBackup) {
+    $deleted = Join-Path $PhotoBackup 'deleted'
+    if ($null -eq (Get-PlainDirectory $deleted)) { return }
+    Get-ChildItem -LiteralPath $deleted -Directory -Force | Where-Object {
+        $_.Name -match '^\d{8}$' -and $null -ne (Get-PlainDirectory $_.FullName)
+    }
+}
+
+# Newest first
+function Get-Backups([string]$Folder) {
+    Get-ChildItem -LiteralPath $Folder -File |
+        Where-Object { $_.Name -match '^family-memories-\d{8}-\d{6}\.dump$' } |
+        Sort-Object Name -Descending
+}
+
+function Get-Checksum([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha256 = [Security.Cryptography.SHA256]::Create()
+        try {
+            return [BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+        }
+        finally {
+            $sha256.Dispose()
+        }
+    }
+    finally {
+        $stream.Dispose()
+    }
 }
 
 # Tells Healthchecks.io that a check passed or, with -Failed, that it failed. The address is a secret: never print it.

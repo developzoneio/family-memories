@@ -12,7 +12,6 @@ param(
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $DriveLabel = 'FM-BACKUP'
-$CopiesToKeep = 30
 
 function Find-BackupFolder {
     $drives = @(Get-Volume | Where-Object { $_.FileSystemLabel -eq $DriveLabel -and $_.DriveLetter })
@@ -70,17 +69,7 @@ function Backup-Database([string]$Folder, [string]$name, [string]$PhotoFolder, [
             Write-Warning "Could not delete $inContainer in the database container."
         }
     }
-    return $file
-}
-
-function Get-PlainDirectory([string]$Path) {
-    if (Test-Path -LiteralPath $Path) {
-        $item = Get-Item -LiteralPath $Path -Force
-        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw 'A photo backup directory is not an ordinary folder.'
-        }
-        return $item
-    }
+    return [pscustomobject]@{ File = $file; Sha256 = $expected; Photos = $photos }
 }
 
 function New-BackupDirectory([string]$Path) {
@@ -88,31 +77,6 @@ function New-BackupDirectory([string]$Path) {
     if ($null -eq $directory) {
         [IO.Directory]::CreateDirectory($Path) | Out-Null
     }
-}
-
-# Only the yyyy/MM/<id>.<ext> paths written by the application are managed by the backup.
-function Get-Originals([string]$Root) {
-    if ($null -eq (Get-PlainDirectory $Root)) { return }
-    foreach ($year in Get-ChildItem -LiteralPath $Root -Directory -Force) {
-        if ($year.Name -notmatch '^\d{4}$') { continue }
-        $null = Get-PlainDirectory $year.FullName
-        foreach ($month in Get-ChildItem -LiteralPath $year.FullName -Directory -Force) {
-            if ($month.Name -notmatch '^(0[1-9]|1[0-2])$') { continue }
-            $null = Get-PlainDirectory $month.FullName
-            foreach ($photo in Get-ChildItem -LiteralPath $month.FullName -File -Force) {
-                if ($photo.Name -match '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png|heic)$') {
-                    if ($photo.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                        throw 'An original photo is a filesystem link.'
-                    }
-                    $photo
-                }
-            }
-        }
-    }
-}
-
-function Get-OriginalRelativePath([IO.FileInfo]$Photo) {
-    return Join-Path $Photo.Directory.Parent.Name (Join-Path $Photo.Directory.Name $Photo.Name)
 }
 
 function Initialize-OriginalMonth([string]$Root, [string]$Relative) {
@@ -125,22 +89,6 @@ function Initialize-OriginalMonth([string]$Root, [string]$Relative) {
 function Get-CopyPaths([object]$Photo, [string]$PhotoBackup) {
     $roots = @(Join-Path $PhotoBackup 'originals') + @(Get-ArchiveDays $PhotoBackup | ForEach-Object FullName)
     $roots | ForEach-Object { Join-Path $_ $Photo.Relative } | Where-Object { [IO.File]::Exists($_) }
-}
-
-function Get-Checksum([string]$Path) {
-    $stream = [IO.File]::OpenRead($Path)
-    try {
-        $sha256 = [Security.Cryptography.SHA256]::Create()
-        try {
-            return [BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
-        }
-        finally {
-            $sha256.Dispose()
-        }
-    }
-    finally {
-        $stream.Dispose()
-    }
 }
 
 # Compares one file with the database: Good, Different, Unreadable or Gone
@@ -304,14 +252,6 @@ function Move-DeletedOriginals([object[]]$Photos, [string]$Source, [string]$Phot
     }
 }
 
-function Get-ArchiveDays([string]$PhotoBackup) {
-    $deleted = Join-Path $PhotoBackup 'deleted'
-    if ($null -eq (Get-PlainDirectory $deleted)) { return }
-    Get-ChildItem -LiteralPath $deleted -Directory -Force | Where-Object {
-        $_.Name -match '^\d{8}$' -and $null -ne (Get-PlainDirectory $_.FullName)
-    }
-}
-
 # pg_restore emits the photos table in COPY format, with its column names. An older dump has no photos table.
 function Read-DumpedPhotos([string[]]$Dump) {
     $columns = @()
@@ -392,13 +332,6 @@ function Write-Problems([object[]]$Problems, [string]$PhotoBackup) {
     }
 }
 
-# Newest first
-function Get-Backups([string]$Folder) {
-    Get-ChildItem -LiteralPath $Folder -File |
-        Where-Object { $_.Name -match '^family-memories-\d{8}-\d{6}\.dump$' } |
-        Sort-Object Name -Descending
-}
-
 # The names decide what is erased, so a wrong clock would erase the new backup or copies that are still needed
 function Assert-NewestBackup([string]$Folder, [string]$Name) {
     $newest = Get-Backups $Folder | Select-Object -First 1
@@ -427,6 +360,27 @@ function Remove-OldBackup([string]$Folder) {
     }
 }
 
+# Only after a full success: the copy to Google Drive starts from this file (SPEC-006 plan, DEC-604)
+function Write-LastBackup([string]$Folder, [object]$Backup) {
+    $photoBackup = Join-Path $Folder 'photos'
+    $current = Join-Path $photoBackup 'originals'
+    # A photo deleted during the backup, before it was ever copied, is in the dump but not on the drive
+    $photos = foreach ($photo in $Backup.Photos) {
+        if (-not [IO.File]::Exists((Join-Path $current $photo.Relative)) -and
+            @(Get-CopyPaths $photo $photoBackup).Count -eq 0) { continue }
+        [ordered]@{ path = $photo.Relative.Replace('\', '/'); bytes = $photo.Bytes; sha256 = $photo.Sha256 }
+    }
+    $content = [ordered]@{
+        dump   = [ordered]@{ name = Split-Path -Leaf $Backup.File; sha256 = $Backup.Sha256 }
+        photos = @($photos)
+    }
+    $file = Join-Path $Folder 'last-backup.json'
+    [IO.File]::WriteAllText("$file.partial", (ConvertTo-Json $content -Depth 3 -Compress))
+    # If this stops half-way, the file is missing, and nothing is copied to Google Drive until the next backup
+    [IO.File]::Delete($file)
+    [IO.File]::Move("$file.partial", $file)
+}
+
 $lock = $null
 try {
     if ($Destination -eq '') {
@@ -441,8 +395,9 @@ try {
     if ($null -eq (Get-PlainDirectory $photoFolder)) {
         throw "The photo folder $photoFolder is unavailable."
     }
-    $file = Backup-Database $Destination $name $photoFolder -AllPhotosDeleted:$AllPhotosDeleted
+    $backup = Backup-Database $Destination $name $photoFolder -AllPhotosDeleted:$AllPhotosDeleted
     Remove-OldBackup $Destination
+    Write-LastBackup $Destination $backup
 }
 catch {
     Send-Ping 'ping-backup' -Failed
@@ -453,4 +408,4 @@ finally {
 }
 
 Send-Ping 'ping-backup'
-Write-Host "Backed up to $file."
+Write-Host "Backed up to $($backup.File)."

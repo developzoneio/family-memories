@@ -189,8 +189,9 @@ It stops at the first failing stage and prints its name after `FAILED:`. Add gro
 To build and check the production image, which CI also does, run `scripts/verify-image.sh` the same way.
 
 After a change in `infra/home-server/` or the runbook, also test the scripts of the home server in **Windows PowerShell
-5.1**. The tests work on copies in a temporary folder, with their own Docker Compose project and invented photos. CI runs
-them in the job **Home server scripts**, with a PostgreSQL in place of Docker:
+5.1**. The tests work on copies in a temporary folder, with their own Docker Compose project and invented photos. A local
+folder takes the place of Google Drive; the first run downloads rclone and compares its checksum. CI runs them in the job
+**Home server scripts**, with a PostgreSQL in place of Docker:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\home-server\run-tests.ps1
