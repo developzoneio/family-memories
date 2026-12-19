@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 approved 2026-12-19** (issue #123); **v1.8.1 approved 2026-12-19** (issue #123, from the review T6-302)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 approved 2026-12-19** (issue #123); **v1.8.1 approved 2026-12-19** (issue #123, from the review T6-302); **v1.9.0 draft** for review (issue #116)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410;
 > [SPEC-006](../specs/006-google-drive-backup/spec.md) FR-610, FR-611, NFR-601 … NFR-604 and its
@@ -382,6 +382,7 @@ Delete the invented photos from the site and confirm they disappear.
 | The server and the backup drive are both lost | Section 5, *From Google Drive* |
 | The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it, but do not use it yet. **Make the releases of Step 9 with a new, empty folder as `<backup-folder>`,** for example `E:\FirstRelease`: the new database is empty, and the real folder would stop the release. Use the real folder in Section 5 and from then on, then delete the other one |
 | The backup says that the clock is wrong, or that the database lists no photos | See below |
+| The Admin page says that the disk is almost full, or the family says that photos are not accepted | See below |
 
 ### The backup says that photos need attention
 
@@ -561,6 +562,32 @@ These messages need no action: `Nothing was removed from Google Drive, because a
 drive.` Removal starts again by itself when the drive has 30 backups that are also in Google Drive. **But if the date in
 the name of `<backup>` is later than today,** the clock was wrong when it was made, and removal would never start again:
 move that file to the trash in Google Drive as above, and out of the backup folder on the drive if it is there.
+
+### The Admin page says that the disk is almost full
+
+The Admin page shows the free space of the disk that holds the photos: the disk of `FM_PHOTO_FOLDER` (Step 8), or `C:`
+by default. While that disk has less than 10 GiB free, the site refuses new photos by itself. Viewing, deleting and
+retrying photos keep working, and uploads start again by themselves, without a release or a restart, once there is
+enough space. A photo that was already on its way is still stored, so the free space can end slightly below 10 GiB.
+
+| Message above the space on the Admin page | Meaning | Action |
+|---|---|---|
+| None | 50 GiB or more free | Nothing |
+| "Ổ đĩa sắp đầy. Khi còn dưới 10 GiB, trang web sẽ ngừng nhận ảnh." | Less than 50 GiB free, about one year of photos | Within the next weeks, make room or move the photos to a larger disk, as below. Check the backup drive too (C-18) |
+| "Trang web đang tạm ngừng nhận ảnh vì ổ đĩa còn dưới 10 GiB. Hãy giải phóng chỗ trống trên ổ đĩa." | Less than 10 GiB free: uploads have stopped. For each photo they send, the family sees "Trang web đang tạm ngừng nhận ảnh vì ổ đĩa sắp đầy. Bạn hãy báo cho người quản trị." | Make room now, as below. Then reload the Admin page. Once the message is gone or is the first one, tell the family to tap **Thử lại** on each photo |
+
+To make room:
+
+1. **Never delete anything** in `C:\FamilyMemories`, in the photo folder or on the backup drive to make room: they hold
+   the database, the originals and the backups. Do not delete photos on the site for room either, unless the family
+   agrees.
+2. If the photos are on `C:`, open Windows **Settings > System > Storage > Temporary files** and remove them, then
+   empty the Recycle Bin.
+3. If that is not enough, or the photos have a disk of their own, move them to a larger disk as Step 8 describes: stop
+   the app, copy the whole folder, change `FM_PHOTO_FOLDER`, then release again.
+
+The Admin page shows only the photo disk. When the photos have a disk of their own, also check that `C:` keeps free
+space: the database and Docker are there.
 
 ## 5. Restore the database and photos
 
@@ -819,7 +846,7 @@ and then this file.
 | C-15 | Database role `family_memories_app` | Cannot create a table |
 | C-16 | Photo uploads | Use invented photos until the backup in Google Drive has been restored once as a test (SPEC-005 NFR-506, SPEC-006 AT-608) |
 | C-17 | Photo folder > Properties > Security | Same protection as C-05. Docker can write to the mounted folder |
-| C-18 | Photo disk and backup drive | Both have space for at least one more year of original photos (about 40–60 GB) |
+| C-18 | Photo disk and backup drive | Both have space for at least one more year of original photos (about 40–60 GB); the Admin page shows no message about the disk |
 | C-19 | Google Drive website, the backup folder of Step 14 > **Share** | Only you have access, and **General access** is **Restricted** |
 | C-20 | <https://myaccount.google.com/security> | 2-Step Verification is on; the backup codes are kept outside the house, and you know where |
 | C-21 | Windows Explorer | The backup drive is not connected, unless a backup, a release or its copy is running |
@@ -871,3 +898,4 @@ Read 2026-12-17 for Step 14 and the restore from Google Drive:
 | 2026-12-17 | 1.7.1 | Step 4 and C-16: real photos wait for the backup in Google Drive, which is not encrypted by Family Memories, by the approval of SPEC-006. No step changes. |
 | 2026-12-19 | 1.8.0 | The copy to Google Drive (SPEC-006 plan §6, §7, T6-301, issue #123): Step 14 with the Google client, rclone and its replacement, the upload limit, the setup and withdrawing access; the `cloud` check (Step 5); the drive is unplugged between backups (Step 4, Step 11, Section 4); the messages of the copy and deleting a wrong file in Google Drive (Section 4); the restore from Google Drive (Section 5); C-11 and C-19 … C-22; Section 7. **Approved** by the project maintainer in session, 2026-12-19. |
 | 2026-12-19 | 1.8.1 | From the independent review T6-302 (issue #123), Section 4: a file on the drive that differs from Google Drive is repaired from the good copy by a new command, and the one in Google Drive is never deleted for it; what to do when the copy cannot tell which of two copies is right; a backup with a wrong date is also removed from Google Drive; the message `The answer of rclone could not be read`. Step 14: the sign-in link is shown, and a new client must be in the same project. **Approved** by the project maintainer in session, 2026-12-19. |
+| 2026-12-19 | 1.9.0 | What to do for each message of the Admin page about the photo disk, and how to make room without deleting the database, originals or backups (Section 4); C-18 expects no such message. SPEC-005 plan v1.4.0 DEC-512, R-511, T5-602, issue #116. **Draft** for review. |

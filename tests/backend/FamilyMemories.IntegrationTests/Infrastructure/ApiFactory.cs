@@ -68,6 +68,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public IPhotoRenderer? PhotoRenderer { get; init; }
 
     /// <summary>
+    /// The disk whose free space the API sees, or <c>null</c> for the real disk of <see cref="PhotoFolder"/>.
+    /// </summary>
+    public IPhotoDisk? PhotoDisk { get; init; }
+
+    /// <summary>
     /// Every log entry the API wrote, in addition to its normal logging.
     /// </summary>
     public LogCaptureProvider Logs { get; } = new();
@@ -128,6 +133,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             if (PhotoRenderer is not null)
             {
                 services.AddSingleton(PhotoRenderer);
+            }
+
+            if (PhotoDisk is not null)
+            {
+                services.AddSingleton(PhotoDisk);
             }
 
             if (RunPhotoWorker == false)

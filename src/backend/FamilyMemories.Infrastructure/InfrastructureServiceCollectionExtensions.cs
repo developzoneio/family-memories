@@ -47,6 +47,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHostedService<IncomingCleanup>();
         services.AddSingleton<PhotoPaths>();
         services.AddSingleton<IPhotoStorage, PhotoStorage>();
+        services.AddSingleton<IPhotoDisk, PhotoDisk>();
         services.AddSingleton<IPhotoRenderer, MagickPhotoRenderer>();
         services.AddScoped<IPhotoStore, PhotoStore>();
         services.AddScoped<PhotoRenditionQueue>();

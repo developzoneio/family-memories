@@ -51,4 +51,33 @@ public sealed class StorageTests(MigratedDatabase database) : IClassFixture<Migr
         var free = new DriveInfo(factory.PhotoFolder).AvailableFreeSpace;
         Assert.InRange(storage.GetProperty("freeBytes").GetDouble(), free * 0.9, free * 1.1);
     }
+
+    /// <summary>
+    /// Low below 50 GiB, Stopped below 10 GiB (DEC-512).
+    /// </summary>
+    [Theory]
+    [InlineData(53_687_091_200, "Enough")]
+    [InlineData(53_687_091_199, "Low")]
+    [InlineData(10_737_418_240, "Low")]
+    [InlineData(10_737_418_239, "Stopped")]
+    public async Task Get_Storage_GivesTheLevelOfTheFreeSpace(long freeBytes, string level)
+    {
+        using var factory = new ApiFactory(database.ConnectionString)
+        {
+            PasswordHasher = new FakePasswordHasher(),
+            PhotoDisk = new FakePhotoDisk(freeBytes),
+        };
+        var uploads = new Uploads(factory, new People(database, TimeProvider.System));
+        var account = new AdminAccount(factory);
+        await account.SetAsync();
+        using var admin = await account.SignInAsync();
+
+        using var response = await admin.SendAsync(HttpMethod.Get, STORAGE_PATH);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var storage = await uploads.ReadAsync(response);
+        Assert.Equal(freeBytes, storage.GetProperty("freeBytes").GetInt64());
+        Assert.True(storage.TryGetProperty("level", out var answer), "The answer has no level");
+        Assert.Equal(level, answer.GetString());
+    }
 }
