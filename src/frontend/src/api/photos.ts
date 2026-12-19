@@ -18,6 +18,7 @@ const storage = z.object({
   originalsBytes: z.number().nonnegative(),
   renditionsBytes: z.number().nonnegative(),
   freeBytes: z.number().nonnegative(),
+  level: z.enum(['Enough', 'Low', 'Stopped']),
 });
 
 export type Photo = z.infer<typeof photo>;
@@ -27,6 +28,7 @@ const refusalCodes = z.enum([
   'photo_too_large',
   'photo_format_unsupported',
   'photo_unreadable',
+  'photo_storage_full',
 ]);
 
 export type UploadProblem = z.infer<typeof refusalCodes> | 'connection';
@@ -44,6 +46,8 @@ export function getUploadProblem(error: unknown): UploadProblem {
         return 'photo_format_unsupported';
       case 422:
         return 'photo_unreadable';
+      case 507:
+        return 'photo_storage_full';
     }
   }
 

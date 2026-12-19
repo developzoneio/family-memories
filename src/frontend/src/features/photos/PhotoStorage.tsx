@@ -45,6 +45,14 @@ export function PhotoStorage() {
           </Button>
         </div>
       )}
+      {storage.data?.level === 'Stopped' && (
+        <ErrorMessage>{t('storage.stopped')}</ErrorMessage>
+      )}
+      {storage.data?.level === 'Low' && (
+        <p role="status" className="font-medium">
+          {t('storage.low')}
+        </p>
+      )}
       {storage.data && (
         <dl className="grid gap-3 tablet:grid-cols-2">
           <div>

@@ -77,6 +77,7 @@ public static class AdminEndpointExtensions
         PhotoService photos, CancellationToken cancellationToken)
     {
         var usage = await photos.GetUsageAsync(cancellationToken);
-        return new StorageResponse(usage.OriginalsBytes, usage.RenditionsBytes, usage.FreeBytes);
+        return new StorageResponse(
+            usage.OriginalsBytes, usage.RenditionsBytes, usage.FreeBytes, usage.Level.ToString());
     }
 }

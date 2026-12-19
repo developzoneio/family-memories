@@ -41,7 +41,7 @@ docs/
 │       └── checklists/
 │           └── requirements.md     # review checklist; complete (issue #24)
 ├── operations/
-│   ├── home-server-runbook.md      # v1.9.0, approved (issue #138)
+│   ├── home-server-runbook.md      # v1.10.0, approved (issue #138); v1.9.0 draft (issue #116)
 │   ├── azure-portal-runbook.md     # Azure runbook, deferred (ADR-003)
 │   └── release-guide.md            # Azure release guide, deferred (ADR-003)
 ├── architecture/

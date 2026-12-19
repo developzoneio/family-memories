@@ -112,11 +112,6 @@ public sealed class PhotoStorage(
         }
     }
 
-    public long GetFreeBytes()
-    {
-        return new DriveInfo(options.Value.Folder!).AvailableFreeSpace;
-    }
-
     private async Task WriteAsync(IncomingPhoto photo, Stream content, CancellationToken cancellationToken)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

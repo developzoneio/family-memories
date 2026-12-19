@@ -13,6 +13,7 @@ public static class PhotoServiceCollectionExtensions
     {
         services.AddSingleton<PhotoFormatDetector>();
         services.AddSingleton<PhotoLimits>();
+        services.AddSingleton<FreeSpaceLimits>();
         services.AddSingleton<RetrySchedule>();
         services.AddSingleton<PhotoRenditionWakeup>();
         services.AddHostedService<PhotoRenditionWorker>();
