@@ -1,7 +1,7 @@
 # SPEC-005 — Implementation Verification Report
 
 > **Specification:** [`spec.md`](./spec.md) — SPEC-005 v1.0.0, approved  
-> **Version:** 1.0.1  
+> **Version:** 1.0.2  
 > **Status:** **Approved** by the project maintainer, 2026-12-17 (stated in session). AT-501 to AT-516 pass; AT-517 stays
 > open until real use  
 > **Verified:** 2026-12-17, on the released commit
@@ -96,8 +96,9 @@ Decided on 2026-12-17 (stated in session).
 | A backup outside the house, restored once as a test (NFR-506, OQ-515) | **Open:** [SPEC-006](../006-google-drive-backup/spec.md) is approved, not built yet |
 | Free space for three years of photos, about 120–180 GB, on both disks (NFR-508, OQ-510) | Photo disk: 582 GiB free on 2026-12-17, enough. Backup drive: **open,** not recorded yet |
 | Uploads stop before the disk is full (plan R-511) | **Open:** [#116](https://github.com/developzoneio/family-memories/issues/116), plan approved |
-| An independent check of malformed image files, with memory and time, in the production image with its limits | **Open:** task 3 of #103 |
-| An independent check of the backup fixes B1 to B7 | **Open** (Section 5) |
+| An independent check of malformed image files, with memory and time, in the production image with its limits | **Done** 2026-12-19 in [#118](https://github.com/developzoneio/family-memories/issues/118#issuecomment-7867645680): every file was refused or failed alone, and the application never stopped. Its findings are in the next row |
+| An independent check of the backup fixes B1 to B7 | **Done** 2026-12-19 in [#118](https://github.com/developzoneio/family-memories/issues/118#issuecomment-7867645680): B1 to B7 hold. Its findings are in the next row |
+| The findings of those checks are fixed and released: F1, R1 and F2 are required; F3, F4 and R2 are fixed with them | **Open:** [#138](https://github.com/developzoneio/family-memories/issues/138); plan v1.5.0 in [#139](https://github.com/developzoneio/family-memories/pull/139), the fix in [#140](https://github.com/developzoneio/family-memories/pull/140), then the release by the maintainer (runbook Step 3) |
 
 ## 7. Observations
 
@@ -139,3 +140,4 @@ None of these blocks acceptance.
 | 2026-12-17 | 0.1.0 | Draft: AT-501 to AT-516 pass on the released version (issue #103). |
 | 2026-12-17 | 1.0.0 | **Approved** by the project maintainer, with the decisions of Section 5. AT-517 stays open. |
 | 2026-12-17 | 1.0.1 | Section 6 names SPEC-006, approved the same day: the backup outside the house goes to Google Drive and is not encrypted by Family Memories. No result changes. |
+| 2026-12-19 | 1.0.2 | Section 6: both independent checks are done (#118), and fixing and releasing their findings (#138) is required before any real family photo. No result changes. |
