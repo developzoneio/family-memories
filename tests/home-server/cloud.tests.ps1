@@ -181,7 +181,10 @@ Case 'C7 the copy stops before uploading anything' {
     [IO.File]::WriteAllBytes($dump, $bytes)
 
     Rename-Item "$bin\secrets\rclone.conf" 'kept.conf'
-    Check-Stopped 'not set up'
+    Invoke-Cloud
+    # A new server is released before its setup, so its backups must not alert
+    Check 'without setup it stops without a ping' (
+        $script:code -ne 0 -and (Test-Says 'not set up') -and (Get-Pings) -eq '' -and (Get-UploadCount) -eq 0)
     Rename-Item "$bin\secrets\kept.conf" 'rclone.conf'
     Invoke-Cloud
     Check-Copied

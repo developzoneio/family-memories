@@ -108,6 +108,17 @@ function Get-Checksum([string]$Path) {
     }
 }
 
+# Starts the copy to Google Drive (SPEC-006 plan, section 5). Its failure is a warning only: the backup on the external
+# drive stays good, and the check "cloud" alerts by itself.
+function Start-CloudCopy([string]$Folder) {
+    try {
+        & (Join-Path $PSScriptRoot 'cloud-backup.ps1') -Source $Folder
+    }
+    catch {
+        Write-Warning "The backup on the external drive is good, but the copy to Google Drive failed: $_"
+    }
+}
+
 # Tells Healthchecks.io that a check passed or, with -Failed, that it failed. The address is a secret: never print it.
 # A ping that cannot be sent is a warning; with -Required it stops the script, so a scheduled task reports a non-zero
 # result (runbook C-12).
