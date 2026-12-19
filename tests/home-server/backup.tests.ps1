@@ -165,6 +165,83 @@ Case 'B7 leftovers of interrupted runs are deleted, and nothing else' {
     Check 'the others stay' ((Test-Path "$other\x.jpg") -and (Test-Path $notes))
 }
 
+# F1 and F3 are findings of the independent review (issue #138, SPEC-005 plan v1.5.0, section 8)
+
+Case 'F1a a good copy that is still needed replaces a damaged one before it is erased' {
+    $a = New-Photo
+    $null = Add-Copy $a 'originals' -Corrupt
+    $null = Add-Copy $a 'deleted\20200101'
+    Invoke-Backup
+    Check-Passed
+    Check 'the copy in originals is good' (Test-Good $a $a.Copy)
+    Check 'it names the photo' (Test-Says $a.Id)
+    Check 'the old archive is erased' ((Get-Archived $a) -eq 0)
+}
+
+Case 'F1b with no good copy left, nothing is erased' {
+    $a = New-Photo
+    $null = Add-Copy $a 'originals' -Corrupt
+    $old = Add-Copy $a 'deleted\20200101' -Corrupt
+    Invoke-Backup
+    Check-Failed
+    Check 'the photo is named' (Test-Says $a.Id)
+    Check 'the copy is called damaged' (Test-Says 'copy on the drive is damaged')
+    Check 'it names the copy' (Test-Says $a.Copy)
+    Check 'the original is called good' (Test-Says 'original on the server is good')
+    Check 'the archived copy stays' (Test-Path -LiteralPath $old)
+    Check 'the dump is kept' ((Get-DumpCount) -eq 1)
+}
+
+Case 'F1c a copy that is still needed and not erased yet is left alone' {
+    $a = New-Photo
+    $null = Add-Copy $a 'originals' -Corrupt
+    $null = New-Item -ItemType File ("$script:drive\family-memories-20200101-000000.dump") -Force
+    $kept = Add-Copy $a 'deleted\20200101'
+    Invoke-Backup
+    Check-Passed
+    Check 'the archived copy stays' (Test-Good $a $kept)
+}
+
+Case 'F3a a database with 1 of 30 photos moves, erases and keeps nothing' {
+    $photos = @(1..30 | ForEach-Object { New-Photo })
+    Invoke-Backup
+    Check-Passed
+    Remove-Photos @($photos | Select-Object -Skip 1)
+    Invoke-Backup
+    Check-Failed
+    Check 'nothing is archived' (@($photos | Where-Object { (Get-Archived $_) -gt 0 }).Count -eq 0)
+    Check 'the copies stay' (@($photos | Where-Object { Test-Good $_ $_.Copy }).Count -eq 30)
+    Check 'there is no new dump' ((Get-DumpCount) -eq 1)
+    Check 'it names the numbers' (Test-Says '29 of 30')
+    Invoke-Backup '-AllPhotosDeleted'
+    Check-Passed
+    Check 'with -AllPhotosDeleted they are archived' (
+        @($photos | Select-Object -Skip 1 | Where-Object { (Get-Archived $_) -eq 1 }).Count -eq 29)
+}
+
+Case 'F3b 20 of 30 and 10 of 12 deleted photos are an ordinary backup' {
+    foreach ($size in @(@(30, 20), @(12, 10))) {
+        New-Site "F3b$($size[0])"
+        $photos = @(1..$size[0] | ForEach-Object { New-Photo })
+        Invoke-Backup
+        $gone = @($photos | Select-Object -First $size[1])
+        Remove-Photos $gone
+        Invoke-Backup
+        Check-Passed
+        Check "$($size[1]) of $($size[0]) are archived" (
+            @($gone | Where-Object { (Get-Archived $_) -eq 1 }).Count -eq $size[1])
+    }
+}
+
+Case 'F3c 21 of 30 deleted photos need -AllPhotosDeleted' {
+    $photos = @(1..30 | ForEach-Object { New-Photo })
+    Invoke-Backup
+    Remove-Photos @($photos | Select-Object -First 21)
+    Invoke-Backup
+    Check-Failed
+    Check 'nothing is archived' (@($photos | Where-Object { (Get-Archived $_) -gt 0 }).Count -eq 0)
+}
+
 Case 'R1 the first release has no table and no folder' {
     Sql 'DROP TABLE photos'
     Remove-Item $script:photo -Recurse

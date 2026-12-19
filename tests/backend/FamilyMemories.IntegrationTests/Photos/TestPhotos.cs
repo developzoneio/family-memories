@@ -167,6 +167,59 @@ public sealed class TestPhotos
         return result.ToArray();
     }
 
+    /// <summary>
+    /// The HEIC photo with one more colour property of the given length, holding an ICC profile of invented bytes.
+    /// </summary>
+    public byte[] CreateHeicWithColourProfile(int length)
+    {
+        var photo = Heic;
+        var metaStart = ReadNumber(photo, 0);
+        var metaEnd = metaStart + ReadNumber(photo, metaStart);
+        using var result = new MemoryStream();
+
+        // The old box becomes free space, so that everything after it stays in its place
+        result.Write(photo);
+        result.Position = metaStart + 4;
+        result.Write("free"u8);
+        result.Position = result.Length;
+
+        using var meta = new MemoryStream();
+        meta.Write(photo.AsSpan(metaStart + BOX_HEADER, 4));
+        for (var start = metaStart + BOX_HEADER + 4; start < metaEnd; start += ReadNumber(photo, start))
+        {
+            var type = Encoding.ASCII.GetString(photo, start + 4, 4);
+            var content = photo[(start + BOX_HEADER)..(start + ReadNumber(photo, start))];
+            if (type == "iprp")
+            {
+                content = AddColourProperty(content, length);
+            }
+
+            WriteBox(meta, type, content);
+        }
+
+        WriteBox(result, "meta", meta.ToArray());
+        return result.ToArray();
+    }
+
+    private static byte[] AddColourProperty(byte[] properties, int length)
+    {
+        using var result = new MemoryStream();
+        for (var start = 0; start < properties.Length; start += ReadNumber(properties, start))
+        {
+            var type = Encoding.ASCII.GetString(properties, start + 4, 4);
+            using var box = new MemoryStream();
+            box.Write(properties.AsSpan((start + BOX_HEADER)..(start + ReadNumber(properties, start))));
+            if (type == "ipco")
+            {
+                WriteBox(box, "colr", [.. "prof"u8, .. Enumerable.Repeat((byte)'c', length)]);
+            }
+
+            WriteBox(result, type, box.ToArray());
+        }
+
+        return result.ToArray();
+    }
+
     private static int ReadNumber(byte[] data, int start)
     {
         return (int)BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(start));

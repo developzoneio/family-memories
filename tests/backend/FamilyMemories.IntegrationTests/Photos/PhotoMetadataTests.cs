@@ -77,6 +77,22 @@ public sealed class PhotoMetadataTests : IDisposable
         AssertRendered(_photos.CreateHeicWithRepeatedMetadata(100_000, repeats: 1), PhotoFormat.Heic);
     }
 
+    [Fact]
+    public void Heic_WithAColourProfileThatIsTooLong_IsRefused()
+    {
+        // The decoder reads the whole profile at upload and at every try, which takes seconds (issue #138, R2)
+        var path = Write(_photos.CreateHeicWithColourProfile(9 * MEGABYTE));
+        var refusal = Assert.Throws<UnreadablePhotoException>(() => _renderer.ReadSize(path, PhotoFormat.Heic));
+        Assert.Contains("colour profile", refusal.Reason, StringComparison.Ordinal);
+        Assert.Throws<UnreadablePhotoException>(() => _renderer.Render(path, PhotoFormat.Heic));
+    }
+
+    [Fact]
+    public void Heic_WithAnOrdinaryColourProfile_IsRendered()
+    {
+        AssertRendered(_photos.CreateHeicWithColourProfile(600 * 1024), PhotoFormat.Heic);
+    }
+
     [Theory]
     [InlineData(PhotoFormat.Jpeg)]
     [InlineData(PhotoFormat.Png)]

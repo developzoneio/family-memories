@@ -89,6 +89,31 @@ Case 'D4 a good original is left alone' {
     Check 'it is unchanged' (Test-Good $a $a.File)
 }
 
+# D6, D7 and E4 are findings of the independent review (issue #138, SPEC-005 plan v1.5.0, section 8)
+
+Case 'D6 without Get-FileHash, a good original is not called lost' {
+    $a = New-Photo
+    $null = Add-Copy $a 'originals'
+    # As in a Windows PowerShell started from PowerShell 7, whose modules it cannot load
+    Invoke-Blocks @($a.Id, $script:photo) @(
+        "function Get-FileHash { throw 'Get-FileHash is not recognized.' }"
+        (Get-Block 'Copied back from'))
+    Check 'it says the original is good' (Test-Says 'The original on the server is good')
+    Check 'it does not call the photo lost' (-not (Test-Says 'No copy on the drive matches'))
+}
+
+Case 'D7 a copy that cannot be read stops the copying back' {
+    $a = New-Photo
+    $null = Add-Copy $a 'originals'
+    Remove-Item $a.File
+    $lock = [IO.File]::Open($a.Copy, 'Open', 'Read', 'None')
+    try { Invoke-CopyBack $a } finally { $lock.Dispose() }
+    Check 'it stops' ($script:code -ne 0)
+    Check 'it names the file' (Test-Says "Cannot read $($a.Copy)")
+    Check 'it does not call the photo lost' (-not (Test-Says 'No copy on the drive matches'))
+    Check 'nothing is copied' (-not (Test-Path $a.File))
+}
+
 Case 'E1 a restore replaces a corrupt copy with the good one' {
     $a = New-Photo
     $b = New-Photo
@@ -120,6 +145,22 @@ Case 'E3 a restore of an empty dump is not a success' {
     $null = Add-Copy $a 'originals'
     Invoke-Restore (Get-NewestDump) "$(Split-Path $script:photo)\restored"
     Check 'it is refused' ($script:code -ne 0 -and (Test-Says 'lists no photos'))
+}
+
+Case 'E4 a restore sets aside an original without a good copy, and the next backup reports it' {
+    $a = New-Photo
+    Invoke-Backup
+    $null = Add-Copy $a 'originals' -Corrupt
+    $to = "$(Split-Path $script:photo)\restored"
+    Invoke-Restore (Get-NewestDump) $to
+    $restored = "$to\originals\$($a.Rel)"
+    Check 'it is reported' ($script:code -ne 0 -and (Test-Says 'No good original for 1 of 1'))
+    Check 'no file has its name' (-not (Test-Path -LiteralPath $restored))
+    Check 'the damaged file is kept' (@(Get-ChildItem (Split-Path $restored) -Filter '*.damaged-*').Count -eq 1)
+    Set-PhotoFolder $to
+    Invoke-Backup
+    Check-Failed
+    Check 'the backup calls it missing' (Test-Says 'the original is missing on the server')
 }
 
 Case 'F a replaced server is released, restored and backed up' {

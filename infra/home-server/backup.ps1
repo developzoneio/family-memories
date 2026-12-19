@@ -4,8 +4,9 @@ param(
     # family-memories on the one drive labelled FM-BACKUP is used.
     [string]$Destination,
 
-    # Confirms that every photo really was deleted on the site (runbook Section 4). Without it, a database without
-    # photos stops the backup while the drive still has originals.
+    # Confirms that every photo, or a large share of them, really was deleted on the site (runbook Section 4). Without
+    # it, a database without photos stops the backup while the drive still has originals, and so does a backup that
+    # would archive more than half of the originals on the drive and more than 20 of them.
     [switch]$AllPhotosDeleted,
 
     # Leaves out the copy to Google Drive. release.ps1 starts it at its end instead
@@ -15,6 +16,7 @@ param(
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $DriveLabel = 'FM-BACKUP'
+$MaxDeletedWithoutConfirming = 20
 
 function Find-BackupFolder {
     $drives = @(Get-Volume | Where-Object { $_.FileSystemLabel -eq $DriveLabel -and $_.DriveLetter })
@@ -44,14 +46,14 @@ function Backup-Database([string]$Folder, [string]$name, [string]$PhotoFolder, [
         $photoBackup = Join-Path $Folder 'photos'
         $photos = @(Read-DumpedPhotos (
             Invoke-Compose exec -T db pg_restore --data-only --table=photos --file=- $inContainer))
-        # An empty list does not prove that all were deleted: a replaced server is empty before its restore
-        if ($photos.Count -eq 0 -and -not $AllPhotosDeleted -and
-            @(Get-Originals (Join-Path $photoBackup 'originals') | Select-Object -First 1).Count -gt 0) {
-            throw ('The database lists no photos, but the drive has originals. Nothing was moved or erased, and this ' +
-                'backup was not kept. See the runbook, Section 4.')
+        if (-not $AllPhotosDeleted) {
+            Assert-FewDeleted $photos $source $photoBackup
         }
         $damaged = @(Copy-Originals $photos $source $photoBackup)
         $problems = @($damaged) + @(Find-Problems $photos $damaged $source $photoBackup)
+        if ($problems.Count -eq 0) {
+            $problems = @(Repair-NeededCopies $photos $source $photoBackup @(Get-ExpiredDays $Folder $name))
+        }
 
         # The dump is good, so a problem with a photo must not cost the backup of the database
         [IO.File]::Move($partial, $file)
@@ -73,6 +75,21 @@ function Backup-Database([string]$Folder, [string]$name, [string]$PhotoFolder, [
         }
     }
     return [pscustomobject]@{ File = $file; Sha256 = $expected; Photos = $photos }
+}
+
+# Neither an empty list nor a short one proves that the photos were deleted: a replaced server is empty before its
+# restore, and a database restored from the wrong dump, or one with a few test photos, lists only some of them.
+function Assert-FewDeleted([object[]]$Photos, [string]$Source, [string]$PhotoBackup) {
+    $onDrive = @(Get-Originals (Join-Path $PhotoBackup 'originals')).Count
+    if ($Photos.Count -eq 0 -and $onDrive -gt 0) {
+        throw ('The database lists no photos, but the drive has originals. Nothing was moved or erased, and this ' +
+            'backup was not kept. See the runbook, Section 4.')
+    }
+    $deleted = @(Get-DeletedOriginals $Photos $Source $PhotoBackup).Count
+    if ($deleted -gt $MaxDeletedWithoutConfirming -and $deleted * 2 -gt $onDrive) {
+        throw ("This backup would archive $deleted of $onDrive originals on the drive, as deleted on the site. " +
+            'Nothing was moved or erased, and this backup was not kept. See the runbook, Section 4.')
+    }
 }
 
 function New-BackupDirectory([string]$Path) {
@@ -231,15 +248,22 @@ function New-Problem([object]$Photo, [string]$Text, [switch]$NeedsCopy) {
 }
 
 # Only a photo that the database no longer lists was deleted. A missing file alone proves nothing.
-function Move-DeletedOriginals([object[]]$Photos, [string]$Source, [string]$PhotoBackup, [string]$Day) {
+function Get-DeletedOriginals([object[]]$Photos, [string]$Source, [string]$PhotoBackup) {
     $listed = New-Object Collections.Generic.HashSet[string]
     foreach ($photo in $Photos) { $null = $listed.Add($photo.Relative) }
-    $deleted = Join-Path $PhotoBackup 'deleted'
-    New-BackupDirectory $deleted
-    $archive = Join-Path $deleted $Day
     foreach ($photo in Get-Originals (Join-Path $PhotoBackup 'originals')) {
         $relative = Get-OriginalRelativePath $photo
         if ($listed.Contains($relative) -or [IO.File]::Exists((Join-Path $Source $relative))) { continue }
+        $photo
+    }
+}
+
+function Move-DeletedOriginals([object[]]$Photos, [string]$Source, [string]$PhotoBackup, [string]$Day) {
+    $deleted = Join-Path $PhotoBackup 'deleted'
+    New-BackupDirectory $deleted
+    $archive = Join-Path $deleted $Day
+    foreach ($photo in Get-DeletedOriginals $Photos $Source $PhotoBackup) {
+        $relative = Get-OriginalRelativePath $photo
         New-BackupDirectory $archive
         Initialize-OriginalMonth $archive $relative
         $destination = Join-Path $archive $relative
@@ -344,12 +368,59 @@ function Assert-NewestBackup([string]$Folder, [string]$Name) {
     }
 }
 
+# The archive days that are older than the oldest dump kept, once the dump called $Name is on the drive
+function Get-ExpiredDays([string]$Folder, [string]$Name) {
+    $names = @(@(Get-Backups $Folder | ForEach-Object Name) + $Name | Sort-Object -Unique -Descending)
+    $oldest = $names[[Math]::Min($CopiesToKeep, $names.Count) - 1].Substring(16, 8)
+    Get-ArchiveDays (Join-Path $Folder 'photos') | Where-Object { $_.Name -lt $oldest }
+}
+
+# A copy in deleted of a photo that the dump still lists is one that was copied back. Before it is erased, the copy in
+# originals must be good: if it is not, a good copy from deleted takes its place, and with none it is a problem.
+function Repair-NeededCopies([object[]]$Photos, [string]$Source, [string]$PhotoBackup, [object[]]$Days) {
+    $listed = @{}
+    foreach ($photo in $Photos) { $listed[$photo.Relative] = $photo }
+    $current = Join-Path $PhotoBackup 'originals'
+    $checked = New-Object Collections.Generic.HashSet[string]
+    foreach ($day in $Days) {
+        foreach ($file in Get-Originals $day.FullName) {
+            $relative = Get-OriginalRelativePath $file
+            if (-not $listed.ContainsKey($relative) -or -not $checked.Add($relative)) { continue }
+            $photo = $listed[$relative]
+            $copy = Join-Path $current $relative
+            $state = Get-FileState $copy $photo
+            if ($state -eq 'Good') { continue }
+            $good = $Days | ForEach-Object { Join-Path $_.FullName $relative } |
+                Where-Object { (Get-FileState $_ $photo) -eq 'Good' } | Select-Object -First 1
+            if ($null -eq $good -or $state -eq 'Unreadable') {
+                New-Problem $photo (Get-NeededCopyProblem $photo $Source $copy $state)
+                continue
+            }
+            Initialize-OriginalMonth $current $relative
+            [IO.File]::Delete($copy)
+            [IO.File]::Move($good, $copy)
+            Write-Warning ("Photo $($photo.Id): its copy on the drive did not match the database, and was " +
+                "replaced by the good copy from $good.")
+        }
+    }
+}
+
+function Get-NeededCopyProblem([object]$Photo, [string]$Source, [string]$Copy, [string]$CopyState) {
+    $what = if ($CopyState -eq 'Unreadable') { 'cannot be read' } else { 'is damaged, and no good copy is left' }
+    $server = switch (Get-FileState (Join-Path $Source $Photo.Relative) $Photo) {
+        'Good' { 'is good' }
+        'Different' { 'is damaged too' }
+        'Unreadable' { 'cannot be read' }
+        default { 'is missing' }
+    }
+    return "its copy on the drive $what`: $Copy; the original on the server $server"
+}
+
 function Remove-OldBackup([string]$Folder) {
     $backups = @(Get-Backups $Folder)
+    $expired = @(Get-ExpiredDays $Folder $backups[0].Name)
     $backups | Select-Object -Skip $CopiesToKeep | Remove-Item
-    $oldest = $backups[[Math]::Min($CopiesToKeep, $backups.Count) - 1].Name.Substring(16, 8)
-    foreach ($day in Get-ArchiveDays (Join-Path $Folder 'photos')) {
-        if ($day.Name -ge $oldest) { continue }
+    foreach ($day in $expired) {
         foreach ($photo in Get-Originals $day.FullName) {
             [IO.File]::Delete($photo.FullName)
             foreach ($directory in @($photo.Directory, $photo.Directory.Parent)) {

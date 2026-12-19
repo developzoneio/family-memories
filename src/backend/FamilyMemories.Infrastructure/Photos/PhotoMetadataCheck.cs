@@ -10,7 +10,9 @@ namespace FamilyMemories.Infrastructure.Photos;
 /// Damage is left to the decoder to judge.
 /// </summary>
 /// <param name="maxParts">How many pieces of metadata a JPEG or PNG may have.</param>
-/// <param name="maxExpandedBytes">How long the compressed metadata of a PNG may be in total, once expanded.</param>
+/// <param name="maxExpandedBytes">
+/// How long the compressed metadata of a PNG may be in total, once expanded, and the colour properties of a HEIC.
+/// </param>
 public sealed class PhotoMetadataCheck(int maxParts, int maxExpandedBytes)
 {
     private const int FILE_BUFFER = 64 * 1024;
@@ -188,12 +190,14 @@ public sealed class PhotoMetadataCheck(int maxParts, int maxExpandedBytes)
 
     /// <summary>
     /// The box "iloc" says in which places of the file each item is. An item can name the same place many times, and
-    /// then becomes far longer than the file when the decoder puts it together.
+    /// then becomes far longer than the file when the decoder puts it together. The colour properties ("colr") are
+    /// read whole at every read, so they are bounded like the expanded metadata of a PNG.
     /// </summary>
     private void CheckHeic(FileStream file)
     {
         foreach (var meta in FindBoxes(file, 0, file.Length, "meta"))
         {
+            CheckColourProperties(file, meta);
             foreach (var locations in FindBoxes(file, meta.Start + BOX_VERSION, meta.End, "iloc"))
             {
                 // Longer than the file only if the photo is damaged
@@ -201,6 +205,25 @@ public sealed class PhotoMetadataCheck(int maxParts, int maxExpandedBytes)
                 file.Position = locations.Start;
                 file.ReadExactly(content);
                 CheckItemLocations(content, file.Length);
+            }
+        }
+    }
+
+    private void CheckColourProperties(FileStream file, (long Start, long End) meta)
+    {
+        long total = 0;
+        foreach (var properties in FindBoxes(file, meta.Start + BOX_VERSION, meta.End, "iprp"))
+        {
+            foreach (var container in FindBoxes(file, properties.Start, properties.End, "ipco"))
+            {
+                foreach (var colour in FindBoxes(file, container.Start, container.End, "colr"))
+                {
+                    total += colour.End - colour.Start;
+                    if (total > maxExpandedBytes)
+                    {
+                        throw new UnreadablePhotoException("The colour profile is too long.");
+                    }
+                }
             }
         }
     }
