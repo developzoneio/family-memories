@@ -37,14 +37,26 @@ $PhotoPath = "^[0-9]{4}/(0[1-9]|1[0-2])/$PhotoName`$"
 
 # Runs rclone and returns its output. Its messages can contain the account or the folder, so they are never shown: only
 # the photos and dumps that they name, and a reason in our own words. With -AllowMissing, a missing folder is empty.
-function Invoke-Rclone([string[]]$Arguments, [switch]$AllowMissing) {
+# With -ShowSignInLink, the local link of Google's sign-in is shown as soon as rclone gives it, and nothing else.
+function Invoke-Rclone([string[]]$Arguments, [switch]$AllowMissing, [switch]$ShowSignInLink) {
     $log = Join-Path ([IO.Path]::GetTempPath()) "fm-cloud-$([guid]::NewGuid().ToString('N')).log"
     $errors = @()
     try {
         # With 'Stop', Windows PowerShell would end the script at the first line on the error output
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = -1
-        $output = & $Rclone @Arguments --config $script:Config --log-file $log --log-level ERROR 2>$null
+        if ($ShowSignInLink) {
+            # rclone waits for the browser meanwhile; without one, the link is the only way to sign in
+            $output = $null
+            $errors = @(& $Rclone @Arguments --config $script:Config 2>&1 | ForEach-Object {
+                    $link = [regex]::Match("$_", 'http://127\.0\.0\.1:[0-9]+/auth\?state=[A-Za-z0-9_-]+').Value
+                    if ($link -ne '') { Write-Host "If no browser opens, open this link in a browser here: $link" }
+                    if ($_ -is [Management.Automation.ErrorRecord]) { "$_" }
+                })
+        }
+        else {
+            $output = & $Rclone @Arguments --config $script:Config --log-file $log --log-level ERROR 2>$null
+        }
         $code = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
         if ([IO.File]::Exists($log)) { $errors = [IO.File]::ReadAllLines($log) }
@@ -69,6 +81,16 @@ function Invoke-Rclone([string[]]$Arguments, [switch]$AllowMissing) {
     }
     Write-Problems $problems
     throw "rclone failed (exit $code)$(Get-Reason ($errors -join "`n")). See the runbook."
+}
+
+# Windows PowerShell puts the whole text in its error, and a list holds the IDs of the files (T6-302)
+function ConvertFrom-RcloneJson([string[]]$Lines) {
+    try {
+        return ConvertFrom-Json ($Lines -join "`n")
+    }
+    catch {
+        throw 'The answer of rclone could not be read. Run the copy again.'
+    }
 }
 
 function Get-Reason([string]$Errors) {
@@ -170,11 +192,11 @@ function Get-PhotoRoots([string]$Folder) {
     Get-ArchiveDays $photos | ForEach-Object FullName
 }
 
-# Where the external drive can have a file of Google Drive
-function Get-DrivePaths([string]$Folder, [string]$Path) {
+# Where the external drive can have a file of Google Drive, with the folders of Get-PhotoRoots
+function Get-DrivePaths([string]$Folder, [string[]]$Roots, [string]$Path) {
     if ($Path -notlike 'photos/*') { return Join-Path $Folder $Path }
     $relative = $Path.Substring(7).Replace('/', '\')
-    Get-PhotoRoots $Folder | ForEach-Object { Join-Path $_ $relative }
+    $Roots | ForEach-Object { Join-Path $_ $relative }
 }
 
 # ---- Google Drive ----
@@ -187,7 +209,7 @@ function Get-CloudFiles {
         )) -join "`n"
     if ($json -eq '') { return }
     # Windows PowerShell returns the whole list as one object
-    $files = ConvertFrom-Json $json
+    $files = ConvertFrom-RcloneJson $json
     foreach ($file in $files) {
         $sha256 = ''
         if ($file.PSObject.Properties['Hashes'] -and $file.Hashes.PSObject.Properties['sha256']) {
@@ -230,13 +252,24 @@ function Copy-Backup([string]$Folder, [string[]]$Dumps, [string]$Limit) {
     Copy-ToCloud $Folder 'google:' (@('--max-depth', '1') + $names) $Limit
 }
 
-# Every file of the last backup must be there with its checksum. Other files uploaded now, which that backup does not
-# list, are compared with the external drive.
+# Every file of the last backup must be there with its checksum. Every other file that the external drive has is
+# compared with it, each time: one uploaded by a copy that stopped before this step would otherwise never be (T6-302).
 function Compare-Backup([string]$Folder, [object]$Last, [object[]]$Before, [object[]]$After) {
     $known = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($file in $Before) { $null = $known.Add($file.Path) }
-    $toCheck = @($After | Where-Object {
-            $_.Path -ne $MarkerName -and ($Last.Files.ContainsKey($_.Path) -or -not $known.Contains($_.Path)) })
+    $roots = @(Get-PhotoRoots $Folder)
+    $toCheck = @()
+    foreach ($file in $After) {
+        if ($file.Path -eq $MarkerName) { continue }
+        $paths = @()
+        if (-not $Last.Files.ContainsKey($file.Path)) {
+            $paths = @(Get-DrivePaths $Folder $roots $file.Path | Where-Object { [IO.File]::Exists($_) })
+            # Expired on the drive: removed below, if nothing else is wrong
+            if ($paths.Count -eq 0 -and $known.Contains($file.Path)) { continue }
+        }
+        $file | Add-Member -NotePropertyName DrivePaths -NotePropertyValue $paths
+        $toCheck += $file
+    }
     Add-MissingChecksums $toCheck
 
     $found = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
@@ -250,8 +283,13 @@ function Compare-Backup([string]$Folder, [object]$Last, [object[]]$Before, [obje
             }
             continue
         }
-        $copies = @(Get-DrivePaths $Folder $file.Path | Where-Object { [IO.File]::Exists($_) })
-        if (@($copies | Where-Object { (Get-Checksum $_) -eq $file.Sha256 }).Count -eq 0) {
+        if (@($file.DrivePaths | Where-Object { (Get-Checksum $_) -eq $file.Sha256 }).Count -gt 0) { continue }
+        if ($known.Contains($file.Path)) {
+            # Uploaded by an earlier copy: either side may be the damaged one
+            $problems[$file.Path] = 'the file in Google Drive differs from the one on the external drive, and both ' +
+                'are kept. See the runbook before deleting either'
+        }
+        else {
             $problems[$file.Path] = 'the file in Google Drive differs from the external drive. Delete it in Google ' +
                 'Drive and run the copy again'
         }
@@ -303,10 +341,13 @@ function Remove-Expired([string]$Folder, [object]$Last, [object[]]$Files) {
     }
     Assert-NoProblems $problems
 
-    $dumps = @($Files | Where-Object IsDump | ForEach-Object Path | Sort-Object -Descending)
-    if (@($dumps | Select-Object -First $CopiesToKeep | Where-Object { -not $onDrive.Contains($_) }).Count -gt 0) {
-        Write-Host ('Nothing was removed from Google Drive, because the external drive does not have all of its ' +
-            "newest $CopiesToKeep backups. This is normal after a new drive.")
+    # Google Drive can have two files with the same name
+    $dumps = @($Files | Where-Object IsDump | ForEach-Object Path | Sort-Object -Descending -Unique)
+    $missing = @($dumps | Select-Object -First $CopiesToKeep | Where-Object { -not $onDrive.Contains($_) })
+    if ($missing.Count -gt 0) {
+        # Named, because a dump with a date in the future would stop the removal for good (runbook, Section 4)
+        Write-Host ("Nothing was removed from Google Drive, because the external drive does not have $($missing[0]), " +
+            "one of the newest $CopiesToKeep backups there. This is normal after a new drive.")
         return
     }
     $photos = @($Files | Where-Object { $_.Path -like 'photos/*' } | ForEach-Object Path)
@@ -322,7 +363,7 @@ function Remove-CloudFiles([string[]]$Paths) {
 }
 
 function Assert-FreeSpace {
-    $space = ConvertFrom-Json ((Invoke-Rclone @('about', 'google:', '--json')) -join "`n")
+    $space = ConvertFrom-RcloneJson (Invoke-Rclone @('about', 'google:', '--json'))
     if (-not $space.PSObject.Properties['free']) {
         throw 'The copy is complete, but Google did not say how much space is free.'
     }
@@ -361,7 +402,7 @@ function Read-SecretOrEmpty([string]$Name) {
 function New-BackupFolder {
     $name = "Family Memories backup $(Get-Date -Format 'yyyy-MM-dd HH.mm.ss')"
     $null = Invoke-Rclone @('mkdir', "google:$name")
-    $folders = @(ConvertFrom-Json ((Invoke-Rclone @('lsjson', 'google:', '--dirs-only')) -join "`n") |
+    $folders = @(ConvertFrom-RcloneJson (Invoke-Rclone @('lsjson', 'google:', '--dirs-only')) |
             ForEach-Object { $_ } | Where-Object { $_.Name -eq $name })
     if ($folders.Count -ne 1) { throw "Google Drive has $($folders.Count) folders named $name, instead of one." }
     return $folders[0].ID
@@ -395,7 +436,7 @@ function Invoke-Setup {
     try {
         [IO.File]::Delete($script:Config)
         Write-Host "Google's sign-in opens in the browser. Sign in with the account of the backup, and allow access."
-        $null = Invoke-Rclone @(
+        $null = Invoke-Rclone -ShowSignInLink @(
             'config', 'create', 'google', 'drive', 'client_id', $clientId, 'client_secret', $clientSecret,
             'scope', 'drive.file')
         if (-not [IO.File]::Exists($script:Config)) { throw 'The sign-in did not finish. Nothing was changed.' }
@@ -435,8 +476,7 @@ if (-not [IO.File]::Exists($AccessFile)) {
 }
 $lock = $null
 try {
-    if (-not
- [IO.File]::Exists($Rclone)) { throw "$Rclone is missing. See the runbook, Step 14." }
+    if (-not [IO.File]::Exists($Rclone)) { throw "$Rclone is missing. See the runbook, Step 14." }
     $limit = Read-UploadLimit
     $folder = Get-PlainDirectory $Source
     if ($null -eq $folder) { throw "The backup folder $Source is missing. Is the external drive connected?" }

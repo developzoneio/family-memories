@@ -44,6 +44,8 @@ Case 'U1 the setup signs in with drive.file, and makes the folder, its marker an
     }
     Check 'nothing else is left' ((Test-NoLeftover))
     Check-NoSecret
+    # T6-302 review, M4: without a browser, the link is the only way to sign in
+    Check 'it shows the sign-in link' (Test-Says 'http://127.0.0.1:53682/auth?state=invented-state')
 
     $script:cloud = $folders[0].FullName
     $a = New-Photo

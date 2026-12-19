@@ -1,5 +1,5 @@
-# Runs the commands as the runbook has them, from its text: copying an original back (Section 4), the restore
-# (Section 5) and a replaced server.
+# Runs the commands as the runbook has them, from its text: copying an original back and repairing a copy from Google
+# Drive (Section 4), the restore (Section 5) and a replaced server.
 $runbookText = [IO.File]::ReadAllText($runbook, [Text.Encoding]::UTF8).Replace("`r", '')
 
 # The one PowerShell block of the runbook that contains the text, with the folders of this test
@@ -10,6 +10,9 @@ function Get-Block([string]$Text) {
     $code = [regex]::Replace($blocks[0].Groups[2].Value, "(?m)^$($blocks[0].Groups[1].Value)", '')
     $code = $code.Replace('<backup-folder>', $script:drive)
     $code = $code.Replace('C:\FamilyMemories\compose.yml', "$bin\compose.yml")
+    # The real rclone, with the access of the test to its local folder in place of Google Drive
+    $code = $code.Replace('C:\FamilyMemories\rclone\', "$bin\rclone\")
+    $code = $code.Replace('C:\FamilyMemories\secrets\rclone.conf', "$bin\secrets\rclone.conf")
     $code = $code.Replace('cd C:\FamilyMemories', "Set-Location '$bin'")
     Assert-Isolated $code 'A block of the runbook'
     return $code
@@ -141,4 +144,37 @@ Case 'F a replaced server is released, restored and backed up' {
     Invoke-Backup
     Check-Passed
     Check 'the copies stay' ((Test-Good $a $a.Copy) -and (Test-Good $b $b.Copy))
+}
+
+# T6-302 review, S2: a file on the drive that differs from Google Drive is repaired, and the one in Google Drive is kept
+Case 'D5 an altered copy on the drive is repaired, and Google Drive keeps the good one' {
+    $row = '(?m)^\| `the file on the external drive differs from the one in Google Drive, which was kept` \|.*$'
+    Check 'the runbook does not say to delete it in Google Drive' (
+        [regex]::Match($runbookText, $row).Value -notmatch 'as below')
+    $a = New-Photo
+    $old = New-Photo -NoRow
+    Remove-Item $old.File
+    $archived = Add-Copy $old 'deleted\20991231'
+    Invoke-Backup
+    Invoke-Cloud
+    Check-Copied
+    foreach ($file in $a.Copy, $archived) { [IO.File]::WriteAllText($file, 'altered on the drive') }
+    Invoke-Cloud
+    Check-NotCopied
+    Check 'it is named' ((Test-Says $a.Id) -and (Test-Says 'which was kept'))
+
+    foreach ($photo in $a, $old) {
+        Invoke-Blocks @($photo.Id) @(Get-Block 'with the copy from Google Drive')
+        Check "the command succeeds for $($photo.Id)" ($script:code -eq 0)
+    }
+    Check 'the deleted photo comes back from Google Drive' (Test-Good $old $archived)
+    Check 'the photo of the site is set aside' (-not (Test-Path $a.Copy))
+    Check 'the altered files are kept' (
+        @(Get-ChildItem "$script:drive\photos" -Recurse -File -Filter '*.damaged-*').Count -eq 2)
+    $inCloud = @($a, $old | Where-Object { Test-Good $_ "$script:cloud\photos\$($_.Rel)" })
+    Check 'Google Drive keeps both' ($inCloud.Count -eq 2)
+    Invoke-Backup -WithCopy
+    Check 'the backup and the copy succeed' (
+        $script:code -eq 0 -and ((Get-Pings) -replace '\s+', ' ') -eq 'ping-backup ping-cloud')
+    Check 'the drive has the photo of the site again' (Test-Good $a $a.Copy)
 }
