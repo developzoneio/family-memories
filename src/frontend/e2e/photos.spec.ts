@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { Buffer } from 'node:buffer';
 
-import { MEMBER } from '../src/test/fake-api';
+import { ADMIN, MEMBER } from '../src/test/fake-api';
 import {
   expectNoHorizontalOverflow,
   expectUsableControls,
@@ -109,5 +109,63 @@ test('accepts a photo dropped on the desktop upload area', async ({ page }) => {
     expect(api.countOf('POST /api/photos')).toBe(1);
   } finally {
     await transfer.dispose();
+  }
+});
+
+test('stops sending when the photo disk is full, and the Admin page says why', async ({
+  page,
+}) => {
+  const api = await simulateApi(page);
+  api.session = MEMBER;
+  api.fail('POST /api/photos', {
+    status: 507,
+    body: { status: 507, code: 'photo_storage_full' },
+  });
+  await page.goto('/my-photos');
+  const main = page.getByRole('main');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 5000 }),
+    main.getByRole('button', { name: 'Thêm ảnh' }).click(),
+  ]);
+  await chooser.setFiles(
+    [1, 2, 3].map((number) => ({
+      name: `sample-${number}.png`,
+      mimeType: 'image/png',
+      buffer: png,
+    })),
+  );
+  const full = main.getByText(
+    'Trang web đang tạm ngừng nhận ảnh vì ổ đĩa sắp đầy. Bạn hãy báo cho người quản trị.',
+  );
+  await expect(full).toHaveCount(3);
+  expect(api.countOf('POST /api/photos')).toBe(2);
+  await expect(main.getByText(/kiểm tra mạng/)).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  await expectUsableControls(page, main);
+
+  api.repair();
+  const retries = main.getByRole('button', { name: 'Thử lại' });
+  while ((await retries.count()) > 0) {
+    await retries.first().click();
+  }
+  await expect(main.getByText('Đã gửi ảnh.')).toHaveCount(3);
+
+  api.session = ADMIN;
+  for (const [level, text] of [
+    ['Low', 'Ổ đĩa sắp đầy. Khi còn dưới 10 GiB, trang web sẽ ngừng nhận ảnh.'],
+    [
+      'Stopped',
+      'Trang web đang tạm ngừng nhận ảnh vì ổ đĩa còn dưới 10 GiB. Hãy giải phóng chỗ trống trên ổ đĩa.',
+    ],
+  ] as const) {
+    api.storage = {
+      originalsBytes: 0,
+      renditionsBytes: 0,
+      freeBytes: 1024 ** 3,
+      level,
+    };
+    await page.goto('/admin');
+    await expect(page.getByText(text)).toBeVisible();
+    await expectNoHorizontalOverflow(page);
   }
 });

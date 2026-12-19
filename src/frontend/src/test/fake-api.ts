@@ -24,9 +24,17 @@ type FakeRequest = {
   body: string | null;
 };
 
+export type FakeStorage = {
+  originalsBytes: number;
+  renditionsBytes: number;
+  freeBytes: number;
+  level: 'Enough' | 'Low' | 'Stopped';
+};
+
 export type FakeAnswer = { status: number; body?: unknown };
 
-type Failure = number | 'no connection' | 'not the api' | 'not a person';
+type Failure =
+  number | FakeAnswer | 'no connection' | 'not the api' | 'not a person';
 
 export const MEMBER: FakeSession = { name: 'Bà Thử', role: 'Member' };
 export const ADMIN: FakeSession = { name: 'quan-tri-thu', role: 'Admin' };
@@ -37,7 +45,12 @@ export class FakeApi {
   session: FakeSession | null = null;
   people: FakePerson[] = [];
   photos: FakePhoto[] = [];
-  storage = { originalsBytes: 0, renditionsBytes: 0, freeBytes: 0 };
+  storage: FakeStorage = {
+    originalsBytes: 0,
+    renditionsBytes: 0,
+    freeBytes: 0,
+    level: 'Enough',
+  };
   readonly requests: { method: string; path: string; body: unknown }[] = [];
 
   readonly #failures = new Map<string, Failure>();
@@ -45,7 +58,10 @@ export class FakeApi {
   #codeCount = 0;
   #photoCount = 0;
 
-  /** Makes a route fail until `repair` is called, for example `fail('GET /api/access/me', 500)`. */
+  /**
+   * Makes a route fail until `repair` is called, for example `fail('GET /api/access/me', 500)`, or with an answer
+   * that has a body.
+   */
   fail(route: string, failure: Failure) {
     this.#failures.set(route, failure);
   }
@@ -110,6 +126,11 @@ export class FakeApi {
 
     if (failure === 'not a person') {
       return { status: 200, body: {} };
+    }
+
+    // Such as a refusal with its code
+    if (typeof failure === 'object') {
+      return failure;
     }
 
     if (failure !== undefined) {

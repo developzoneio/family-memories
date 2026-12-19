@@ -38,6 +38,11 @@ public sealed class DomainExceptionHandler(IProblemDetailsService problemDetails
                 Status = StatusCodes.Status422UnprocessableEntity,
                 Detail = exception.Message,
             },
+            InsufficientStorageException => new ProblemDetails
+            {
+                Status = StatusCodes.Status507InsufficientStorage,
+                Detail = exception.Message,
+            },
             _ => null,
         };
         if (problem is null)

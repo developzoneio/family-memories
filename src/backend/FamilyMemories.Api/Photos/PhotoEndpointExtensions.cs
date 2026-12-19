@@ -33,8 +33,24 @@ public static class PhotoEndpointExtensions
 
     private static async Task<IResult> UploadAsync(
         HttpRequest request, ClaimsPrincipal user, PhotoService photos, PhotoRenditionWakeup wakeup,
-        CancellationToken cancellationToken)
+        ILogger<PhotoService> logger, CancellationToken cancellationToken)
     {
+        try
+        {
+            photos.EnsureRoomForUpload();
+        }
+        catch (PhotoStorageFullException exception)
+        {
+            // The free bytes only: no file name and no photo data (NFR-504)
+            logger.LogWarning(
+                "A photo was refused because the photo disk is almost full. FreeBytes={FreeBytes}",
+                exception.FreeBytes);
+
+            // An answer sent earlier could close the connection first, and the page would blame the network
+            await PhotoForm.DiscardAsync(request, cancellationToken);
+            throw;
+        }
+
         var form = await PhotoForm.OpenAsync(request, cancellationToken);
         using var incoming = await photos.ReceiveAsync(form.Photo, cancellationToken);
         await form.EndAsync(cancellationToken);

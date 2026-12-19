@@ -9,12 +9,28 @@ namespace FamilyMemories.Application.Photos;
 /// </summary>
 public sealed class PhotoService(
     IPhotoStorage storage,
+    IPhotoDisk disk,
     IPhotoStore store,
     IPhotoRenderer renderer,
     PhotoFormatDetector detector,
     PhotoLimits limits,
+    FreeSpaceLimits freeSpace,
     TimeProvider clock)
 {
+    /// <summary>
+    /// Called when an upload starts. An upload that has started is never stopped, so uploads at the same time can go
+    /// slightly below the reserve (plan §5).
+    /// </summary>
+    /// <exception cref="PhotoStorageFullException">The photo disk has less free space than the reserve.</exception>
+    public void EnsureRoomForUpload()
+    {
+        var freeBytes = disk.GetFreeBytes();
+        if (freeSpace.IsUploadAllowed(freeBytes) == false)
+        {
+            throw new PhotoStorageFullException(freeBytes);
+        }
+    }
+
     /// <returns>The file, to be given to <see cref="StoreAsync"/> and disposed of in any case.</returns>
     /// <exception cref="PhotoTooLargeException">It has more bytes than a photo may have.</exception>
     /// <exception cref="PhotoMissingException">It ended too early.</exception>
@@ -104,6 +120,7 @@ public sealed class PhotoService(
     public async Task<StorageUsage> GetUsageAsync(CancellationToken cancellationToken)
     {
         var (originals, renditions) = await store.SumBytesAsync(cancellationToken);
-        return new StorageUsage(originals, renditions, storage.GetFreeBytes());
+        var freeBytes = disk.GetFreeBytes();
+        return new StorageUsage(originals, renditions, freeBytes, freeSpace.GetLevel(freeBytes));
     }
 }

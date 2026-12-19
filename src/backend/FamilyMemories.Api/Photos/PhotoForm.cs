@@ -46,6 +46,28 @@ public sealed class PhotoForm
         return new PhotoForm(reader, section!.Body);
     }
 
+    /// <summary>
+    /// Reads a refused request to its end and throws it away, writing nothing.
+    /// </summary>
+    /// <exception cref="PhotoTooLargeException">The request is larger than a photo can be.</exception>
+    /// <exception cref="PhotoMissingException">The request ended too early.</exception>
+    public static async Task DiscardAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await request.Body.CopyToAsync(Stream.Null, cancellationToken);
+        }
+        catch (BadHttpRequestException exception)
+            when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            throw new PhotoTooLargeException();
+        }
+        catch (IOException)
+        {
+            throw new PhotoMissingException();
+        }
+    }
+
     public Stream Photo { get; }
 
     /// <summary>
