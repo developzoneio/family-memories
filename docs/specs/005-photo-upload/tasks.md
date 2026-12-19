@@ -1,13 +1,14 @@
 # SPEC-005 — Implementation Tasks
 
 > **Milestone:** 4 — Photo upload and renditions  
-> **Source:** [plan.md](plan.md) v1.4.0 and [spec.md](spec.md) v1.0.0<br>
+> **Source:** [plan.md](plan.md) v1.5.0 and [spec.md](spec.md) v1.0.0<br>
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session, tracking issue #95); Gate C exit;
 > v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session, issue #99); v1.2.3 approved in session;
 > **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
-> **v1.4.0 approved 2026-12-17** (stated in session; issue #116)<br>
-> **Version:** 1.4.0<br>
-> **Last updated:** 2026-12-17
+> **v1.4.0 approved 2026-12-17** (stated in session; issue #116);
+> **v1.5.0 approved 2026-12-19** (stated in session; issue #138)<br>
+> **Version:** 1.5.0<br>
+> **Last updated:** 2026-12-19
 
 ## 1. How to use this document
 
@@ -40,6 +41,7 @@ change control), with these differences:
 | 4 — Server and backup (#102) | T5-401 … T5-403 | Slice 3; T5-403 also needs the home server (#67, #68) |
 | Acceptance (#103) | T5-501 … T5-502 | Slices 1 … 4 |
 | Free-space reserve (#116) | T5-601 … T5-602 | Slice 4. Not part of acceptance, but required before any real family photo |
+| Review findings (#138) | T5-701 … T5-702 | Acceptance and the free-space reserve (#116). Required before any real family photo |
 
 **No release to the server** from the merge of T5-103 until #102 is merged (plan §8, R-508). The pull requests in between
 say so.
@@ -242,7 +244,34 @@ One pull request closes #116.
   and the runbook change.
 - **Traces:** FR-502, FR-504, FR-517, NFR-507 · plan §7, DEC-512, R-511
 
-## 9. Traceability
+## 9. Review findings
+
+The findings of the independent review of issue #118, from plan v1.5.0. One pull request closes #138. The tests run on
+copies and in their own Compose project, as in §1; none touches the production setup.
+
+### T5-701 — The image limits
+
+- **Files:** `PhotoMetadataCheck.cs` and its unit tests, `infra/home-server/compose.yml`, the repository check of the
+  Compose file
+- **Do:** plan §6: bound the HEIC colour properties together with the item locations. Plan §8: the `app` limit is
+  4 GB, with its comment corrected.
+- **Done when:** the image tests of plan §9 for v1.5.0 pass, each first seen failing for the expected reason; the peak
+  of two damaged JPEGs rendering together in the production image is recorded in the pull request.
+- **Traces:** NFR-503, AT-514 · plan §6, §8, R-505
+
+### T5-702 — The backup and the runbook
+
+- **Files:** `infra/home-server/backup.ps1`, `common.ps1` if needed, their tests, the runbook (Section 4, Section 5),
+  register, README
+- **Do:** plan §8: check a copy that is still needed before it is erased; stop a large deletion unless
+  `-AllPhotosDeleted` is given; the runbook computes checksums directly and stops when it cannot; the restore renames a
+  damaged original. Scripts stay ASCII only and run in Windows PowerShell 5.1.
+- **Done when:** the backup tests of plan §9 for v1.5.0 pass in Windows PowerShell 5.1, each first seen failing with
+  the scripts of `9626eea`; the earlier backup cases still pass; the maintainer approves the runbook change. The
+  release to the server follows runbook Step 3, by the maintainer.
+- **Traces:** FR-515, NFR-506 · plan §8, DEC-503, R-512
+
+## 10. Traceability
 
 | Acceptance test | Tasks that provide the evidence |
 |---|---|
@@ -264,7 +293,7 @@ One pull request closes #116.
 | AT-516 | T5-305, T5-402 |
 | AT-517 | T5-502 |
 
-## 10. Change history
+## 11. Change history
 
 | Date | Version | Change |
 |---|---|---|
@@ -278,3 +307,4 @@ One pull request closes #116.
 | 2026-12-16 | 1.3.0 | Follows plan v1.3.0: the changes are made within T5-501, in two pull requests (§1); real photos also wait for the free-space reserve (T5-502). **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.1 | Follows plan v1.3.1: a third pull request within T5-501 (§1), and its tests in the Done when of T5-501. **Approved** by the project maintainer. |
 | 2026-12-17 | 1.4.0 | Follows plan v1.4.0: T5-601 and T5-602 for the free-space reserve (issue #116). **Approved** by the project maintainer. |
+| 2026-12-19 | 1.5.0 | Follows plan v1.5.0: T5-701 and T5-702 for the findings of the independent review (issue #138). **Approved** by the project maintainer. |

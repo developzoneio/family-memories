@@ -5,9 +5,10 @@
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-12-14 (stated in session; tracking issue #95);
 > v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session; issue #99); v1.2.3 approved in session;
 > **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
-> **v1.4.0 approved 2026-12-17** (stated in session; issue #116)<br>
-> **Version:** 1.4.0<br>
-> **Last updated:** 2026-12-17
+> **v1.4.0 approved 2026-12-17** (stated in session; issue #116);
+> **v1.5.0 approved 2026-12-19** (stated in session; issue #138)<br>
+> **Version:** 1.5.0<br>
+> **Last updated:** 2026-12-19
 
 ## 1. How it works
 
@@ -139,7 +140,9 @@ that lists every route therefore covers these too (FR-514).
   message, without the text of the exception, and the worker continues after the next 5 seconds. It never stops the API.
 - **Metadata is bounded on every read,** for the header at upload and for rendering. A photo with more is refused as
   unreadable, or rendered without the excess. Ordinary colour profiles and EXIF data stay well below the bound. The values
-  live next to the other limits in the renderer, and are set from measurements.
+  live next to the other limits in the renderer, and are set from measurements. For HEIC, the check at upload covers the
+  colour properties (`colr`) as well as the item locations (`iloc`): together they may hold at most the same bytes as
+  the expanded metadata of a PNG (v1.5.0).
 - For each photo: read the original with its format given explicitly and Magick.NET's resource limits set (20,000 px per
   side, 100 megapixels, 1 GiB of memory, no temporary disk files). The library refuses a photo that equals its area limit,
   so that setting is 100,000,001. The limits hold for the whole process: both photos share the 1 GiB. Then
@@ -186,8 +189,9 @@ that lists every route therefore covers these too (FR-514).
 
 **Compose:** the `app` service mounts `${FM_PHOTO_FOLDER:-./photos}` at `/data/photos` and sets `Photos__Folder`.
 `FM_PHOTO_FOLDER` lives in the same `.env` file as `FM_COMMIT`. `app` drops all Linux capabilities, cannot gain
-privileges (`no-new-privileges`), and has a memory limit. The limit is above the measured peak of two 100-megapixel photos
-rendering together, with room to spare; the measurement is recorded in the pull request.
+privileges (`no-new-privileges`), and has a memory limit of **4 GB** (v1.5.0; 3 GB before). The independent check of
+issue #118 measured up to 2.9 GB for two damaged progressive JPEGs that claim 100 megapixels, rendering together:
+Magick.NET's 1 GiB limit does not cover the decoders' own buffers. The Docker host of the server has about 31 GB.
 
 **Photo folder at release:** `release.ps1` starts the database, then creates the photo folder if it is missing, but only
 while the database has no photos (or no `photos` table yet). If it has photos, the release stops and names the folder: it
@@ -202,6 +206,10 @@ is mistyped, or its disk is missing.
    holds some, stop:** the database is probably empty by mistake, as on a replaced server before its restore. This dump is
    not kept, because it would push a good one out of the newest 30. If every photo really was deleted, the maintainer runs
    `backup.ps1` once by hand with `-AllPhotosDeleted`. `release.ps1` does not offer that switch.
+   **The same applies when step 6 would move more than half of the copies in `photos\originals`, and more than 20 of
+   them** (v1.5.0): a database restored from the wrong dump, or a replaced server with a few test photos, would
+   otherwise send every copy to `deleted`, where step 7 erases them later. `-AllPhotosDeleted` also confirms such a
+   large deletion.
 3. Copy the originals that the dump lists from `<photo-folder>\originals` to `<backup-folder>\photos\originals` with
    `robocopy`: only files not there yet, never overwriting. Each new copy is compared with the SHA-256 in the dump before
    it takes its final name. If it differs or did not arrive, the server file itself is read, because neither the copy nor
@@ -223,6 +231,17 @@ is mistyped, or its disk is missing.
 
    An older copy with the wrong size is a problem too.
 
+   **Before step 7 erases a copy that is still needed** (v1.5.0): for each photo that the dump lists and that also has a
+   copy in a `photos\deleted\<date>` folder that step 7 would erase in this run, both that copy and the one in
+   `photos\originals` are compared with the SHA-256 of the dump. This happens after an original was copied back from
+   `deleted`, so it is rare and costs little.
+
+   | Copy in `originals` | Copy in `deleted` | What the backup does |
+   |---|---|---|
+   | Matches | Any | Nothing more; step 7 may erase the one in `deleted` |
+   | Differs or is missing | Matches | Puts the good copy in `originals` in place of the bad one, with a warning |
+   | Differs or is missing | Differs | Problem: the copy on the drive is **damaged**; the message says whether the server file matches |
+
    For a lost, damaged or unreadable original, the message names a copy on the drive **only if its SHA-256 matches the
    dump**. The backup looks in `photos\originals` and in every `photos\deleted\<date>`. If there are copies but none
    matches, or none can be read, the message says so.
@@ -238,7 +257,9 @@ Renditions are not copied. A release stops while the backup reports a problem, b
 file and every copy on the drive with the checksum in the database. Only a matching copy is copied back, and it is compared
 again on the server. A damaged server file is renamed first, not overwritten. Only `photos\originals` and
 `photos\deleted\<date>` are searched, never a `.copy-*` folder. Only if nothing matches does the uploader delete the photo
-on the site and upload it again; that also deletes its renditions, which may be the last usable version.
+on the site and upload it again; that also deletes its renditions, which may be the last usable version. The runbook
+computes each checksum with .NET's SHA-256 directly; if a file cannot be read, or the checksum cannot be computed, the
+command stops and says why, instead of reporting that no copy matches (v1.5.0).
 
 **Photo folder with other letters:** the scripts read Docker's answer as UTF-8, whatever the code page of the console, so
 `FM_PHOTO_FOLDER` may contain Vietnamese letters. If the backup does not find the folder, its message names it.
@@ -246,7 +267,8 @@ on the site and upload it again; that also deletes its renditions, which may be 
 **Restore (runbook Section 5):** after the database, copy `photos\originals` and every `photos\deleted\<date>` from
 the drive into `<photo-folder>\originals`, without overwriting. Then compare every original with the checksum in the
 restored database, not only that it exists. One that differs is replaced by a matching copy from another of those folders;
-if there is none, its ID is reported. Then start the application. The worker makes the missing renditions (DEC-505), and
+if there is none, it is renamed `.damaged-<time>` and its ID is reported, so that the next backup reports it as lost
+(v1.5.0). Then start the application. The worker makes the missing renditions (DEC-505), and
 the restored site shows "Đang xử lý" until it has finished. Originals that the restored database does not know stay on
 disk and are never shown. A drill does the same in a separate folder. A restored database without photos, while the drive
 has originals, is reported as a wrong choice of dump, not as a success.
@@ -319,6 +341,21 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
   - the Admin gets each `level`, at and just below both values;
   - the page shows the text, does not send the waiting photos, and can send them again later; the Admin page shows each
     message. Browser tests at 360, 768 and 1280 px.
+- **Review findings (v1.5.0, issue #138).** Each test is first seen failing with `main` at `9626eea`:
+  - a HEIC whose colour property is larger than the bound is refused at upload with `photo_unreadable`, before it is
+    decoded; an ordinary HEIC with a colour profile is still stored;
+  - the `app` service of `infra/home-server/compose.yml` has a 4 GB limit (a repository check); two damaged progressive
+    CMYK JPEGs claiming 100 megapixels render together in the production image under that limit, with the peak recorded
+    in the pull request;
+  - a lost original, a damaged copy in `originals` and the only good copy in a `deleted` folder that step 7 would erase:
+    the good copy goes to `originals`, and is not erased. With no good copy, the backup reports it and erases nothing;
+  - one test photo in the database and 30 copies on the drive: the backup stops and keeps no dump; 20 of 30 or 10 of 12
+    copies to move still work; `-AllPhotosDeleted` moves them;
+  - the runbook's copy-back, started from a PowerShell 7 window and with a locked file, stops and says why, and never
+    reports a good photo as having no good copy;
+  - a restore with only damaged copies of a photo leaves no file under its real name, and the next backup reports it.
+
+  The earlier backup cases still pass.
 - **Slow upload (AT-513, R-501):** the local API is published for an hour through a temporary Cloudflare tunnel
   (`cloudflared tunnel --url`), with no account and no change to the site's tunnel, and a 25 MB photo is sent with the
   browser's upload speed limited to 2 Mbit/s. No real photo is used. It runs on this workstation, by decision of the
@@ -360,6 +397,7 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | R-509 | A photo that renders slowly makes other photos wait, since rendering has no time limit | Accepted: 2 photos at a time, and the site stays usable meanwhile |
 | R-510 | Renditions stay in the browser's cache after signing out | Accepted: §5 chose this caching for speed; a shared computer needs its browser data cleared |
 | R-511 | Photos fill the server's disk | Uploads stop at a reserve, and the Admin page warns earlier (DEC-512, §5, §7; issue #116). **Required before any real family photo.** If the photos have a disk of their own, the reserve does not protect the disk of the database; the Admin sees only the photo disk, and C-18 also covers the backup drive |
+| R-512 | A copy on the drive is damaged after it was checked, while the server file is good | Accepted (issue #138): it is found when it is needed, or before its last good copy would be erased (§8 step 4). The copy in Google Drive (SPEC-006) is a second copy. A full check of every copy would read the whole drive at each backup |
 
 ## 12. Change history
 
@@ -375,3 +413,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-16 | 1.3.0 | An original is archived only when the database no longer lists it, and a lost one fails the backup while the dump is kept; new copies are compared by checksum (DEC-503, §3, §8). A try is counted when it starts, and an interrupted photo ends as `Failed` (DEC-505, §6). Image metadata is bounded on every read; worker errors never stop the API (§5, §6). Form boundary of at most 70 characters (§5). Limits for the `app` container, and when a release may create the photo folder (§8). Tests and risks R-509 … R-511 (§9, §11). **Approved** by the project maintainer. |
 | 2026-12-16 | 1.3.1 | Corrections from the re-check of T5-501 (issue #103). The server file decides whether an original or its copy is bad; only a copy with the right checksum is offered, copied back or restored; one unreadable original no longer costs the whole backup; an empty database or a wrong clock stops the backup before anything is moved or erased; leftovers are deleted; the photo folder may have Vietnamese letters; the first release of a replaced server uses an empty backup folder; scripts are never rolled back (DEC-503, §3, §8, §9). **Approved** by the project maintainer. |
 | 2026-12-17 | 1.4.0 | Uploads stop before the photo disk is full, and the Admin page warns earlier (DEC-512, §5, §7, §9, R-511; issue #116). **Approved** by the project maintainer. |
+| 2026-12-19 | 1.5.0 | Findings of the independent review of issue #118 (issue #138): the `app` limit is 4 GB; HEIC colour properties are bounded (§6, §8); a copy that is still needed is checked before it is erased; a large deletion needs `-AllPhotosDeleted`; the runbook stops when it cannot compute a checksum; the restore renames a damaged original (§8, §9, R-512). **Approved** by the project maintainer. |
