@@ -35,7 +35,4 @@ public interface IPhotoStorage
     /// Deletes the original and the renditions. A file that cannot be deleted is logged and stays.
     /// </summary>
     void Delete(Photo photo);
-
-    /// <returns>The free space on the disk that holds the photos.</returns>
-    long GetFreeBytes();
 }

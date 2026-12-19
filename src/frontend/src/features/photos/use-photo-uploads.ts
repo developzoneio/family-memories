@@ -74,11 +74,21 @@ export function usePhotoUploads(onSent: () => void) {
         const problem = getUploadProblem(error);
         queue.current.failed.set(id, file);
         show({ ...label, state: 'failed', problem, canRetry: true });
+        if (problem === 'photo_storage_full') holdPending(problem);
         await handleRefusal(queryClient, error);
       }
     } finally {
       queue.current.active.delete(id);
       if (!signal.aborted) start();
+    }
+  }
+
+  /** The server takes no photo now, so the waiting ones are kept for "Thử lại" instead of being sent. */
+  function holdPending(problem: UploadProblem) {
+    const current = queue.current;
+    for (const { id, file } of current.pending.splice(0)) {
+      current.failed.set(id, file);
+      show({ id, name: file.name, state: 'failed', problem, canRetry: true });
     }
   }
 

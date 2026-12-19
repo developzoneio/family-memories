@@ -6,6 +6,16 @@ import { renderApp } from '@/test/render-app';
 
 const UPLOAD = 'POST /api/photos';
 const LIST = 'GET /api/photos/mine';
+const STORAGE_FULL = {
+  status: 507,
+  body: { status: 507, code: 'photo_storage_full' },
+};
+const STORAGE_FULL_TEXT =
+  'Trang web đang tạm ngừng nhận ảnh vì ổ đĩa sắp đầy. Bạn hãy báo cho người quản trị.';
+const LOW_TEXT =
+  'Ổ đĩa sắp đầy. Khi còn dưới 10 GiB, trang web sẽ ngừng nhận ảnh.';
+const STOPPED_TEXT =
+  'Trang web đang tạm ngừng nhận ảnh vì ổ đĩa còn dưới 10 GiB. Hãy giải phóng chỗ trống trên ổ đĩa.';
 
 function jpeg(name: string) {
   return new File([new Uint8Array([0xff, 0xd8, 0xff])], name, {
@@ -122,6 +132,31 @@ describe('choosing and sending photos', () => {
     expect(api.countOf(UPLOAD)).toBe(3);
   });
 
+  it('stops sending when the photo disk is full, and sends the photos again later', async () => {
+    const { api, user } = openPage();
+    api.fail(UPLOAD, STORAGE_FULL);
+    await choose([
+      jpeg('one.jpg'),
+      jpeg('two.jpg'),
+      jpeg('three.jpg'),
+      jpeg('four.jpg'),
+    ]);
+    await waitFor(() =>
+      expect(screen.getAllByText(STORAGE_FULL_TEXT)).toHaveLength(4),
+    );
+    expect(api.countOf(UPLOAD)).toBe(2);
+    expect(screen.queryByText(/kiểm tra mạng/)).not.toBeInTheDocument();
+
+    api.repair();
+    for (const retry of screen.getAllByRole('button', { name: 'Thử lại' })) {
+      await user.click(retry);
+    }
+    await waitFor(() =>
+      expect(screen.getAllByText('Đã gửi ảnh.')).toHaveLength(4),
+    );
+    expect(api.countOf(UPLOAD)).toBe(6);
+  });
+
   it('confirms before signing out during an upload', async () => {
     const { api, user } = openPage();
     const release = api.hold(UPLOAD);
@@ -235,15 +270,38 @@ describe('Admin photo storage', () => {
     api.storage = {
       originalsBytes: 1024 ** 3,
       renditionsBytes: 1024 ** 3 / 2,
-      freeBytes: 12 * 1024 ** 3,
+      freeBytes: 52 * 1024 ** 3,
+      level: 'Enough',
     };
     renderApp('/admin', api);
     expect(await screen.findByText('1,5 GiB')).toBeInTheDocument();
-    expect(screen.getByText('12 GiB')).toBeInTheDocument();
+    expect(screen.getByText('52 GiB')).toBeInTheDocument();
     expect(
       await screen.findByText('Chưa có ai trong danh sách.'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(LOW_TEXT)).not.toBeInTheDocument();
+    expect(screen.queryByText(STOPPED_TEXT)).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['Low', 20 * 1024 ** 3, LOW_TEXT],
+    ['Stopped', 9 * 1024 ** 3, STOPPED_TEXT],
+  ] as const)(
+    'warns the Admin above the space display when the level is %s',
+    async (level, freeBytes, text) => {
+      const api = new FakeApi();
+      api.session = ADMIN;
+      api.storage = { originalsBytes: 0, renditionsBytes: 0, freeBytes, level };
+      renderApp('/admin', api);
+      const message = await screen.findByText(text);
+      const display = screen.getByText('Ảnh đã dùng');
+      expect(
+        message.compareDocumentPosition(display) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.queryByText(/kiểm tra mạng/)).not.toBeInTheDocument();
+    },
+  );
 
   it('keeps the people page usable when storage cannot be read', async () => {
     const api = new FakeApi();
