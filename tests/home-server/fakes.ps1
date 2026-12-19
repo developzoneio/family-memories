@@ -51,6 +51,8 @@ function Invoke-TestRobocopy {
 # or, until the test changes it:
 #   no-checksum [<path>]  Google has no checksums, and that file is altered
 #   space <bytes free>
+#   duplicate <path>      Google Drive has that file twice, with the same name
+#   garbled               the list of files is cut off
 function Invoke-TestRclone {
     $words = [string[]]$args
     $configFile = $words[[Array]::IndexOf($words, '--config') + 1]
@@ -109,6 +111,13 @@ function Invoke-TestRclone {
     if ($fault -eq 'no-checksum') { $output = $output -replace ',"Hashes":\{[^}]*\}', '' }
     # Google Drive gives every file and folder an ID
     $output = $output -replace '"Name":"([^"]*)"', '"Name":"$1","ID":"invented-id-$1"'
+    if ($words[0] -eq 'lsjson' -and $fault -eq 'duplicate') {
+        $output = foreach ($line in $output) {
+            if ($line.Contains("`"Path`":`"$detail`"")) { "$($line.TrimEnd(','))," }
+            $line
+        }
+    }
+    if ($words[0] -eq 'lsjson' -and $fault -eq 'garbled') { $output = @($output) | Select-Object -SkipLast 1 }
     $global:LASTEXITCODE = $code
     $output
 }
@@ -124,6 +133,10 @@ function New-TestAccess([string[]]$Words, [string]$File) {
     for ($i = 4; $i -lt $Words.Count -and $Words[$i] -notlike '--*'; $i += 2) { $option[$Words[$i]] = $Words[$i + 1] }
     $signIns = Join-Path $PSScriptRoot 'sign-ins.txt'
     [IO.File]::AppendAllText($signIns, "$($option.client_id) $($option.scope)`n")
+    # Like rclone, on the error output while it waits for the browser; the other lines must stay hidden
+    Write-Error "NOTICE: Config: client_secret = $($option.client_secret)"
+    Write-Error ("NOTICE: If your browser doesn't open automatically go to the following link: " +
+        'http://127.0.0.1:53682/auth?state=invented-state')
     $faultFile = Join-Path $PSScriptRoot 'cloud-fault.txt'
     if ([IO.File]::ReadAllText($faultFile).Trim() -eq 'cancel') {
         [IO.File]::WriteAllText($faultFile, '')

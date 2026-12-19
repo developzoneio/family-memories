@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 draft** for review (issue #123)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 draft** for review (issue #123); v1.8.1 draft, from the review T6-302  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410;
 > [SPEC-006](../specs/006-google-drive-backup/spec.md) FR-610, FR-611, NFR-601 … NFR-604 and its
@@ -296,16 +296,17 @@ account address, or a screenshot that shows one.
 
    It asks for the client ID, the client secret and the ping address of `cloud` (Step 5); the last two stay hidden. Then
    Google's sign-in opens in the browser. Sign in with the account of item 1. Google must ask only for access to the
-   files that you use with this app; if it asks for all of Google Drive, close the window. If no browser opens within a
-   minute, press **Ctrl+C**, make sure a default browser is set in Windows, and run it again. Nothing changes until it
-   succeeds.
+   files that you use with this app; if it asks for all of Google Drive, close the window. If no browser opens, open
+   the link that it shows, `http://127.0.0.1:53682/auth?state=...`, in a browser on this computer. Nothing changes until
+   it succeeds.
 
    The first time, it makes the folder `Family Memories backup <date> <time>` in **My Drive**, with an empty file
    `family-memories-backup` in it, and says `The copy to Google Drive is set up`. You may rename or move the folder,
    but never share it (C-19), and never delete that file: without it, the copy stops.
 
-   Run it again whenever Google has ended the access (Section 4) or the client changes. It keeps the same folder and
-   says `The sign-in is renewed`; press **Enter** to keep a current answer.
+   Run it again whenever Google has ended the access (Section 4) or the client changes. Make a new client in the same
+   project of item 2: a client of another project cannot see the folder, and the setup then stops at its marker. It
+   keeps the same folder and says `The sign-in is renewed`; press **Enter** to keep a current answer.
 
    | If it says | Action |
    |---|---|
@@ -447,7 +448,7 @@ A warning that a photo `was deleted during the backup, before it was ever copied
 
 | Message | Action |
 |---|---|
-| `The clock of this computer is wrong, or was wrong before` | Correct the clock of Windows. If the clock is right, the named file has a wrong date: move it out of the backup folder. Then run the backup again |
+| `The clock of this computer is wrong, or was wrong before` | Correct the clock of Windows. If the clock is right, the named file has a wrong date: move it out of the backup folder. If it is also in Google Drive, move it to the trash there (*The copy to Google Drive failed*, below). Then run the backup again |
 | `The database lists no photos, but the drive has originals` | **Every photo really was deleted on the site,** for example the invented ones after a test: run the command below once. **Anything else,** such as a new or repaired server: do not run it. Restore first (Section 5) |
 
 ```powershell
@@ -484,6 +485,7 @@ C:\FamilyMemories\cloud-backup.ps1 -Source '<backup-folder>'
 | `... Google refused the sign-in` | Step 14, item 5. If it is refused again, check that the client of Step 14, item 2 still exists and is **Personal** |
 | `... Google Drive is full` or `... has less than 100 GB free` | Make space in Google Drive, or buy more. The copy is kept, but no new one is complete until there is space |
 | `Google did not say how much space is free` | Run the copy again. If it happens every time, ask in an issue, without the account |
+| `The answer of rclone could not be read` | Run the copy again. If it happens every time, ask in an issue, without the account |
 | `rclone failed (exit <number>). See the runbook.` and no other reason | Run the copy again. If it fails again, run the command below for rclone's own message |
 
 ```powershell
@@ -498,8 +500,56 @@ Its messages can show the account or the folder: read them, but never post them.
 |---|---|
 | `it could not be copied` or `it is not in Google Drive` | Run the copy again |
 | `it is no longer on the external drive` | A file left the drive after the backup. Run `backup.ps1` again |
-| `the file on the external drive differs from the one in Google Drive, which was kept` | Check the photo on the drive with the commands of *The backup says that photos need attention*. If the drive's copy is wrong, follow that section. If it is good, the file in Google Drive is wrong: delete it as below |
+| `the file on the external drive differs from the one in Google Drive, which was kept` | An original or a database backup never changes, so the file on the drive was altered. **Do not delete the one in Google Drive:** it may be the only good copy. Run the command below with the ID or the name from the message. It sets the drive's file aside with `.damaged` in its name and puts back the copy from Google Drive; for a photo that the site still has, the next backup copies it again from the server instead. Then run `backup.ps1`, and delete the `.damaged` files once its copy has succeeded |
+| `the file in Google Drive differs from the one on the external drive, and both are kept` | One of them was damaged after an earlier copy, and the copy cannot tell which. For a photo, download the one in Google Drive from the website (as below, but choose **Download**) and open both. If the drive's is wrong, run the command below. If the one in Google Drive is wrong, delete it as below and run the copy again. For a database backup, or if you cannot tell, delete neither and ask in an issue, without the account |
 | `the file in Google Drive is not the one that was backed up` or `the file in Google Drive differs from the external drive` | The file in Google Drive was damaged. Delete it as below, then run the copy again: it uploads the good copy from the drive |
+
+The command compares each copy on the drive with the one in Google Drive, and changes only those that differ. rclone's
+messages can show the account: read them, but never post them.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $name = (Read-Host 'ID of the photo, or name of the database backup').Trim()
+    $folder = '<backup-folder>'
+    $rclone = 'C:\FamilyMemories\rclone\rclone.exe'
+    $conf = 'C:\FamilyMemories\secrets\rclone.conf'
+    $originals = Join-Path $folder 'photos\originals'
+    if ($name -match '^family-memories-\d{8}-\d{6}\.dump$') {
+        $files = @(Get-Item -LiteralPath (Join-Path $folder $name))
+    }
+    else {
+        $id = [guid]$name
+        $folders = @($originals)
+        $folders += Get-ChildItem -LiteralPath (Join-Path $folder 'photos\deleted') -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^\d{8}$' } | ForEach-Object FullName
+        $files = @($folders | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -File -Filter "$id.*" } |
+            Where-Object { $_.Name -match '^[0-9a-f-]{36}\.(jpg|png|heic)$' })
+    }
+    if ($files.Count -eq 0) { throw 'The drive has no such file.' }
+    foreach ($file in $files) {
+        $path = $file.Name
+        if ($file.Extension -ne '.dump') { $path = "photos/$($file.Directory.Parent.Name)/$($file.Directory.Name)/$path" }
+        $sha256 = @(& $rclone hashsum sha256 --download "google:$path" --config $conf)
+        if ($LASTEXITCODE -ne 0 -or $sha256.Count -ne 1) { throw "Could not read $path in Google Drive. Run this again." }
+        if ((Get-FileHash -LiteralPath $file.FullName).Hash -eq $sha256[0].Split(' ')[0]) {
+            "$($file.FullName) matches Google Drive."
+            continue
+        }
+        $aside = "$($file.FullName).damaged-$(Get-Date -Format yyyyMMddHHmmss)"
+        if ($file.FullName.StartsWith("$originals\", 'OrdinalIgnoreCase')) {
+            Move-Item -LiteralPath $file.FullName $aside
+            "Set aside $($file.FullName). Run backup.ps1: it copies the photo again from the server."
+            continue
+        }
+        & $rclone copyto "google:$path" "$($file.FullName).from-google" --config $conf
+        if ($LASTEXITCODE -ne 0) { throw 'The download failed. Run this again.' }
+        Move-Item -LiteralPath $file.FullName $aside
+        Move-Item -LiteralPath "$($file.FullName).from-google" $file.FullName
+        "Replaced $($file.FullName) with the copy from Google Drive."
+    }
+}
+```
 
 **Deleting one file in Google Drive by hand:** on <https://drive.google.com>, open the backup folder of Step 14, then
 `photos`, the year and the month of the photo, or the folder itself for a database backup. Right-click the file whose
@@ -507,8 +557,10 @@ name starts with the ID, or has the name, from the message, and choose **Move to
 there: the copy decides itself what has expired.
 
 These messages need no action: `Nothing was removed from Google Drive, because a backup ran during the copy` and
-`... because the external drive does not have all of its newest 30 backups. This is normal after a new drive.` Removal
-starts again by itself when the drive has 30 backups that are also in Google Drive.
+`... because the external drive does not have <backup>, one of the newest 30 backups there. This is normal after a new
+drive.` Removal starts again by itself when the drive has 30 backups that are also in Google Drive. **But if the date in
+the name of `<backup>` is later than today,** the clock was wrong when it was made, and removal would never start again:
+move that file to the trash in Google Drive as above, and out of the backup folder on the drive if it is there.
 
 ## 5. Restore the database and photos
 
@@ -818,3 +870,4 @@ Read 2026-12-17 for Step 14 and the restore from Google Drive:
 | 2026-12-17 | 1.7.0 | Section 4: compare the server file and all copies with the database before deleting a photo, copy back only a copy with the right checksum, a wrong clock, and `-AllPhotosDeleted`. Section 5: choose a backup from before the failure, and compare the checksums of restored originals. A replaced server makes its first release with an empty backup folder. Step 3 is never repeated for an older version. SPEC-005 plan v1.3.1, issue #103. |
 | 2026-12-17 | 1.7.1 | Step 4 and C-16: real photos wait for the backup in Google Drive, which is not encrypted by Family Memories, by the approval of SPEC-006. No step changes. |
 | 2026-12-19 | 1.8.0 | The copy to Google Drive (SPEC-006 plan §6, §7, T6-301, issue #123): Step 14 with the Google client, rclone and its replacement, the upload limit, the setup and withdrawing access; the `cloud` check (Step 5); the drive is unplugged between backups (Step 4, Step 11, Section 4); the messages of the copy and deleting a wrong file in Google Drive (Section 4); the restore from Google Drive (Section 5); C-11 and C-19 … C-22; Section 7. Draft for review. |
+| 2026-12-19 | 1.8.1 | From the independent review T6-302 (issue #123), Section 4: a file on the drive that differs from Google Drive is repaired from the good copy by a new command, and the one in Google Drive is never deleted for it; what to do when the copy cannot tell which of two copies is right; a backup with a wrong date is also removed from Google Drive; the message `The answer of rclone could not be read`. Step 14: the sign-in link is shown, and a new client must be in the same project. Draft for review. |

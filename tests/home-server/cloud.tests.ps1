@@ -238,6 +238,11 @@ Case 'C10 messages have the reason, but no secret' {
         Check "it says: $($errors[$message])" (Test-Says $errors[$message])
         Check 'nothing private is said' (-not (Test-Says 'private-id') -and -not (Test-Says 'invented-token'))
     }
+    Set-CloudFault 'garbled'
+    Invoke-Cloud
+    Check-NotCopied
+    Check 'a list that cannot be read is said in our words' (
+        (Test-Says 'could not be read') -and -not (Test-Says 'invented-id'))
     $logs = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'fm-cloud-*')
     Check 'no temporary file is left' ($logs.Count -eq 0)
 }
@@ -249,6 +254,40 @@ Case 'C11 two copies never run together' {
     Invoke-Cloud
     Check 'the second fails and the first succeeds' (
         $script:code -eq 0 -and ((Get-Pings) -replace '\s+', ' ') -eq 'ping-cloud/fail ping-cloud')
+}
+
+# T6-302 review, S1: a run that stops after uploading, before comparing, must not leave files that are never compared
+Case 'C12 a file uploaded by a copy that stopped is compared by the next one' {
+    $null = New-Photo
+    $old = New-Photo -NoRow
+    Remove-Item $old.File
+    $copy = Add-Copy $old 'deleted\20261201'
+    Add-Dumps $script:drive '202611' 1
+    Invoke-Backup
+    Check-Passed
+    Set-CloudFault "damage photos/$($old.Rel)"
+    # The older dump cannot be read, so the copy stops after the photos
+    $held = [IO.File]::Open("$script:drive\family-memories-20261101-000000.dump", 'Open', 'Read', 'None')
+    try { Invoke-Cloud } finally { $held.Dispose() }
+    Check-NotCopied
+    Check 'it stops at the dumps' (Test-Says 'could not be copied')
+    Check 'the photo is altered in Google Drive' (-not (Test-Good $old (Get-CloudPhoto $old)))
+    Invoke-Cloud
+    Check-NotCopied
+    Check 'the altered photo is named' (Test-Says "Photo $($old.Id)")
+    Check 'it does not say which copy to delete' (-not (Test-Says 'Delete it in Google Drive'))
+
+    # A file on the drive that changes later, with the same size and date, is found too
+    Remove-Item (Get-CloudPhoto $old)
+    Invoke-Cloud
+    Check-Copied
+    $date = [IO.File]::GetLastWriteTimeUtc($copy)
+    [IO.File]::WriteAllText($copy, "invented photo $($old.Id)".ToUpper())
+    [IO.File]::SetLastWriteTimeUtc($copy, $date)
+    Invoke-Cloud
+    Check-NotCopied
+    Check 'the photo altered on the drive is named' (Test-Says "Photo $($old.Id)")
+    Check 'Google Drive keeps the good one' (Test-Good $old (Get-CloudPhoto $old))
 }
 
 Case 'K1 only dumps past the newest 30 and photos the drive no longer has are removed' {
@@ -351,4 +390,33 @@ Case 'K5 less than 100 GB free fails, and the copy is kept' {
     Set-CloudFault "space $(100GB)"
     Invoke-Cloud
     Check-Copied
+}
+
+# T6-302 review, M1: Google Drive allows two files with the same name
+Case 'K6 a dump that Google Drive has twice does not cost another one' {
+    $null = New-Photo
+    Add-Dumps $script:drive '202611' 29
+    Add-Dumps $script:cloud '202610' 1
+    Invoke-Backup
+    Invoke-Cloud
+    Check-Copied
+    $newest = (Get-ChildItem -LiteralPath $script:drive -Filter '*.dump' | Sort-Object Name)[-1].Name
+    Add-Dumps $script:cloud '202609' 1
+    Set-CloudFault "duplicate $newest"
+    Invoke-Cloud
+    Check-Copied
+    $files = Get-CloudFiles
+    Check 'the dump past the newest 30 is removed' (-not ($files -contains 'family-memories-20260901-000000.dump'))
+    Check 'the 30 that the drive has stay' ((Get-CloudDumpCount) -eq 30)
+}
+
+# T6-302 review, M2: a dump with a wrong date stops all removal, so the message names it
+Case 'K7 a later dump that only Google Drive has is named' {
+    $null = New-Photo
+    Invoke-Backup
+    Add-Dumps $script:cloud '209901' 1
+    Invoke-Cloud
+    Check-Copied
+    Check 'it names the dump' (
+        (Test-Says 'Nothing was removed') -and (Test-Says 'family-memories-20990101-000000.dump'))
 }
