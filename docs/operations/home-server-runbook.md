@@ -1,6 +1,6 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 approved 2026-12-19** (issue #123); **v1.8.1 approved 2026-12-19** (issue #123, from the review T6-302); **v1.9.0 draft** for review (issue #116)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 approved 2026-12-19** (issue #123); **v1.8.1 approved 2026-12-19** (issue #123, from the review T6-302); **v1.9.0 draft** for review (issue #116); **v1.10.0 approved 2026-12-19** (issue #138)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410;
 > [SPEC-006](../specs/006-google-drive-backup/spec.md) FR-610, FR-611, NFR-601 … NFR-604 and its
@@ -381,7 +381,7 @@ Delete the invented photos from the site and confirm they disappear.
 | The copy to Google Drive failed | See below. The backup on the drive is still good, and the release is not undone |
 | The server and the backup drive are both lost | Section 5, *From Google Drive* |
 | The server is dead | Section 2 on another computer, then Section 5. In Step 4 the folder already exists: keep it, but do not use it yet. **Make the releases of Step 9 with a new, empty folder as `<backup-folder>`,** for example `E:\FirstRelease`: the new database is empty, and the real folder would stop the release. Use the real folder in Section 5 and from then on, then delete the other one |
-| The backup says that the clock is wrong, or that the database lists no photos | See below |
+| The backup says that the clock is wrong, that the database lists no photos, or that it would archive many originals | See below |
 | The Admin page says that the disk is almost full, or the family says that photos are not accepted | See below |
 
 ### The backup says that photos need attention
@@ -399,6 +399,10 @@ folder and that its disk is connected, above all if the backup names many photos
 | `its copy was corrupted on the way to the drive, twice` | The original is good. Run the backup again. If it happens again, check the cable and the drive |
 | `its copy on the drive has the wrong size` | Move the named file out of the backup folder. The next backup copies the original again |
 | `the original was not copied` | Run the backup again |
+| `its copy on the drive is damaged, and no good copy is left` or `its copy on the drive cannot be read` | Nothing was erased. If the message says that the original on the server is good, move the named copy in `photos\originals` out of the backup folder: the next backup copies the original again. Otherwise compare the copy in Google Drive (*The copy to Google Drive failed*, below) before anything else |
+
+A warning that a copy `did not match the database, and was replaced by the good copy` needs no action: the backup put a
+good copy in `photos\originals` before the old one in `photos\deleted` expired.
 
 ```powershell
 & {
@@ -415,8 +419,12 @@ FROM photos WHERE id = '$id';
     if ($LASTEXITCODE -ne 0) { throw 'Could not read the database.' }
     if (-not $row) { throw 'The database does not list this photo.' }
     $path, $sha256 = $row -split ' '
+    # Computed directly: Get-FileHash is missing in a Windows PowerShell started from PowerShell 7
     function Test-Original($file) {
-        try { (Get-FileHash -LiteralPath $file -ErrorAction Stop).Hash -eq $sha256 } catch { $false }
+        if (-not [IO.File]::Exists($file)) { return $false }
+        try { $stream = [IO.File]::OpenRead($file) } catch { throw "Cannot read $file. $($_.Exception.Message)" }
+        try { $hash = [Security.Cryptography.SHA256]::Create().ComputeHash($stream) } finally { $stream.Dispose() }
+        [BitConverter]::ToString($hash).Replace('-', '') -eq $sha256
     }
 
     $original = Join-Path $photoFolder "originals\$path"
@@ -439,6 +447,8 @@ FROM photos WHERE id = '$id';
 
 - **It says `Copied back` or that the original is good:** run the backup again. It must succeed. A damaged file stays
   beside the original with `.damaged` in its name; delete it after that backup.
+- **It says `Cannot read` and names a file:** close the program that uses it, such as a photo viewer or a running
+  backup, and run the commands again. Never treat this as a lost photo.
 - **It says `No copy on the drive matches the database`:** the original is lost. Only now ask the person who uploaded it
   whether they still have the photo, and to delete it on the site and upload it again. Deleting it also removes the
   version that the site still shows. If they no longer have the photo, save that version first.
@@ -451,6 +461,7 @@ A warning that a photo `was deleted during the backup, before it was ever copied
 |---|---|
 | `The clock of this computer is wrong, or was wrong before` | Correct the clock of Windows. If the clock is right, the named file has a wrong date: move it out of the backup folder. If it is also in Google Drive, move it to the trash there (*The copy to Google Drive failed*, below). Then run the backup again |
 | `The database lists no photos, but the drive has originals` | **Every photo really was deleted on the site,** for example the invented ones after a test: run the command below once. **Anything else,** such as a new or repaired server: do not run it. Restore first (Section 5) |
+| `This backup would archive <number> of <number> originals on the drive` | More than half of the photos, and more than 20, would count as deleted. **They really were deleted on the site:** run the command below once. **Otherwise** the database is probably wrong, for example restored from the wrong dump or a new server with a few test photos: do not run it. Check the database, and restore if needed (Section 5) |
 
 ```powershell
 C:\FamilyMemories\backup.ps1 -Destination '<backup-folder>' -AllPhotosDeleted
@@ -656,8 +667,12 @@ is lost too, start with *From Google Drive* at the end of this section.
        if ($rows.Count -eq 0 -and (Get-ChildItem -LiteralPath $copies[0] -Recurse -File -ErrorAction SilentlyContinue)) {
            throw 'This backup lists no photos, but the drive has originals. Choose an earlier backup.'
        }
+       # Computed directly: Get-FileHash is missing in a Windows PowerShell started from PowerShell 7
        function Test-Original($file, $sha256) {
-           try { (Get-FileHash -LiteralPath $file -ErrorAction Stop).Hash -eq $sha256 } catch { $false }
+           if (-not [IO.File]::Exists($file)) { return $false }
+           try { $stream = [IO.File]::OpenRead($file) } catch { throw "Cannot read $file. $($_.Exception.Message)" }
+           try { $hash = [Security.Cryptography.SHA256]::Create().ComputeHash($stream) } finally { $stream.Dispose() }
+           [BitConverter]::ToString($hash).Replace('-', '') -eq $sha256
        }
        $lost = @()
        foreach ($row in $rows) {
@@ -665,10 +680,11 @@ is lost too, start with *From Google Drive* at the end of this section.
            $original = Join-Path $target $path
            if (Test-Original $original $sha256) { continue }
            $good = $copies | ForEach-Object { Join-Path $_ $path } | Where-Object { Test-Original $_ $sha256 } | Select-Object -First 1
+           # Also without a good copy, so that the next backup reports the photo as missing
+           if (Test-Path -LiteralPath $original) {
+               Rename-Item -LiteralPath $original "$(Split-Path -Leaf $original).damaged-$(Get-Date -Format yyyyMMddHHmmss)"
+           }
            if ($null -ne $good) {
-               if (Test-Path -LiteralPath $original) {
-                   Rename-Item -LiteralPath $original "$(Split-Path -Leaf $original).damaged-$(Get-Date -Format yyyyMMddHHmmss)"
-               }
                Copy-Item -LiteralPath $good -Destination $original
            }
            if (-not (Test-Original $original $sha256)) { $lost += $path }
@@ -679,8 +695,10 @@ is lost too, start with *From Google Drive* at the end of this section.
    ```
 
    If it says that the backup lists no photos, delete the restored database as in item 4, and start again with an earlier
-   backup. If it names photos, try an older copy of the drive if you have one. Continue without them only if you accept
-   that they are lost.
+   backup. If it names photos, try an older copy of the drive, or Google Drive, if you have one. Their damaged files stay
+   beside them with `.damaged` in the name, and every backup reports these photos as missing until they are copied back
+   or deleted on the site. Continue without them only if you accept that they are lost. If it says `Cannot read`, close
+   the program that uses the file and run it again.
 
    Originals from later dumps can still be on disk. The restored site only shows photos in its database. On startup
    the worker rebuilds missing WebPs. Those photos show as **Đang xử lý** until they are ready.
@@ -899,3 +917,4 @@ Read 2026-12-17 for Step 14 and the restore from Google Drive:
 | 2026-12-19 | 1.8.0 | The copy to Google Drive (SPEC-006 plan §6, §7, T6-301, issue #123): Step 14 with the Google client, rclone and its replacement, the upload limit, the setup and withdrawing access; the `cloud` check (Step 5); the drive is unplugged between backups (Step 4, Step 11, Section 4); the messages of the copy and deleting a wrong file in Google Drive (Section 4); the restore from Google Drive (Section 5); C-11 and C-19 … C-22; Section 7. **Approved** by the project maintainer in session, 2026-12-19. |
 | 2026-12-19 | 1.8.1 | From the independent review T6-302 (issue #123), Section 4: a file on the drive that differs from Google Drive is repaired from the good copy by a new command, and the one in Google Drive is never deleted for it; what to do when the copy cannot tell which of two copies is right; a backup with a wrong date is also removed from Google Drive; the message `The answer of rclone could not be read`. Step 14: the sign-in link is shown, and a new client must be in the same project. **Approved** by the project maintainer in session, 2026-12-19. |
 | 2026-12-19 | 1.9.0 | What to do for each message of the Admin page about the photo disk, and how to make room without deleting the database, originals or backups (Section 4); C-18 expects no such message. SPEC-005 plan v1.4.0 DEC-512, R-511, T5-602, issue #116. **Draft** for review. |
+| 2026-12-19 | 1.10.0 | From the independent review of issue #118 (SPEC-005 plan v1.5.0, T5-702, issue #138), Section 4: copying back computes each checksum directly and stops with `Cannot read` instead of calling a photo lost; the backup's new messages about a damaged copy that is still needed and a large deletion, which also needs `-AllPhotosDeleted`. Section 5: the restore sets aside a damaged original without a good copy, so that every backup reports it. **Approved** by the project maintainer in session, 2026-12-19. |

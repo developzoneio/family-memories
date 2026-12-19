@@ -186,6 +186,12 @@ function New-Photo([switch]$NoRow, [int]$Padding) {
 }
 
 # Puts a copy of the photo in a folder of the backup, and returns its path
+# Photos deleted on the site: their rows and their files
+function Remove-Photos([object[]]$Photos) {
+    Sql ("DELETE FROM photos WHERE id IN ({0})" -f (($Photos | ForEach-Object { "'$($_.Id)'" }) -join ', '))
+    $Photos | ForEach-Object { Remove-Item -LiteralPath $_.File }
+}
+
 function Add-Copy($Photo, [string]$Folder, [switch]$Corrupt) {
     $path = "$script:drive\photos\$Folder\$($Photo.Rel)"
     [IO.Directory]::CreateDirectory((Split-Path $path)) | Out-Null

@@ -64,6 +64,19 @@ check_postgres_tag() {
     fi
 }
 
+# Two damaged photos rendering together were measured at up to 2.9 GB (issue #118), so the app has 4 GB (plan section 8)
+check_app_limits() {
+    local app
+    app="$(sed -n '/^  app:/,/^  [a-z]/p' infra/home-server/compose.yml)"
+    echo "$app" | grep -E '^ *(mem_limit|cap_drop|security_opt):'
+    if ! echo "$app" | grep -qE '^ *mem_limit: *4g *$' ||
+        ! echo "$app" | grep -qE '^ *cap_drop: *\[ALL\] *$' ||
+        ! echo "$app" | grep -qE '^ *security_opt: *\[no-new-privileges:true\] *$'; then
+        echo "The app service of home-server/compose.yml needs mem_limit 4g, cap_drop [ALL] and no-new-privileges." >&2
+        return 1
+    fi
+}
+
 # Only the tracked files are sent to the scanner, so an untracked infra/.env never is. The archive goes through standard
 # input because mounting a Windows folder into a container needs a different path in Git Bash.
 scan_secrets() {
@@ -85,6 +98,7 @@ install_frontend_packages() {
 
 verify_repository() {
     run_stage "Repository: PostgreSQL image tag" check_postgres_tag
+    run_stage "Repository: limits of the app container" check_app_limits
     run_stage "Repository: Docker is running" check_docker
     run_stage "Repository: secret scan" scan_secrets
 }
