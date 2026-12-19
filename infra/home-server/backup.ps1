@@ -6,7 +6,10 @@ param(
 
     # Confirms that every photo really was deleted on the site (runbook Section 4). Without it, a database without
     # photos stops the backup while the drive still has originals.
-    [switch]$AllPhotosDeleted
+    [switch]$AllPhotosDeleted,
+
+    # Leaves out the copy to Google Drive. release.ps1 starts it at its end instead
+    [switch]$NoCloudCopy
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -409,3 +412,4 @@ finally {
 
 Send-Ping 'ping-backup'
 Write-Host "Backed up to $($backup.File)."
+if (-not $NoCloudCopy) { Start-CloudCopy $Destination }

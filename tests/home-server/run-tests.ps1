@@ -45,6 +45,7 @@ try {
     . (Join-Path $PSScriptRoot 'backup.tests.ps1')
     . (Join-Path $PSScriptRoot 'runbook.tests.ps1')
     . (Join-Path $PSScriptRoot 'cloud.tests.ps1')
+    . (Join-Path $PSScriptRoot 'setup.tests.ps1')
 }
 finally {
     Stop-Database

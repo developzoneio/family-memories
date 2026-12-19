@@ -1,10 +1,16 @@
 # Copies the last backup from the external drive to Google Drive, compares it, and removes what has expired there
 # (SPEC-006 plan, section 4). It changes nothing on the external drive except its own lock file. It can be stopped and
 # run again at any time, and continues with what is missing.
+#
+# With -Setup, it signs in to Google and makes the backup folder (runbook Step 14). Run again, it renews the sign-in and
+# keeps the same folder.
 param(
     # The backup folder on the external drive, the same as -Destination of backup.ps1
-    [Parameter(Mandatory)]
-    [string]$Source
+    [Parameter(Mandatory, ParameterSetName = 'Copy')]
+    [string]$Source,
+
+    [Parameter(Mandatory, ParameterSetName = 'Setup')]
+    [switch]$Setup
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -12,6 +18,9 @@ param(
 $Rclone = Join-Path $PSScriptRoot 'rclone\rclone.exe'
 # Its remote 'google' starts in the backup folder, so no path here can name another place
 $AccessFile = Join-Path $SecretsFolder 'rclone.conf'
+# The settings file that rclone uses: the access, or during the setup a new one that replaces it only at the end
+$script:Config = $AccessFile
+$PingName = 'ping-cloud'
 $MarkerName = 'family-memories-backup'
 $MinimumFree = 100GB
 $ProblemsShown = 50
@@ -35,7 +44,7 @@ function Invoke-Rclone([string[]]$Arguments, [switch]$AllowMissing) {
         # With 'Stop', Windows PowerShell would end the script at the first line on the error output
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = -1
-        $output = & $Rclone @Arguments --config $AccessFile --log-file $log --log-level ERROR 2>$null
+        $output = & $Rclone @Arguments --config $script:Config --log-file $log --log-level ERROR 2>$null
         $code = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
         if ([IO.File]::Exists($log)) { $errors = [IO.File]::ReadAllLines($log) }
@@ -322,14 +331,112 @@ function Assert-FreeSpace {
     }
 }
 
-# ---- The copy ----
+# ---- Setup ----
 
-$lock = $null
-try {
-    if (-not [IO.File]::Exists($AccessFile)) {
-        throw 'The copy to Google Drive is not set up. See the runbook, Step 14.'
+# The answer, or with Enter the current value. Hidden answers are not shown while they are typed.
+function Read-Answer([string]$Prompt, [string]$Current, [switch]$Hidden) {
+    if ($Current -ne '') { $Prompt += ' (Enter keeps the current one)' }
+    if ($Hidden) {
+        $answer = (New-Object Net.NetworkCredential('', (Read-Host $Prompt -AsSecureString))).Password
+    }
+    else {
+        $answer = Read-Host $Prompt
+    }
+    $answer = "$answer".Trim()
+    if ($answer -eq '') { return $Current }
+    return $answer
+}
+
+function Get-Setting([string]$Text, [string]$Name) {
+    return [regex]::Match($Text, "(?m)^$Name = ([^\r\n]*)").Groups[1].Value.Trim()
+}
+
+function Read-SecretOrEmpty([string]$Name) {
+    $path = Join-Path $SecretsFolder $Name
+    if (-not [IO.File]::Exists($path)) { return '' }
+    return [IO.File]::ReadAllText($path).Trim()
+}
+
+# With drive.file, the server sees only this folder and what it puts in it (DEC-602)
+function New-BackupFolder {
+    $name = "Family Memories backup $(Get-Date -Format 'yyyy-MM-dd HH.mm.ss')"
+    $null = Invoke-Rclone @('mkdir', "google:$name")
+    $folders = @(ConvertFrom-Json ((Invoke-Rclone @('lsjson', 'google:', '--dirs-only')) -join "`n") |
+            ForEach-Object { $_ } | Where-Object { $_.Name -eq $name })
+    if ($folders.Count -ne 1) { throw "Google Drive has $($folders.Count) folders named $name, instead of one." }
+    return $folders[0].ID
+}
+
+# Writes the secrets only when everything worked: a cancelled sign-in leaves the earlier state (R-602)
+function Invoke-Setup {
+    # init-secrets.ps1 refuses to run when this folder exists, and protects it (runbook C-05)
+    if ($null -eq (Get-PlainDirectory $SecretsFolder)) {
+        throw "$SecretsFolder is missing. Set up the server first: run init-secrets.ps1 (runbook Section 2)."
     }
     if (-not [IO.File]::Exists($Rclone)) { throw "$Rclone is missing. See the runbook, Step 14." }
+    $old = ''
+    if ([IO.File]::Exists($AccessFile)) { $old = [IO.File]::ReadAllText($AccessFile) }
+    $folder = Get-Setting $old 'root_folder_id'
+    if ($old -ne '' -and $folder -eq '') { throw "$AccessFile names no backup folder. See the runbook, Step 14." }
+
+    $clientId = Read-Answer 'Google client ID' (Get-Setting $old 'client_id')
+    $clientSecret = Read-Answer 'Google client secret (hidden)' (Get-Setting $old 'client_secret') -Hidden
+    $ping = Read-Answer 'Ping address of the check "cloud" (hidden)' (Read-SecretOrEmpty $PingName) -Hidden
+    if ($clientId -notmatch '^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$') {
+        throw 'The client ID must end with .apps.googleusercontent.com.'
+    }
+    if ($clientSecret -notmatch '^\S+$') { throw 'The client secret is missing.' }
+    $others = @((Read-SecretOrEmpty 'ping-backup'), (Read-SecretOrEmpty 'ping-site'))
+    if ($ping -notmatch '^https://\S+$' -or $ping -in $others) {
+        throw 'The ping address of "cloud" must start with https://, and differ from those of "backup" and "site".'
+    }
+
+    $script:Config = "$AccessFile.new"
+    try {
+        [IO.File]::Delete($script:Config)
+        Write-Host "Google's sign-in opens in the browser. Sign in with the account of the backup, and allow access."
+        $null = Invoke-Rclone @(
+            'config', 'create', 'google', 'drive', 'client_id', $clientId, 'client_secret', $clientSecret,
+            'scope', 'drive.file')
+        if (-not [IO.File]::Exists($script:Config)) { throw 'The sign-in did not finish. Nothing was changed.' }
+        $new = $folder -eq ''
+        if ($new) { $folder = New-BackupFolder }
+        [IO.File]::AppendAllText($script:Config, "root_folder_id = $folder`n")
+        if ($new) { $null = Invoke-Rclone @('touch', "google:$MarkerName") }
+        if (@(Get-CloudFiles | Where-Object { $_.Path -eq $MarkerName }).Count -eq 0) {
+            throw ("The marker $MarkerName is not in the backup folder of Google Drive, so nothing was changed. " +
+                'Is the folder in the trash? See the runbook, Step 14.')
+        }
+        [IO.File]::WriteAllText((Join-Path $SecretsFolder $PingName), $ping)
+        # Last: with this file, the server counts as set up
+        [IO.File]::Copy($script:Config, $AccessFile, $true)
+    }
+    finally {
+        [IO.File]::Delete($script:Config)
+        $script:Config = $AccessFile
+    }
+    if ($new) {
+        Write-Host "The copy to Google Drive is set up. The first copy: cloud-backup.ps1 -Source '<backup-folder>'"
+    }
+    else {
+        Write-Host 'The sign-in is renewed, and the backup folder in Google Drive stays the same.'
+    }
+}
+
+# ---- The copy ----
+
+if ($Setup) {
+    Invoke-Setup
+    return
+}
+# Not an alert: a new server is released before its setup
+if (-not [IO.File]::Exists($AccessFile)) {
+    throw 'The copy to Google Drive is not set up. See the runbook, Step 14.'
+}
+$lock = $null
+try {
+    if (-not
+ [IO.File]::Exists($Rclone)) { throw "$Rclone is missing. See the runbook, Step 14." }
     $limit = Read-UploadLimit
     $folder = Get-PlainDirectory $Source
     if ($null -eq $folder) { throw "The backup folder $Source is missing. Is the external drive connected?" }
@@ -360,12 +467,12 @@ try {
     Assert-FreeSpace
 }
 catch {
-    Send-Ping 'ping-cloud' -Failed
+    Send-Ping $PingName -Failed
     throw
 }
 finally {
     if ($null -ne $lock) { $lock.Dispose() }
 }
 
-Send-Ping 'ping-cloud'
+Send-Ping $PingName
 Write-Host "Copied to Google Drive: $($last.Dump) and $($last.Files.Count - 1) photo(s)."

@@ -26,7 +26,7 @@ function Copy-Scripts {
             if ($text -notmatch '& Invoke-TestRobocopy') { throw 'Robocopy was not replaced.' }
         }
         if ($name -eq 'cloud-backup.ps1') {
-            $text = $text.Replace('& $Rclone ', '& Invoke-TestRclone ')
+            $text = $text.Replace('& $Rclone ', '& Invoke-TestRclone ').Replace('Read-Host ', 'Read-TestAnswer ')
             if ($text -notmatch '& Invoke-TestRclone') { throw 'rclone was not replaced.' }
         }
         Assert-Isolated $text $name
@@ -116,6 +116,9 @@ function New-Site([string]$Name) {
     [IO.Directory]::CreateDirectory("$script:photo\originals") | Out-Null
     Set-Fault ''
     New-Cloud "$root cloud"
+    # In place of the whole Google Drive, for the setup
+    [IO.Directory]::CreateDirectory("$root google") | Out-Null
+    [IO.File]::WriteAllText("$bin\cloud-root.txt", "$root google")
     Sql ('SET client_min_messages = warning; DROP TABLE IF EXISTS photos; ' +
         'CREATE TABLE photos (id uuid PRIMARY KEY, created_at timestamptz NOT NULL, original_format text NOT NULL, ' +
         'original_bytes bigint NOT NULL, original_sha256 bytea NOT NULL)')
@@ -141,6 +144,8 @@ function New-Cloud([string]$Path) {
     [IO.Directory]::CreateDirectory("$bin\secrets") | Out-Null
     $lines = '[google]', 'type = alias', "remote = $($Path.Replace('\', '/'))", 'token = invented-token', ''
     [IO.File]::WriteAllText("$bin\secrets\rclone.conf", ($lines -join "`n"), (New-Object Text.UTF8Encoding $false))
+    [IO.File]::WriteAllText("$bin\secrets\ping-cloud", 'https://invented-ping/cloud')
+    [IO.File]::WriteAllText("$bin\sign-ins.txt", '')
     Set-CloudFault ''
 }
 
@@ -213,18 +218,28 @@ function Invoke-Script([string]$Name, [string]$Arguments) {
     $script:out = [IO.File]::ReadAllText($log, $encoding)
 }
 
-function Invoke-Backup([string]$More = '') {
-    [IO.File]::WriteAllText("$bin\pings.txt", '')
+# Without -WithCopy, it does not start the copy to Google Drive
+function Invoke-Backup([string]$More = '', [switch]$WithCopy) {
+    foreach ($file in 'pings.txt', 'uploads.txt') { [IO.File]::WriteAllText("$bin\$file", '') }
+    if (-not $WithCopy) { $More += ' -NoCloudCopy' }
     Invoke-Script 'backup.ps1' "-Destination `"$script:drive`" $More"
 }
 
-function Invoke-Release([string]$Folder = $script:drive) {
-    Invoke-Script 'release.ps1' "$('a' * 40) -SkipPublicCheck -BackupDestination `"$Folder`""
+function Invoke-Release([string]$Folder = $script:drive, [switch]$WithPublicCheck) {
+    foreach ($file in 'pings.txt', 'uploads.txt') { [IO.File]::WriteAllText("$bin\$file", '') }
+    $check = if ($WithPublicCheck) { '' } else { '-SkipPublicCheck' }
+    Invoke-Script 'release.ps1' "$('a' * 40) $check -BackupDestination `"$Folder`""
 }
 
 function Invoke-Cloud([string]$Folder = $script:drive) {
     foreach ($file in 'pings.txt', 'uploads.txt') { [IO.File]::WriteAllText("$bin\$file", '') }
     Invoke-Script 'cloud-backup.ps1' "-Source `"$Folder`""
+}
+
+# The answers are typed in order; an empty one is Enter
+function Invoke-Setup([string[]]$Answers) {
+    [IO.File]::WriteAllLines("$bin\answers.txt", $Answers)
+    Invoke-Script 'cloud-backup.ps1' '-Setup'
 }
 
 # The console wraps long lines, so white space is ignored

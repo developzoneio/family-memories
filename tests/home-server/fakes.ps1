@@ -53,11 +53,20 @@ function Invoke-TestRobocopy {
 #   space <bytes free>
 function Invoke-TestRclone {
     $words = [string[]]$args
-    $config = [IO.File]::ReadAllText($words[[Array]::IndexOf($words, '--config') + 1])
+    $configFile = $words[[Array]::IndexOf($words, '--config') + 1]
+    if ($words[0] -eq 'config') { return New-TestAccess $words $configFile }
+    $config = [IO.File]::ReadAllText($configFile)
     if ($config -notmatch '(?m)^type = alias$' -or $config -notmatch '(?m)^remote = [A-Z]:/.*/fm-script-tests-') {
         throw 'A test tried to reach something other than its own folder.'
     }
     $cloud = [regex]::Match($config, '(?m)^remote = (.*)$').Groups[1].Value
+    # Like Google Drive, the access starts in the backup folder once the setup has saved its ID
+    $folder = [regex]::Match($config, '(?m)^root_folder_id = invented-id-(.*)$')
+    $env:RCLONE_CONFIG_GOOGLE_REMOTE = $null
+    if ($folder.Success) {
+        $cloud = "$cloud/$($folder.Groups[1].Value)"
+        $env:RCLONE_CONFIG_GOOGLE_REMOTE = $cloud
+    }
     $log = $words[[Array]::IndexOf($words, '--log-file') + 1]
     $words[[Array]::IndexOf($words, '--log-level') + 1] = 'INFO'
     $faultFile = Join-Path $PSScriptRoot 'cloud-fault.txt'
@@ -91,13 +100,57 @@ function Invoke-TestRclone {
     if ($isPhotoCopy -and $fault -in 'backup', 'again') {
         $name, $option = 'backup.ps1', '-Destination'
         if ($fault -eq 'again') { $name, $option = 'cloud-backup.ps1', '-Source' }
+        # The backup would start a copy of its own
+        $more = @(if ($fault -eq 'backup') { '-NoCloudCopy' })
         $null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot $name) `
-            $option $detail
+            $option $detail @more
         if (($LASTEXITCODE -eq 0) -ne ($fault -eq 'backup')) { throw "Wrong result of $name during the copy." }
     }
     if ($fault -eq 'no-checksum') { $output = $output -replace ',"Hashes":\{[^}]*\}', '' }
+    # Google Drive gives every file and folder an ID
+    $output = $output -replace '"Name":"([^"]*)"', '"Name":"$1","ID":"invented-id-$1"'
     $global:LASTEXITCODE = $code
     $output
+}
+
+# Stands in for Google's sign-in: rclone config create, with the folder in cloud-root.txt in place of the whole Google
+# Drive. Each sign-in gets a new invented token; with cloud-fault.txt 'cancel', it is cancelled. Like rclone, it prints
+# what it saved, and writes down the client and the permission in sign-ins.txt.
+function New-TestAccess([string[]]$Words, [string]$File) {
+    if ($Words[1] -ne 'create' -or $Words[2] -ne 'google' -or $Words[3] -ne 'drive') {
+        throw "rclone config $($Words[1]) is not faked."
+    }
+    $option = @{}
+    for ($i = 4; $i -lt $Words.Count -and $Words[$i] -notlike '--*'; $i += 2) { $option[$Words[$i]] = $Words[$i + 1] }
+    $signIns = Join-Path $PSScriptRoot 'sign-ins.txt'
+    [IO.File]::AppendAllText($signIns, "$($option.client_id) $($option.scope)`n")
+    $faultFile = Join-Path $PSScriptRoot 'cloud-fault.txt'
+    if ([IO.File]::ReadAllText($faultFile).Trim() -eq 'cancel') {
+        [IO.File]::WriteAllText($faultFile, '')
+        $global:LASTEXITCODE = 1
+        return
+    }
+    $root = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'cloud-root.txt')).Replace('\', '/')
+    $token = "invented-token-$(@([IO.File]::ReadAllLines($signIns)).Count)"
+    $lines = '[google]', 'type = alias', "remote = $root", "client_id = $($option.client_id)",
+        "client_secret = $($option.client_secret)", "scope = $($option.scope)", "token = $token", ''
+    [IO.File]::WriteAllText($File, ($lines -join "`n"))
+    $global:LASTEXITCODE = 0
+    $lines
+}
+
+# Gives the answers of answers.txt to the script, in order, in place of the keyboard
+function Read-TestAnswer([string]$Prompt, [switch]$AsSecureString) {
+    $file = Join-Path $PSScriptRoot 'answers.txt'
+    $answers = @([IO.File]::ReadAllLines($file))
+    if ($answers.Count -eq 0) { throw "No answer for: $Prompt" }
+    [IO.File]::WriteAllLines($file, [string[]]@($answers | Select-Object -Skip 1))
+    if ($AsSecureString) {
+        $secure = New-Object Security.SecureString
+        foreach ($character in $answers[0].ToCharArray()) { $secure.AppendChar($character) }
+        return $secure
+    }
+    return $answers[0]
 }
 
 # Alters a file, and keeps its size and date
