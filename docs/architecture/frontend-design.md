@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.4.1  
+> **Version:** 1.4.2  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -231,12 +231,12 @@ Each row stays **Open** by agreement: on 2026-11-29 the maintainer agreed that t
 
 | ID | The mockup shows | Approved requirement | Question |
 |---|---|---|---|
-| CNF-01 | A "Chia sẻ" (Share) action on each post. | Content is never shared outside the family; no public or guest links (PRV-05, OUT-07). | Remove it, or define it as an in-family action only (for example copying a link that works for signed-in members)? OQ-F05 |
+| CNF-01 | A "Chia sẻ" (Share) action on each post. | Content is never shared outside the family; no public or guest links (PRV-05, OUT-07). | **Resolved 2026-12-20:** removed (SPEC-007 FR-719). OQ-F05 |
 | CNF-02 | Per-member permission text ("Có thể đăng, tạo album", "Có thể đăng") and a "Quyền truy cập" tab. | Two roles only, Admin and Member; finer roles are not part of the first model (USR-04, USR-06); finer visibility is open (PRV-06). | Show roles only, or add permissions? OQ-F06 |
 | CNF-03 | A storage meter (128 GB of 500 GB) and a "Lưu trữ" settings tab. | No quota or budget is decided (OQ-P07); photo storage design is open (OQ-B04). | Is there a quota, and does the UI show usage? OQ-F07 |
 | CNF-04 | "Đã lưu" (Saved) and "Thùng rác" (Trash). | Neither is a recorded capability; deletion and retention are open (PRV-07). | In scope, and for which milestone? OQ-F08 |
-| CNF-05 | "Ảnh gần đây" (Recent photos) as a section of its own. | Search and filter by date, album or uploader (CAP-14) and the timeline (CAP-04) exist; a recent-photos view is not recorded. | A separate view, or a filter of the timeline? OQ-F08 |
-| CNF-06 | A caption field ("Mô tả (tùy chọn)") and several photos in one post. | Whether a post has a caption or holds several photos is open (CAP-03). | Resolved in the M5 specification. OQ-F08 |
+| CNF-05 | "Ảnh gần đây" (Recent photos) as a section of its own. | Search and filter by date, album or uploader (CAP-14) and the timeline (CAP-04) exist; a recent-photos view is not recorded. | **Resolved 2026-12-20:** no section of its own in M5; Home shows the newest posts (SPEC-007 §7). OQ-F08 |
+| CNF-06 | A caption field ("Mô tả (tùy chọn)") and several photos in one post. | A post has an optional caption and 1 to 20 photos (CAP-03). | **Resolved 2026-12-20:** as in the mockup (SPEC-007 FR-701). OQ-F08 |
 | CNF-07 | The address `family-memories.local` in the browser frames. | Home self-hosting is replaced by Azure (OUT-02, ADR-001). | Nothing to decide: the address is not carried over. |
 
 CNF-07 is resolved by an approved document and is listed only so that nobody copies the address.
@@ -324,10 +324,10 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | OQ-F02 | **Resolved 2026-11-29:** Tailwind CSS 4 with shadcn/ui and Lucide icons (FTC-05, FTC-06). | — |
 | OQ-F03 | **Resolved 2026-11-29:** the revised library list of Section 4 was accepted, with TypeScript 6.0, React Router 8, yet-another-react-lightbox, no Zustand in the baseline, i18next, and ESLint with Prettier. | — |
 | OQ-F04 | **Resolved 2026-11-29:** colors, radius, spacing and touch targets are decided in Section 8 (VIS-07 … VIS-12), sampled from the mockup with the maintainer's delegation. | — |
-| OQ-F05 | The "Chia sẻ" action (CNF-01). | Posts specification (M5); agreed 2026-11-29 |
+| OQ-F05 | **Resolved 2026-12-20:** removed, because content never leaves the family (SPEC-007). Original question: the "Chia sẻ" action (CNF-01). | — |
 | OQ-F06 | **Resolved 2026-12-11:** roles only (SPEC-004 §7). Original question: per-member permissions or roles only (CNF-02). | — |
 | OQ-F07 | **Resolved 2026-12-14:** no quota per person; the Admin page shows the space used by photos and the free disk space (SPEC-005 FR-517). Original question: storage quota and usage display (CNF-03). | — |
-| OQ-F08 | Saved, Trash, Recent photos, captions and multi-photo posts (CNF-04 … CNF-06). | Specification of the milestone that builds them; agreed 2026-11-29 |
+| OQ-F08 | **Partly resolved 2026-12-20** (SPEC-007): captions, several photos in one post and recent photos (CNF-05, CNF-06). Still open: Saved and Trash (CNF-04), which Milestone 5 does not build. | Specification of the milestone that builds them; agreed 2026-11-29 |
 | OQ-F09 | **Resolved 2026-11-29:** Home is the family feed and Timeline a separate page; the navigation label for "Family" is "Thành viên" (NAV-02, NAV-03). | — |
 | OQ-F10 | Supported browsers and devices, and the accessibility level, including text size and touch targets for older relatives. | DES-001 OQ-P14 (QLT-09) |
 | OQ-F11 | **Resolved 2026-11-29:** the Tablet class uses the mobile pattern and is checked at 768 px (LAY-04, TST-05). | — |
@@ -374,6 +374,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-11 | 1.3.2 | OQ-F14 and OQ-F15: no generated API client in Milestone 3 (SPEC-004 plan). |
 | 2026-12-11 | 1.4.0 | Pages of SPEC-004 (issue #76): NAV-02, NAV-06, SHL-04, SHL-05, VIS-10, TST-03, the token `--color-input` and Section 14. |
 | 2026-12-14 | 1.4.1 | SPEC-005 approved: OQ-F07 resolved; INT-05 Confirmed; hosting notice updated. |
+| 2026-12-20 | 1.4.2 | SPEC-007 approved: CNF-01, CNF-05 and CNF-06 resolved; OQ-F05 resolved, OQ-F08 partly resolved. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
