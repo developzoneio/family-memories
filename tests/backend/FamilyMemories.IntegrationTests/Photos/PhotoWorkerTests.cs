@@ -5,6 +5,7 @@ using FamilyMemories.Domain.Photos;
 using FamilyMemories.Infrastructure.Photos;
 using FamilyMemories.IntegrationTests.Access;
 using FamilyMemories.IntegrationTests.Infrastructure;
+using FamilyMemories.IntegrationTests.Posts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -275,6 +276,66 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
         Assert.Equal((PhotoState.Ready, 1), (photo.State, photo.Attempts));
     }
 
+    [Fact]
+    public async Task Post_PhotoThatIsBeingRendered_DoesNotWaitForIt()
+    {
+        using var folder = new TemporaryFolder();
+        using var renderer = new PausingRenderer();
+        using var factory = CreateFactory(folder, renderer: renderer);
+        var uploads = CreateUploads(factory);
+        var (_, device) = await uploads.EnterAsync();
+        using var _ = device;
+        var id = await uploads.StoreAsync(device, TestPhotos.Instance.CreateJpeg());
+        try
+        {
+            await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+
+            // Fails when it has to wait for the worker (SPEC-007 plan DEC-702)
+            await new TestPosts(_database, _clock).AddAsync(id);
+
+            Assert.Equal(PhotoState.Processing, (await FindAsync(id)).State);
+        }
+        finally
+        {
+            renderer.Release();
+        }
+
+        await WaitForAsync(uploads, id, photo => photo.State == PhotoState.Ready);
+        await using var context = _database.CreateContext();
+        Assert.True(await context.PostPhotos.AnyAsync(link => link.PhotoId == id, Cancellation));
+    }
+
+    [Fact]
+    public async Task Delete_PhotoThatIsBeingRendered_WaitsForItAndLeavesNoFile()
+    {
+        using var folder = new TemporaryFolder();
+        using var renderer = new PausingRenderer();
+        using var factory = CreateFactory(folder, renderer: renderer);
+        var uploads = CreateUploads(factory);
+        var (_, device) = await uploads.EnterAsync();
+        using var _ = device;
+        var id = await uploads.StoreAsync(device, TestPhotos.Instance.CreateJpeg());
+        Task<HttpResponseMessage> deletion;
+        try
+        {
+            await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+            deletion = device.SendAsync(HttpMethod.Delete, $"{Uploads.PATH}/{id}");
+            await uploads.WaitUntilAsync(IsWaitingForALockAsync, "the deletion waits for the worker");
+            Assert.False(deletion.IsCompleted);
+        }
+        finally
+        {
+            renderer.Release();
+        }
+
+        using var response = await deletion;
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await using var context = _database.CreateContext();
+        Assert.False(await context.Photos.AnyAsync(photo => photo.Id == id, Cancellation));
+        Assert.Empty(uploads.FindFiles("originals"));
+        Assert.Empty(uploads.FindFiles("renditions"));
+    }
+
     private ApiFactory CreateFactory(TemporaryFolder folder, bool runWorker = true, IPhotoRenderer? renderer = null)
     {
         return new ApiFactory(_database.ConnectionString)
@@ -290,6 +351,18 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
     private Uploads CreateUploads(ApiFactory factory)
     {
         return new Uploads(factory, new People(_database, _clock));
+    }
+
+    private async Task<bool> IsWaitingForALockAsync()
+    {
+        await using var context = _database.CreateContext();
+        return await context.Database
+            .SqlQuery<bool>($"""
+                SELECT EXISTS (
+                    SELECT FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
+                ) AS "Value"
+                """)
+            .SingleAsync(Cancellation);
     }
 
     private async Task<Photo> FindAsync(Guid id)
