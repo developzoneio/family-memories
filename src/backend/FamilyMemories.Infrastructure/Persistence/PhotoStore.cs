@@ -27,6 +27,11 @@ public sealed class PhotoStore(FamilyMemoriesDbContext context, ILogger<PhotoSto
         return context.Photos.AsNoTracking().SingleOrDefaultAsync(photo => photo.Id == id, cancellationToken);
     }
 
+    public Task<bool> IsPostedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return context.PostPhotos.AnyAsync(link => link.PhotoId == id, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Photo>> ListByUploaderAsync(
         Guid uploaderId, CancellationToken cancellationToken)
     {

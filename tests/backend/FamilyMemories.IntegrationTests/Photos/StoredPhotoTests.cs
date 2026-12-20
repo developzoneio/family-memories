@@ -2,14 +2,15 @@ using System.Net;
 using FamilyMemories.Domain.Photos;
 using FamilyMemories.IntegrationTests.Access;
 using FamilyMemories.IntegrationTests.Infrastructure;
+using FamilyMemories.IntegrationTests.Posts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace FamilyMemories.IntegrationTests.Photos;
 
 /// <summary>
-/// Showing, retrying and deleting a stored photo (SPEC-005 AT-508, AT-509; plan §5). The renditions are invented files:
-/// Slice 2 makes real ones.
+/// Showing, retrying and deleting a stored photo (SPEC-005 AT-508, AT-509; plan §5), and who may open it (SPEC-007
+/// AT-715, AT-725; plan §4). The renditions are invented files.
 /// </summary>
 public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposable
 {
@@ -23,6 +24,7 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
     private readonly ApiFactory _factory;
     private readonly People _people;
     private readonly Uploads _uploads;
+    private readonly TestPosts _posts;
 
     public StoredPhotoTests(MigratedDatabase database)
     {
@@ -34,6 +36,7 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
         };
         _people = new People(database, _clock);
         _uploads = new Uploads(_factory, _people);
+        _posts = new TestPosts(database, _clock);
     }
 
     public void Dispose()
@@ -42,19 +45,65 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
     }
 
     [Fact]
-    public async Task Get_Rendition_IsSentToAnyPersonAndMayBeCached()
+    public async Task Get_RenditionOfAPhoto_IsSentToItsUploaderAndOnceItIsPostedToEveryone()
     {
+        var account = new AdminAccount(_factory);
+        await account.SetAsync();
+        using var admin = await account.SignInAsync();
         var (_, uploader) = await _uploads.EnterAsync();
         using var _ = uploader;
         var (_, other) = await _uploads.EnterAsync();
         using var __ = other;
         var id = await StoreReadyAsync(uploader);
+        var alsoPosted = await StoreReadyAsync(uploader);
+        var neverPosted = await StoreReadyAsync(uploader);
 
-        using var small = await other.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/small");
-        using var large = await other.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/large");
+        await AssertServedAsync(uploader, id);
+        await AssertHiddenAsync(other, id);
+        await AssertHiddenAsync(admin, id);
 
-        await AssertRenditionAsync(small, _small);
-        await AssertRenditionAsync(large, _large);
+        var post = await _posts.AddAsync(id, alsoPosted);
+
+        foreach (var device in new[] { uploader, other, admin })
+        {
+            await AssertServedAsync(device, id);
+            await AssertServedAsync(device, alsoPosted);
+        }
+
+        await AssertHiddenAsync(other, neverPosted);
+        await AssertHiddenAsync(admin, neverPosted);
+
+        await _posts.DeleteAsync(post);
+
+        await AssertServedAsync(uploader, id);
+        await AssertHiddenAsync(other, id);
+        await AssertHiddenAsync(admin, id);
+    }
+
+    [Fact]
+    public async Task Get_EveryRouteOfAPostedPhoto_NeverSendsTheOriginal()
+    {
+        var (_, uploader) = await _uploads.EnterAsync();
+        using var _ = uploader;
+        var id = await StoreReadyAsync(uploader);
+        await _posts.AddAsync(id);
+        var original = await File.ReadAllBytesAsync(
+            Assert.Single(_uploads.FindFiles("originals")), TestContext.Current.CancellationToken);
+        var addresses = _factory.FindRoutes()
+            .Where(route => route.Method == HttpMethod.Get
+                && route.Address.StartsWith($"{Uploads.PATH}/", StringComparison.Ordinal))
+            .Select(route => route.Address.Replace("{id}", id.ToString(), StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Contains($"{Uploads.PATH}/{id}/large", addresses);
+        foreach (var address in addresses)
+        {
+            using var response = await uploader.SendAsync(HttpMethod.Get, address);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.NotEqual(
+                original, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        }
     }
 
     [Theory]
@@ -248,6 +297,41 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
     {
         using var response = await device.SendAsync(HttpMethod.Delete, $"{Uploads.PATH}/{id}");
         return response.StatusCode;
+    }
+
+    private async Task AssertServedAsync(Device device, Guid id)
+    {
+        using var small = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/small");
+        using var large = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/large");
+
+        await AssertRenditionAsync(small, _small);
+        await AssertRenditionAsync(large, _large);
+    }
+
+    /// <summary>
+    /// The answer is the one for a photo that does not exist, and is not kept by the browser.
+    /// </summary>
+    private async Task AssertHiddenAsync(Device device, Guid id)
+    {
+        foreach (var size in new[] { "small", "large" })
+        {
+            using var hidden = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/{size}");
+            using var unknown = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{Guid.NewGuid()}/{size}");
+
+            Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+            Assert.Equal(NOT_CACHED, hidden.Headers.CacheControl?.ToString());
+            Assert.Equal(await DescribeAsync(unknown), await DescribeAsync(hidden));
+        }
+    }
+
+    private async Task<string> DescribeAsync(HttpResponseMessage response)
+    {
+        var problem = await _uploads.ReadAsync(response);
+
+        // Every answer has a trace ID of its own
+        return string.Join(", ", problem.EnumerateObject()
+            .Where(property => property.Name != "traceId")
+            .Select(property => $"{property.Name}={property.Value}"));
     }
 
     private async Task AssertRenditionAsync(HttpResponseMessage response, byte[] content)

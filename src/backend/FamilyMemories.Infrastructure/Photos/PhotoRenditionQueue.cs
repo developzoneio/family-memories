@@ -108,10 +108,11 @@ public sealed class PhotoRenditionQueue(
 
         // Hold the row through file publication. An expired lease cannot let another worker render the same photo
         // while this transaction is alive, and a concurrent delete will remove the files after this finishes.
+        // NO KEY, so that the photo can be posted meanwhile (SPEC-007 plan DEC-702).
         var photos = await context.Photos.FromSql($"""
             SELECT * FROM photos
             WHERE id = {claim.Id} AND locked_until = {claim.LockedUntil} AND state = {processing}
-            FOR UPDATE
+            FOR NO KEY UPDATE
             """).AsNoTracking().ToListAsync(cancellationToken);
         if (photos.Count == 0)
         {
