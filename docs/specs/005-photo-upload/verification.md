@@ -1,7 +1,7 @@
 # SPEC-005 — Implementation Verification Report
 
 > **Specification:** [`spec.md`](./spec.md) — SPEC-005 v1.0.0, approved  
-> **Version:** 1.0.2  
+> **Version:** 1.0.3  
 > **Status:** **Approved** by the project maintainer, 2026-12-17 (stated in session). AT-501 to AT-516 pass; AT-517 stays
 > open until real use  
 > **Verified:** 2026-12-17, on the released commit
@@ -24,7 +24,7 @@ for is listed in Section 6.
 | Browser tests | 70 passed, 5 skipped by design (tests that apply to one size class only) |
 | Secret scan | No leaks found |
 | Acceptance run on the released image | 32 of 32 checks passed (Section 2) |
-| Release to the server | `922d0ad` on 2026-12-16 ([#102](https://github.com/developzoneio/family-memories/issues/102)); `e0a8af5` on 2026-12-17 by the maintainer, who reported all checks of the runbook green |
+| Release to the server | `922d0ad` on 2026-12-16 ([#102](https://github.com/developzoneio/family-memories/issues/102)); `e0a8af5` on 2026-12-17 by the maintainer, who reported all checks of the runbook green; `80ceef5` on 2026-12-20, with the changes of Section 6. The acceptance checks of Section 3 were not repeated on it |
 
 ## 2. How it was verified
 
@@ -70,7 +70,7 @@ Their full result is in
 | F2 | Medium | A database interruption stopped the application | **Fixed** (#113), confirmed: it recovered after 42 seconds without a database |
 | F3 | Medium | The backup treated a lost original as deleted | **Fixed** ([#114](https://github.com/developzoneio/family-memories/pull/114)), confirmed over 35 backups |
 | F4 | Low | Decoding has no time limit | **Accepted** by the maintainer (plan R-509) |
-| F5 | — | Uploads continue until the disk is full | **Planned** in [#116](https://github.com/developzoneio/family-memories/issues/116) (plan R-511), before any real family photo |
+| F5 | — | Uploads continue until the disk is full | **Fixed** in [#116](https://github.com/developzoneio/family-memories/issues/116) ([#137](https://github.com/developzoneio/family-memories/pull/137), plan R-511), released on 2026-12-20 |
 | B1, B2 | Medium | The backup could blame a good original for a damaged copy, or offer a damaged copy for restoring | **Fixed** ([#115](https://github.com/developzoneio/family-memories/pull/115)) |
 | B3 … B7 | Low | Empty database, wrong clock, unreadable original, Vietnamese letters in the folder name, leftovers | **Fixed** (#115) |
 | I1, I3, I4 | Info | An over-long form boundary gave 500; the backup compared no checksums; no extra limits for the `app` container | **Fixed** (#113, #114), confirmed |
@@ -94,11 +94,11 @@ Decided on 2026-12-17 (stated in session).
 | Required | State |
 |---|---|
 | A backup outside the house, restored once as a test (NFR-506, OQ-515) | **Open:** [SPEC-006](../006-google-drive-backup/spec.md): the copy to Google Drive is built ([#122](https://github.com/developzoneio/family-memories/issues/122)) and its runbook is approved (v1.8.0, v1.8.1). Left: the test of the Google access ([#121](https://github.com/developzoneio/family-memories/issues/121)), the setup on the server ([#123](https://github.com/developzoneio/family-memories/issues/123), T6-303) and the restore test ([#124](https://github.com/developzoneio/family-memories/issues/124)) |
-| Free space for three years of photos, about 120–180 GB, on both disks (NFR-508, OQ-510) | Photo disk: 582 GiB free on 2026-12-17, enough. Backup drive: **open,** not recorded yet |
-| Uploads stop before the disk is full (plan R-511) | **Open:** [#116](https://github.com/developzoneio/family-memories/issues/116): the code is merged ([#137](https://github.com/developzoneio/family-memories/pull/137), 2026-12-19); left is the release by the maintainer |
+| Free space for three years of photos, about 120–180 GB, on both disks (NFR-508, OQ-510) | **Done** 2026-12-20: 581 GiB free on the photo disk and 207 GiB on the backup drive, enough on both. The backup drive also holds other files of the maintainer, so its free space is checked again with C-18 of the runbook |
+| Uploads stop before the disk is full (plan R-511) | **Done:** released to the server as [`80ceef5`](https://github.com/developzoneio/family-memories/commit/80ceef52b354912e73334fd97601a18f0b18d05f) on 2026-12-20 by the maintainer ([#116](https://github.com/developzoneio/family-memories/issues/116), code in [#137](https://github.com/developzoneio/family-memories/pull/137)). An upload from a phone was stored and its renditions were made. The refusal below the reserve was tested automatically only, not on the server |
 | An independent check of malformed image files, with memory and time, in the production image with its limits | **Done** 2026-12-19 in [#118](https://github.com/developzoneio/family-memories/issues/118#issuecomment-7867645680): every file was refused or failed alone, and the application never stopped. Its findings are in the next row |
 | An independent check of the backup fixes B1 to B7 | **Done** 2026-12-19 in [#118](https://github.com/developzoneio/family-memories/issues/118#issuecomment-7867645680): B1 to B7 hold. Its findings are in the next row |
-| The findings of those checks are fixed and released: F1, R1 and F2 are required; F3, F4 and R2 are fixed with them | **Open:** [#138](https://github.com/developzoneio/family-memories/issues/138); plan v1.5.0 in [#139](https://github.com/developzoneio/family-memories/pull/139), the fix in [#140](https://github.com/developzoneio/family-memories/pull/140), then the release by the maintainer (runbook Step 3) |
+| The findings of those checks are fixed and released: F1, R1 and F2 are required; F3, F4 and R2 are fixed with them | **Done:** released to the server as [`80ceef5`](https://github.com/developzoneio/family-memories/commit/80ceef52b354912e73334fd97601a18f0b18d05f) on 2026-12-20 by the maintainer ([#138](https://github.com/developzoneio/family-memories/issues/138); plan v1.5.0 in [#139](https://github.com/developzoneio/family-memories/pull/139), the fix in [#140](https://github.com/developzoneio/family-memories/pull/140)). Checked on the server: the `app` limit is 4 GB, the scripts and the Compose file are those of this commit, and the backup before the release succeeded |
 
 ## 7. Observations
 
@@ -141,3 +141,4 @@ None of these blocks acceptance.
 | 2026-12-17 | 1.0.0 | **Approved** by the project maintainer, with the decisions of Section 5. AT-517 stays open. |
 | 2026-12-17 | 1.0.1 | Section 6 names SPEC-006, approved the same day: the backup outside the house goes to Google Drive and is not encrypted by Family Memories. No result changes. |
 | 2026-12-19 | 1.0.2 | Section 6: both independent checks are done (#118), and fixing and releasing their findings (#138) is required before any real family photo. The rows of SPEC-006 and of the free-space reserve (#116) show where they stand. No result changes. |
+| 2026-12-20 | 1.0.3 | Section 6: the free-space reserve (#116) and the fixes of the independent checks (#138) are released as `80ceef5`, and both disks have enough free space. Only the backup outside the house (SPEC-006) is left. Sections 1 and 4 (F5) follow. No result changes. |
