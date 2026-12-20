@@ -67,21 +67,22 @@ public static class PhotoEndpointExtensions
     }
 
     private static Task<IResult> GetSmallAsync(
-        Guid id, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal user, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
     {
-        return GetRenditionAsync(id, RenditionSize.Small, context, photos, cancellationToken);
+        return GetRenditionAsync(id, RenditionSize.Small, user, context, photos, cancellationToken);
     }
 
     private static Task<IResult> GetLargeAsync(
-        Guid id, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal user, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
     {
-        return GetRenditionAsync(id, RenditionSize.Large, context, photos, cancellationToken);
+        return GetRenditionAsync(id, RenditionSize.Large, user, context, photos, cancellationToken);
     }
 
     private static async Task<IResult> GetRenditionAsync(
-        Guid id, RenditionSize size, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
+        Guid id, RenditionSize size, ClaimsPrincipal user, HttpContext context, PhotoService photos,
+        CancellationToken cancellationToken)
     {
-        var rendition = await photos.OpenRenditionAsync(id, size, cancellationToken);
+        var rendition = await photos.OpenRenditionAsync(id, size, GetMember(user).Id, cancellationToken);
 
         // A rendition never changes under the same address
         context.AllowCaching();

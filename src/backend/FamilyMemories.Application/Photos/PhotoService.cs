@@ -71,14 +71,19 @@ public sealed class PhotoService(
     }
 
     /// <summary>
-    /// Any person with access may see any photo.
+    /// A photo in a post may be seen by every person with access, another one only by its uploader. The Admin is no
+    /// exception (SPEC-007 FR-715).
     /// </summary>
     /// <returns>The WebP file.</returns>
-    /// <exception cref="PhotoNotFoundException">There is no such photo, or its renditions do not exist.</exception>
-    public async Task<Stream> OpenRenditionAsync(Guid id, RenditionSize size, CancellationToken cancellationToken)
+    /// <exception cref="PhotoNotFoundException">
+    /// There is no such photo, this person may not see it, or its renditions do not exist.
+    /// </exception>
+    public async Task<Stream> OpenRenditionAsync(
+        Guid id, RenditionSize size, Guid memberId, CancellationToken cancellationToken)
     {
         var photo = await store.FindAsync(id, cancellationToken);
-        if (photo?.State != PhotoState.Ready)
+        if (photo?.State != PhotoState.Ready
+            || (photo.UploaderId != memberId && await store.IsPostedAsync(id, cancellationToken) == false))
         {
             throw new PhotoNotFoundException(id);
         }

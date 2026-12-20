@@ -14,6 +14,9 @@ public interface IPhotoStore
 
     Task<Photo?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <returns>Whether the photo is in a post, so that the whole family may see it.</returns>
+    Task<bool> IsPostedAsync(Guid id, CancellationToken cancellationToken);
+
     /// <returns>The photos of one person, newest first.</returns>
     Task<IReadOnlyList<Photo>> ListByUploaderAsync(Guid uploaderId, CancellationToken cancellationToken);
 
