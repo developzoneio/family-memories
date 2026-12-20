@@ -7,8 +7,8 @@
 > **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
 > **v1.4.0 approved 2026-12-17** (stated in session; issue #116);
 > **v1.5.0 approved 2026-12-19** (stated in session; issue #138);
-> v1.5.1 follows the approval of SPEC-007, 2026-12-20 (issue #144)<br>
-> **Version:** 1.5.1<br>
+> v1.5.1 and v1.5.2 follow the approval of SPEC-007 and its plan, 2026-12-20 (issue #144)<br>
+> **Version:** 1.5.2<br>
 > **Last updated:** 2026-12-20
 
 ## 1. How it works
@@ -44,7 +44,7 @@ on 2026-12-15. DEC-503 and DEC-505 were revised in v1.3.0, and DEC-503 again in 
 | DEC-507 | **The original file name is not kept.** | Names often hold people's names or places (NFR-504). Milestone 7 names downloads from the date. Resolves OQ-513. |
 | DEC-508 | **The HEIC test photo is generated,** laid out as phones store one: portrait, stored sideways with a rotation, in tiles. `tests/fixtures/photos/README.md` says how. **A real iPhone photo is checked with `check-photo` before T5-403**, outside the repository, and is never committed. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one, and the maintainer has no iPhone at hand (2026-12-15). A generated file has no licence and no personal data (NFR-505), but does not prove that Apple's own files decode; the later check does (R-502). |
 | DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
-| DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. |
+| DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. It then replaces this dialog too (SPEC-007 plan DEC-709). |
 | DEC-511 | **A `check-photo <photo> [<new WebP file>]` command in the API**, started like `set-admin`, uses the rendition renderer on one HEIC photo. It reports the upright size and the large WebP, and writes that WebP only to the file named. It needs no database, and no page or route reaches it. | T-1 must prove the renderer that is really released. |
 | DEC-512 | **Uploads stop while the photo disk has less than 10 GiB free** (10,737,418,240 bytes). Below 50 GiB, the Admin page gives an early warning. Both values are fixed in the code. | R-511. 10 GiB holds about 400 of the largest photos, so uploads already on their way and renditions still fit, and Windows, Docker and the database keep room when they share the disk. 50 GiB is about one year of photos (QLT-01a). A setting was not chosen: nobody needs to change it, and a wrong value would remove the protection. An email was not chosen: the site sends none. |
 
@@ -113,7 +113,8 @@ that lists every route therefore covers these too (FR-514).
   changes under the same address, and `X-Content-Type-Options: nosniff`. Every other answer under `/api`, including the
   404 of a missing rendition, keeps the `no-store` of SPEC-004. Originals are not served in this milestone (Milestone 7).
 - **Who sees what:** any person with access may fetch any rendition. The page lists only their own photos (FR-510).
-  Milestone 5 changes this: a photo that is not posted is then served to its uploader only (SPEC-007 FR-715).
+  Milestone 5 changes this: a photo that is not posted is then served to its uploader only (SPEC-007 FR-715),
+  and deleting a photo also covers posted ones (SPEC-007 plan §5).
 - **Deleting** someone else's photo, or retrying it, gets 404 for a member, as if it did not exist. The Admin may delete
   any photo (FR-512); no page offers it before Milestone 5. A file that cannot be deleted after its row is gone is
   logged as an error with the photo's ID, for the maintainer to delete; the answer is still 204.
@@ -137,6 +138,8 @@ that lists every route therefore covers these too (FR-514).
   expired, becomes `Failed` with the code `interrupted`; the uploader can try again (FR-509). A photo that is still being
   rendered keeps its row locked, and is left alone. When the API is stopped in the ordinary way, a photo being rendered
   is still saved if it finishes before the process ends; otherwise that try counts as interrupted.
+- **The lock while rendering** becomes weaker in Milestone 5 (`FOR NO KEY UPDATE`), so that a photo can be posted while its
+  renditions are made. A second worker is still kept out, and a deletion still waits (SPEC-007 plan DEC-702).
 - **Unexpected errors:** any error in the worker, other than its own cancellation at shutdown, is logged with a fixed
   message, without the text of the exception, and the worker continues after the next 5 seconds. It never stops the API.
 - **Metadata is bounded on every read,** for the header at upload and for rendering. A photo with more is refused as
@@ -416,3 +419,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-17 | 1.4.0 | Uploads stop before the photo disk is full, and the Admin page warns earlier (DEC-512, §5, §7, §9, R-511; issue #116). **Approved** by the project maintainer. |
 | 2026-12-19 | 1.5.0 | Findings of the independent review of issue #118 (issue #138): the `app` limit is 4 GB; HEIC colour properties are bounded (§6, §8); a copy that is still needed is checked before it is erased; a large deletion needs `-AllPhotosDeleted`; the runbook stops when it cannot compute a checksum; the restore renames a damaged original (§8, §9, R-512). **Approved** by the project maintainer. |
 | 2026-12-20 | 1.5.1 | §5 names SPEC-007 FR-715, which changes who may fetch a rendition in Milestone 5. Nothing changes in Milestone 4. |
+| 2026-12-20 | 1.5.2 | Follows the approved SPEC-007 plan: the photo viewer (DEC-510), deleting posted photos (§5) and the lock while rendering (§6) change in Milestone 5. Nothing changes in Milestone 4. |

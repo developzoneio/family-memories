@@ -22,7 +22,7 @@ docs/
 │   │   └── tasks.md                # v1.0.0, approved (issue #61)
 │   ├── 005-photo-upload/
 │   │   ├── spec.md                 # SPEC-005 v1.1.0, approved (issue #94)
-│   │   ├── plan.md                 # v1.5.1, approved (issue #95)
+│   │   ├── plan.md                 # v1.5.2, approved (issue #95)
 │   │   ├── tasks.md                # v1.5.0, approved (issues #99 … #103, #116, #138)
 │   │   └── verification.md         # v1.0.3, AT-501 … AT-516 passed, AT-517 open (issues #103, #138)
 │   ├── 006-google-drive-backup/
@@ -30,7 +30,8 @@ docs/
 │   │   ├── plan.md                 # v1.0.2, approved
 │   │   └── tasks.md                # v1.0.1, approved (issues #121 … #124)
 │   ├── 007-photo-posts/
-│   │   └── spec.md                 # SPEC-007 v1.0.0, approved
+│   │   ├── spec.md                 # SPEC-007 v1.0.0, approved
+│   │   └── plan.md                 # v1.0.0, approved
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
