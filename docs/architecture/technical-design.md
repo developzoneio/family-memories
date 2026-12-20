@@ -1,7 +1,7 @@
 # Family Memories — Technical Design
 
 > **Document ID:** DES-004  
-> **Version:** 1.9.0  
+> **Version:** 1.10.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session). v1.1.0 only
 > synchronizes Sections 4, 6, 7 and 10 with the maintainer decisions of issue #6; no new decision. v1.2.0
 > confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9). v1.3.0 synchronizes
@@ -106,7 +106,7 @@ PostgreSQL 18 container, named volume               PostgreSQL 18 container, nam
 | MIL-02 | **M2 Home Server Deployment**: runbook, HTTPS through Cloudflare Tunnel, secrets, alerts, backup and restore | SPEC-003 | Approved v1.0.0 | ADR-003 | Confirmed | DES-001 MS-02; SPEC-003 plan (#60) |
 | MIL-03 | **M3** Family access: personal links, one Admin, Admin and Member roles | SPEC-004 | Approved v1.0.0 | DES-002 §8 (AUT-01 … AUT-06); DES-003 FTC-14, FTC-17, FTC-18, FTC-22 | Confirmed | DES-001 MS-05 |
 | MIL-04 | **M4** Photo upload and renditions, including the storage design | SPEC-005 | Approved v1.0.0 | DES-002 §9 (MED-01 … MED-04); DES-003 FTC-19 | Confirmed | DES-001 MS-05 |
-| MIL-05 | **M5** Photo posts and timeline, with comments and reactions | Not written | — | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
+| MIL-05 | **M5** Photo posts and timeline, with comments and reactions | SPEC-007 | Approved v1.0.0 | DES-003 FTC-20, FTC-21, NAV-03 | Confirmed | DES-001 MS-05 |
 | MIL-06 | **M6** Event albums | Not written | — | DES-003 FTC-21 | Confirmed | DES-001 MS-05 |
 | MIL-07 | **M7** Original-photo download | Not written | — | — | Confirmed | DES-001 MS-05 |
 | MIL-08 | Placement of notifications, search and filter, and a possible video capability | — | — | DES-002 MED-05, MED-06 | Open | DES-001 MS-06 |
@@ -240,3 +240,4 @@ approved documents that now hold the Milestone 1 decisions, and the result is re
 | 2026-12-11 | 1.7.0 | MIL-03 names the approved SPEC-004. |
 | 2026-12-14 | 1.8.0 | SPEC-005 approved: CTX-05 Confirmed on the home server; MIL-04 names SPEC-005; SEC-07 and OQ-T04 partly decided. |
 | 2026-12-17 | 1.9.0 | SPEC-006 approved: SEC-07 names the copy in Google Drive, not encrypted by Family Memories. |
+| 2026-12-20 | 1.10.0 | SPEC-007 approved: MIL-05 names it. |

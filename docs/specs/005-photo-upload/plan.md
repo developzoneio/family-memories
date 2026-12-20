@@ -6,9 +6,10 @@
 > v1.1.0, v1.2.0, v1.2.1 and v1.2.2 approved 2026-12-15 (stated in session; issue #99); v1.2.3 approved in session;
 > **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
 > **v1.4.0 approved 2026-12-17** (stated in session; issue #116);
-> **v1.5.0 approved 2026-12-19** (stated in session; issue #138)<br>
-> **Version:** 1.5.0<br>
-> **Last updated:** 2026-12-19
+> **v1.5.0 approved 2026-12-19** (stated in session; issue #138);
+> v1.5.1 follows the approval of SPEC-007, 2026-12-20 (issue #144)<br>
+> **Version:** 1.5.1<br>
+> **Last updated:** 2026-12-20
 
 ## 1. How it works
 
@@ -111,8 +112,8 @@ that lists every route therefore covers these too (FR-514).
 - **Serving:** renditions are sent with `Cache-Control: private, max-age=31536000, immutable`, since a rendition never
   changes under the same address, and `X-Content-Type-Options: nosniff`. Every other answer under `/api`, including the
   404 of a missing rendition, keeps the `no-store` of SPEC-004. Originals are not served in this milestone (Milestone 7).
-- **Who sees what:** any person with access may fetch any rendition (Product Requirements PRV-01). The page lists only
-  their own photos (FR-510).
+- **Who sees what:** any person with access may fetch any rendition. The page lists only their own photos (FR-510).
+  Milestone 5 changes this: a photo that is not posted is then served to its uploader only (SPEC-007 FR-715).
 - **Deleting** someone else's photo, or retrying it, gets 404 for a member, as if it did not exist. The Admin may delete
   any photo (FR-512); no page offers it before Milestone 5. A file that cannot be deleted after its row is gone is
   logged as an error with the photo's ID, for the maintainer to delete; the answer is still 204.
@@ -414,3 +415,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-16 | 1.3.1 | Corrections from the re-check of T5-501 (issue #103). The server file decides whether an original or its copy is bad; only a copy with the right checksum is offered, copied back or restored; one unreadable original no longer costs the whole backup; an empty database or a wrong clock stops the backup before anything is moved or erased; leftovers are deleted; the photo folder may have Vietnamese letters; the first release of a replaced server uses an empty backup folder; scripts are never rolled back (DEC-503, §3, §8, §9). **Approved** by the project maintainer. |
 | 2026-12-17 | 1.4.0 | Uploads stop before the photo disk is full, and the Admin page warns earlier (DEC-512, §5, §7, §9, R-511; issue #116). **Approved** by the project maintainer. |
 | 2026-12-19 | 1.5.0 | Findings of the independent review of issue #118 (issue #138): the `app` limit is 4 GB; HEIC colour properties are bounded (§6, §8); a copy that is still needed is checked before it is erased; a large deletion needs `-AllPhotosDeleted`; the runbook stops when it cannot compute a checksum; the restore renames a damaged original (§8, §9, R-512). **Approved** by the project maintainer. |
+| 2026-12-20 | 1.5.1 | §5 names SPEC-007 FR-715, which changes who may fetch a rendition in Milestone 5. Nothing changes in Milestone 4. |

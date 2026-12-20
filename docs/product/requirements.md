@@ -1,7 +1,7 @@
 # Family Memories — Product Requirements Baseline
 
 > **Document ID:** DES-001  
-> **Version:** 1.4.0  
+> **Version:** 1.5.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#34](https://github.com/developzoneio/family-memories/pull/34)). v1.0.1 correction (QLT-07) approved
 > 2026-11-27 (confirmed by merging PR #35)  
@@ -91,7 +91,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 
 | ID | Statement | Label | Source |
 |---|---|---|---|
-| PRV-01 | Content visibility is **family-scoped**: content is visible to the members of the family (the single family of the deployment, FAM-01) and to no one else by default. | Confirmed | P: "B. Phạm vi hiển thị: family"; SPEC-001 §2; M (OQ-P02) |
+| PRV-01 | Content visibility is **family-scoped**: content is visible to the members of the family (the single family of the deployment, FAM-01) and to no one else by default. A photo that is not in a post is visible to its uploader only, not to the Admin either. | Confirmed | P: "B. Phạm vi hiển thị: family"; SPEC-001 §2; M (OQ-P02); SPEC-007 (M, 2026-12-20) FR-715 |
 | PRV-02 | **No real family data** may be stored in production until an authentication and authorization specification is approved and implemented. | Confirmed | ADR-003 (Consequences); SPEC-003 NFR-301 |
 | PRV-03 | No real family member accounts, private photos or secrets appear in source control, test fixtures, screenshots or logs. | Confirmed | SPEC-001 NFR-001 |
 | PRV-04 | Photos are stored on the **maintainer's home server** and its external backup drive, both in the house, and as a copy in the **maintainer's Google Drive**; the maintainer administers them. Neither the drive nor the copy in Google Drive is encrypted by Family Memories. Real family photos wait until that copy has been restored once as a test. | Confirmed | ADR-003; SPEC-005 §2, §6, NFR-506; SPEC-006 (M, 2026-12-17) §2, §6, NFR-610 |
@@ -105,16 +105,16 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 |---|---|---|---|---|
 | CAP-01 | **Manual photo upload** by family members and the Admin. Accepted formats: **JPEG, PNG and HEIC** (iPhone photos). Maximum **25 MB per photo**, and **up to 20 photos at a time**, each sent on its own and retryable alone. | Confirmed | P: "C. Upload: manual"; SPEC-001 §2; M (OQ-P12: "JPEG, PNG, HEIC; 25 MB"); SPEC-005 (M, 2026-12-14) | — |
 | CAP-02 | Each photo is kept as an **original**, exactly as uploaded (including HEIC), and as **two renditions** that browsers can display: about 400 px and about 2048 px on the long edge, in WebP, turned upright, without location or camera data. | Confirmed | P: "A. Chất lượng ảnh: both"; SPEC-001 §2; M (OQ-P12); SPEC-005 (M, 2026-12-14) | Compression settings (SPEC-005 plan). |
-| CAP-03 | **Photo posts**: members post photos day to day, like a social feed. | Confirmed | P: "Đăng ảnh hằng ngày giống Facebook." | Whether a post has a caption, can hold several photos, and can be edited or deleted. |
-| CAP-04 | **Family activity timeline** ("Xem dòng thời gian hoạt động của gia đình" — view the family activity timeline). | Confirmed | P; SPEC-001 §2 | Ordering, grouping, filtering and paging. |
+| CAP-03 | **Photo posts**: members and the Admin post photos day to day, like a social feed. A post has **1 to 20 photos** and an optional caption. Its author can change the caption and date; the author and the Admin can delete it, and its photos return to their uploader. | Confirmed | P: "Đăng ảnh hằng ngày giống Facebook."; SPEC-007 (M, 2026-12-20) | — |
+| CAP-04 | **Family activity timeline** ("Xem dòng thời gian hoạt động của gia đình" — view the family activity timeline): the photos of all posts by month and day, newest first, with a way to jump to a year and month. The date is the day of posting, unless the author chooses an earlier one. | Confirmed | P; SPEC-001 §2; SPEC-007 (M, 2026-12-20) | Filtering (CAP-14). |
 | CAP-05 | **Albums by event** ("Tạo album ảnh theo sự kiện (sinh nhật, tốt nghiệp, du lịch...)" — create albums by event: birthdays, graduations, travel). | Confirmed | P; SPEC-001 §2 ("albums/events") | Editing, deleting, ordering, cover photo; whether an event is separate from an album. |
 | CAP-06 | **Download original photos**, including to a phone ("Tải ảnh gốc về điện thoại"). | Confirmed | P; SPEC-001 §2 | Bulk download; who may download. |
 | CAP-07 | **Membership and access management**, with the Admin and Member roles. | Confirmed | SPEC-001 §2; M (OQ-P03); SPEC-004 (M, 2026-12-11) | — |
 | CAP-08 | **Authentication and authorization.** | Confirmed | SPEC-001 §6; SPEC-004 (M, 2026-12-11) | — |
 | CAP-09 | **Personal links**: the Admin creates, sends, replaces and revokes one link per person. | Confirmed | SPEC-004 (M, 2026-12-11) | — |
 | CAP-10 | **Photos only** in the first media specification. Video is a possible later capability, not a permanent non-goal. | Confirmed | M (OQ-P09: "Photos only now") | When, or whether, video is added. |
-| CAP-11 | **Comments**: members can comment on a photo post. | Confirmed | M (OQ-P10) | Editing and deleting comments, and whether an Admin can remove them. |
-| CAP-12 | **Reactions**: members can react to a photo post. | Confirmed | M (OQ-P10) | A single "like" or a small set of emoji. |
+| CAP-11 | **Comments**: members can comment on a photo post, with text only. A comment cannot be edited; its writer and the Admin can delete it. | Confirmed | M (OQ-P10); SPEC-007 (M, 2026-12-20) | — |
+| CAP-12 | **Reactions**: members can react to a photo post with one of five emoji (❤️ 👍 😂 😮 😢), one per person and post. | Confirmed | M (OQ-P10); SPEC-007 (M, 2026-12-20) | — |
 | CAP-13 | **Notifications** about new posts, comments and reactions, in-app first. | Confirmed | M (OQ-P11) | Email or push channels; member preferences. |
 | CAP-14 | **Search and filter** photos by date, album or uploader. | Confirmed | M (OQ-P11) | Search scope and result ordering. |
 | CAP-15 | Face recognition; printing or photo books; duplicate detection and moderation; automatic camera-roll sync. | Open | — | Not asked yet; neither included nor excluded (OQ-P11). |
@@ -209,3 +209,4 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | 2026-12-11 | 1.2.0 | SPEC-004: personal links replace invite links; one Admin with a username and password (USR-05, USR-07, FAM-02 … FAM-05, CAP-07 … CAP-09, OQ-P03, OQ-P04). |
 | 2026-12-14 | 1.3.0 | SPEC-005 approved: CAP-01, CAP-02, QLT-06, PRV-04, PRV-07, FAM-08; OQ-P05 and OQ-P12 resolved, OQ-P15 partly resolved. |
 | 2026-12-17 | 1.4.0 | SPEC-006 approved: PRV-04 and OQ-P15 name the copy in Google Drive, not encrypted by Family Memories. |
+| 2026-12-20 | 1.5.0 | SPEC-007 approved: CAP-03, CAP-04, CAP-11 and CAP-12 decided; PRV-01 states who sees a photo that is not posted. |
