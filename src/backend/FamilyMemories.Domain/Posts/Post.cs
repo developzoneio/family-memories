@@ -9,6 +9,9 @@ public sealed class Post
     public const int MAX_PHOTOS = 20;
     public const int MAX_CAPTION_LENGTH = 2_000;
 
+    // Vietnam has no summer time (DEC-708)
+    private static readonly TimeSpan _vietnam = TimeSpan.FromHours(7);
+
     private Post(
         Guid id, Guid authorId, Guid requestId, DateTimeOffset createdAt, DateOnly date, string? caption)
     {
@@ -21,10 +24,19 @@ public sealed class Post
     }
 
     /// <param name="requestId">From the page. The same one again means the same post (DEC-705).</param>
+    /// <param name="date">The day the photos belong to, or <c>null</c> for the day of posting in Vietnam.</param>
+    /// <exception cref="CaptionTooLongException">The caption has too many characters.</exception>
+    /// <exception cref="DateInFutureException">The date has not begun in Vietnam.</exception>
     public static Post Create(Guid authorId, Guid requestId, DateOnly? date, string? caption, DateTimeOffset now)
     {
-        var day = date ?? DateOnly.FromDateTime(now.UtcDateTime);
-        return new Post(Guid.CreateVersion7(now), authorId, requestId, now, day, caption);
+        var today = GetDayInVietnam(now);
+        if (date > today)
+        {
+            throw new DateInFutureException();
+        }
+
+        return new Post(
+            Guid.CreateVersion7(now), authorId, requestId, now, date ?? today, NormalizeCaption(caption));
     }
 
     public Guid Id { get; private set; }
@@ -50,8 +62,40 @@ public sealed class Post
     /// </summary>
     public DateTimeOffset? EditedAt { get; private set; }
 
+    /// <returns>The links that put these photos into the post, in this order.</returns>
+    /// <exception cref="PostPhotosInvalidException">There are none, too many, or one of them twice.</exception>
     public IReadOnlyList<PostPhoto> LinkPhotos(IReadOnlyList<Guid> photoIds)
     {
+        if (photoIds.Count is 0 or > MAX_PHOTOS || photoIds.Distinct().Count() != photoIds.Count)
+        {
+            throw new PostPhotosInvalidException();
+        }
+
         return photoIds.Select((photoId, position) => new PostPhoto(photoId, Id, position)).ToList();
+    }
+
+    /// <returns>
+    /// Whether a request for this caption and date asks for this post. Without a date it asks for the day of posting,
+    /// also when it is repeated on a later day.
+    /// </returns>
+    public bool IsAskedForBy(DateOnly? date, string? caption)
+    {
+        return Caption == NormalizeCaption(caption) && Date == (date ?? GetDayInVietnam(CreatedAt));
+    }
+
+    private static string? NormalizeCaption(string? caption)
+    {
+        var normalized = caption?.Clean();
+        if (normalized?.Length > MAX_CAPTION_LENGTH)
+        {
+            throw new CaptionTooLongException();
+        }
+
+        return string.IsNullOrEmpty(normalized) == true ? null : normalized;
+    }
+
+    private static DateOnly GetDayInVietnam(DateTimeOffset time)
+    {
+        return DateOnly.FromDateTime(time.ToOffset(_vietnam).DateTime);
     }
 }

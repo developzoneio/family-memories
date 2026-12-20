@@ -18,8 +18,8 @@ public sealed class MakePostTests : IClassFixture<MigratedDatabase>, IDisposable
     private const int SAME_MOMENT = 6;
 
     // Distinctive, so that they are easy to find in a log
-    private const string SECRET_CAPTION = "Invented-Caption-8V3";
-    private const string SECRET_NAME = "Invented-Aunt-5K9";
+    private const string LOGGED_CAPTION = "Invented-Caption-8V3";
+    private const string LOGGED_NAME = "Invented-Aunt-5K9";
 
     // In Vietnam, where the clock of these tests starts at 07:00
     private static readonly DateOnly _today = new(2030, 1, 1);
@@ -288,21 +288,21 @@ public sealed class MakePostTests : IClassFixture<MigratedDatabase>, IDisposable
     {
         var (id, device) = await _uploads.EnterAsync();
         using var _ = device;
-        await ChangeAsync($"UPDATE members SET name = {SECRET_NAME} WHERE id = {id}");
+        await ChangeAsync($"UPDATE members SET name = {LOGGED_NAME} WHERE id = {id}");
         var requestId = Guid.NewGuid();
         var photoIds = await StoreAsync(device, 1);
-        var post = await MakeAsync(device, new { requestId, photoIds, caption = SECRET_CAPTION });
-        Assert.Equal(SECRET_NAME, post.GetProperty("author").GetString());
+        var post = await MakeAsync(device, new { requestId, photoIds, caption = LOGGED_CAPTION });
+        Assert.Equal(LOGGED_NAME, post.GetProperty("author").GetString());
 
-        var tooLong = string.Concat(Enumerable.Repeat(SECRET_CAPTION, 200));
+        var tooLong = string.Concat(Enumerable.Repeat(LOGGED_CAPTION, 200));
         foreach (var (body, status) in new (object Body, HttpStatusCode Status)[]
         {
-            (new { requestId, photoIds, caption = SECRET_CAPTION }, HttpStatusCode.Created),
-            (new { requestId, photoIds, caption = $"{SECRET_CAPTION}!" }, HttpStatusCode.Conflict),
-            (new { requestId = Guid.NewGuid(), photoIds, caption = SECRET_CAPTION }, HttpStatusCode.Conflict),
+            (new { requestId, photoIds, caption = LOGGED_CAPTION }, HttpStatusCode.Created),
+            (new { requestId, photoIds, caption = $"{LOGGED_CAPTION}!" }, HttpStatusCode.Conflict),
+            (new { requestId = Guid.NewGuid(), photoIds, caption = LOGGED_CAPTION }, HttpStatusCode.Conflict),
             (new { requestId, photoIds, caption = tooLong }, HttpStatusCode.BadRequest),
-            (new { requestId, photoIds, caption = new[] { SECRET_CAPTION } }, HttpStatusCode.BadRequest),
-            (new { requestId, photoIds, caption = SECRET_CAPTION, date = SECRET_CAPTION }, HttpStatusCode.BadRequest),
+            (new { requestId, photoIds, caption = new[] { LOGGED_CAPTION } }, HttpStatusCode.BadRequest),
+            (new { requestId, photoIds, caption = LOGGED_CAPTION, date = LOGGED_CAPTION }, HttpStatusCode.BadRequest),
         })
         {
             using var response = await SendAsync(device, body);
@@ -312,9 +312,9 @@ public sealed class MakePostTests : IClassFixture<MigratedDatabase>, IDisposable
         Assert.NotEmpty(_factory.Logs.Entries);
         foreach (var entry in _factory.Logs.Entries)
         {
-            foreach (var secret in new[] { SECRET_CAPTION, SECRET_NAME })
+            foreach (var text in new[] { LOGGED_CAPTION, LOGGED_NAME })
             {
-                Assert.DoesNotContain(secret, $"{entry.Message} {entry.Exception}", StringComparison.Ordinal);
+                Assert.DoesNotContain(text, $"{entry.Message} {entry.Exception}", StringComparison.Ordinal);
             }
         }
     }

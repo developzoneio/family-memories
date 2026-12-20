@@ -1,5 +1,6 @@
 using FamilyMemories.Application.Access;
 using FamilyMemories.Application.Photos;
+using FamilyMemories.Application.Posts;
 using FamilyMemories.Domain.Photos;
 using FamilyMemories.Infrastructure.Persistence;
 using FamilyMemories.Infrastructure.Photos;
@@ -31,6 +32,7 @@ public static class InfrastructureServiceCollectionExtensions
             builder.UseNpgsql(serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
 
         services.AddScoped<IAccessStore, AccessStore>();
+        services.AddScoped<IPostStore, PostStore>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 
         AddPhotos(services);
