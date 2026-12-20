@@ -6,6 +6,7 @@ namespace FamilyMemories.Domain.Posts;
 /// </summary>
 public sealed class Post
 {
+    public const int MAX_PHOTOS = 20;
     public const int MAX_CAPTION_LENGTH = 2_000;
 
     private Post(
@@ -20,9 +21,10 @@ public sealed class Post
     }
 
     /// <param name="requestId">From the page. The same one again means the same post (DEC-705).</param>
-    public static Post Create(Guid authorId, Guid requestId, DateOnly date, string? caption, DateTimeOffset now)
+    public static Post Create(Guid authorId, Guid requestId, DateOnly? date, string? caption, DateTimeOffset now)
     {
-        return new Post(Guid.CreateVersion7(now), authorId, requestId, now, date, caption);
+        var day = date ?? DateOnly.FromDateTime(now.UtcDateTime);
+        return new Post(Guid.CreateVersion7(now), authorId, requestId, now, day, caption);
     }
 
     public Guid Id { get; private set; }
@@ -47,4 +49,9 @@ public sealed class Post
     /// When the caption or the date was last changed. Empty if never.
     /// </summary>
     public DateTimeOffset? EditedAt { get; private set; }
+
+    public IReadOnlyList<PostPhoto> LinkPhotos(IReadOnlyList<Guid> photoIds)
+    {
+        return photoIds.Select((photoId, position) => new PostPhoto(photoId, Id, position)).ToList();
+    }
 }
