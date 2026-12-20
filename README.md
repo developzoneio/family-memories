@@ -32,7 +32,7 @@ docs/
 │   ├── 007-photo-posts/
 │   │   ├── spec.md                 # SPEC-007 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
-│   │   └── tasks.md                # v0.1.0, draft
+│   │   └── tasks.md                # v1.0.0, approved (issues #148 … #152)
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved

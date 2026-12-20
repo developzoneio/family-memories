@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source:** [plan.md](plan.md) v1.0.0 and [spec.md](spec.md) v1.0.0  
-> **Status:** **Draft** — waits for the maintainer's approval  
-> **Version:** 0.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-20 (stated in session, tracking issue #153); Gate C exit  
+> **Version:** 1.0.0  
 > **Last updated:** 2026-12-20
 
 ## 1. How to use this document
@@ -26,14 +26,13 @@ tasks](../001-project-foundation/tasks.md) §1 apply (size, test first, change c
 
 | Slice | Tasks | Depends on | Pull requests |
 |---|---|---|---|
-| 1 — Posts in the API | T7-101 … T7-105 | — | T7-101 and T7-102; T7-103 … T7-105 |
-| 2 — Home | T7-201 … T7-206 | Slice 1 | T7-201; T7-202 and T7-203; T7-204 … T7-206 |
-| 3 — Timeline | T7-301 … T7-303 | Slice 2 | One |
-| 4 — Comments and reactions | T7-401 … T7-404 | Slice 2 | T7-401 and T7-402; T7-403 and T7-404 |
-| Acceptance | T7-501 … T7-505 | Slices 3 and 4 | T7-501; fixes from T7-502; T7-505 |
+| 1 — Posts in the API (#148) | T7-101 … T7-105 | — | T7-101 and T7-102; T7-103 … T7-105 |
+| 2 — Home (#149) | T7-201 … T7-206 | Slice 1 | T7-201; T7-202 and T7-203; T7-204 … T7-206 |
+| 3 — Timeline (#150) | T7-301 … T7-303 | Slice 2 | One |
+| 4 — Comments and reactions (#151) | T7-401 … T7-404 | Slice 2 | T7-401 and T7-402; T7-403 and T7-404 |
+| Acceptance (#152) | T7-501 … T7-505 | Slices 3 and 4 | T7-501; fixes from T7-502; T7-505 |
 
-Slices 3 and 4 do not depend on each other. The issue of a slice is closed by its last pull request. The issues are
-created once this document is approved.
+Slices 3 and 4 do not depend on each other. The issue of a slice is closed by its last pull request.
 
 ## 3. Slice 1 — Posts in the API
 
@@ -288,3 +287,4 @@ created once this document is approved.
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-20 | 0.1.0 | First draft from plan v1.0.0: 23 tasks in four slices and acceptance. |
+| 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the tasks. Issues #148 … #153 created. |
