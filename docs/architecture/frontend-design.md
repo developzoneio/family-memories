@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.4.2  
+> **Version:** 1.5.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -103,8 +103,8 @@ milestone that needs it (FTC-23).
 | FTC-17 | API client | **Orval 8** generates a TypeScript client from an OpenAPI document, from Milestone 3. .NET 10 has built-in OpenAPI support (`AddOpenApi()` and `MapOpenApi()`, OpenAPI 3.1 by default), but the Backend Design does not yet adopt it, so the backend side is **Open** (OQ-F14). | Confirmed (choice) / Open (backend prerequisite) | M; VER; ASP.NET Core OpenAPI documentation; OQ-F14 |
 | FTC-18 | Forms | **React Hook Form 7** with **Zod 4**, from Milestone 3 (sign-in, invitations). | Confirmed (choice) | M; CG |
 | FTC-19 | Upload | **react-dropzone 20** for multi-photo selection and drag and drop (SCR-04, SCR-09), from Milestone 4. | Confirmed (choice) | M; CG; MK |
-| FTC-20 | Photo viewer | **yet-another-react-lightbox 3** for zoom, swipe and full screen (SCR-05, SCR-10), from Milestone 5. It replaces PhotoSwipe, which has had no release since 2024-05-24; it is React-native and declares React 19 support. | Confirmed (choice) | M; VER |
-| FTC-21 | Long lists | **TanStack Virtual 3** for large albums and the timeline (LAY-08), from Milestone 5 or 6. | Confirmed (choice) | M; CG; FDR-05 |
+| FTC-20 | Photo viewer | **yet-another-react-lightbox 3** for zoom, swipe and full screen (SCR-05, SCR-10), from Milestone 5. It replaces PhotoSwipe, which has had no release since 2024-05-24; it is React-native and declares React 19 support. It is the one viewer of the site, also for "Ảnh của tôi". | Confirmed | M; VER; SPEC-007 plan DEC-709 |
+| FTC-21 | Long lists | **TanStack Virtual 3** for the timeline from Milestone 5, and for large albums in Milestone 6 (LAY-08). | Confirmed | M; CG; FDR-05; SPEC-007 plan DEC-709 |
 | FTC-22 | API mock | **MSW 3** for tests of API-driven components, from Milestone 3. | Confirmed (choice) | M; CG |
 | FTC-23 | Adoption timing | Install a library only in the milestone that needs it. Milestone 1 uses FTC-01 … FTC-13 and FTC-24, and not FTC-14 … FTC-22: the shell has almost no state, one read-only request and no forms, upload, photo viewer or long lists. | Confirmed | M; PLAN-001 R-004; SPEC-001 §8 |
 | FTC-24 | Fonts | **`@fontsource-variable/inter`** and **`@fontsource-variable/noto-sans`**, self-hosted, with their Vietnamese subsets. No request goes to a third-party font service, which fits the family-privacy goal (FDR-04). | Confirmed | M; VER |
@@ -151,7 +151,7 @@ Section 11, not by its presence here.
 | LAY-05 | Upload is a modal on desktop and a full page on mobile. The viewer is full screen on both. | Confirmed | MK (SCR-04, SCR-05, SCR-09, SCR-10) |
 | LAY-06 | The page never scrolls horizontally at 360 px and 1280 px. | Confirmed | SPEC-001 NFR-003, AT-007 |
 | LAY-07 | The 360 px test width falls in the Mobile class and 1280 px in the Desktop class. A 768 px browser check covers the Tablet class (TST-05); it goes one step beyond AT-007 and can be dropped without affecting SPEC-001. | Confirmed | M; MK; SPEC-001 |
-| LAY-08 | Large lists (an album of 1,204 photos) use paging or lazy-loaded thumbnails. | Proposal | FDR-05 |
+| LAY-08 | Large lists load in parts while scrolling, continuing after the last item shown, and their photos load when they come near the screen. The album list is designed in Milestone 6. | Confirmed (Home, timeline) / Proposal (albums) | FDR-05; SPEC-007 plan DEC-704, §7 |
 
 ## 7. Navigation and information architecture
 
@@ -162,7 +162,7 @@ Section 11, not by its presence here.
 | NAV-03 | **Trang chủ** (Home) is the family feed: posts, the composer and recent activity. **Dòng thời gian** (Timeline) is a separate page that browses the family's photos by date. This keeps both entries of the mockup. Their content is specified in the milestone that builds them (CAP-03, CAP-04). | Confirmed | MK; M (delegated); UX CAP-03, CAP-04 |
 | NAV-04 | The mobile bottom bar holds the four most-used sections plus the upload action; everything else is in the drawer. | Confirmed | MK (SCR-11, SCR-12) |
 | NAV-05 | The upload action is reachable from the home composer ("Thêm ảnh") and, on mobile, from the center "+" tab. | Confirmed | MK |
-| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt") are not rendered (SHL-04). **Since Milestone 3**, **Thành viên** is enabled and shown to the Admin only, and everyone has "Đăng xuất" (SHL-04). | Confirmed | M (delegated); SPEC-001 §10, FR-010; SPEC-004 T4-302, T4-304 |
+| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt") are not rendered (SHL-04). **Since Milestone 3**, **Thành viên** is enabled and shown to the Admin only, and everyone has "Đăng xuất" (SHL-04). **From Milestone 5**, **Dòng thời gian** is enabled for everyone once its page works; **Album** stays a placeholder. | Confirmed | M (delegated); SPEC-001 §10, FR-010; SPEC-004 T4-302, T4-304; SPEC-007 FR-719 |
 
 ## 8. Visual language
 
@@ -220,8 +220,8 @@ SPEC-001 asks for a minimal shell, not the screens in Section 5. This section fi
 | SHL-01 | The shell renders at 360 px and 1280 px with readable navigation and **no horizontal overflow**. | Confirmed | SPEC-001 FR-009, NFR-003, AT-007 |
 | SHL-02 | The shell reproduces the **structure** of LAY-02 to LAY-04: a sidebar from 993 px, and below that a top bar, a drawer and a bottom tab bar, with the brand name and the items of NAV-06. | Confirmed | M; SPEC-001 §10; MK |
 | SHL-03 | The sections Timeline, Albums and Family are **disabled** and visibly labeled *Coming soon* (Vietnamese text in translation resources, for example "Sắp ra mắt"). | Confirmed | SPEC-001 §10, FR-010; PLAN-001 §3; PLAN-001 (#9) |
-| SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. **Since Milestone 3** the shell shows the person's name and a sign-out button (in the drawer on small screens), and the Admin has the members list. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9); SPEC-004 T4-302, T4-304 |
-| SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. **Since Milestone 3** the shell opens only once the API has said who is signed in: a failure at that moment shows a message and a retry button instead of the shell, and is not taken for being signed out. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9); SPEC-004 T4-301 |
+| SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. **Since Milestone 3** the shell shows the person's name and a sign-out button (in the drawer on small screens), and the Admin has the members list. **From Milestone 5**, Home has the composer and the post cards, and photos open in the viewer. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9); SPEC-004 T4-302, T4-304; SPEC-007 plan §7 |
+| SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. **Since Milestone 3** the shell opens only once the API has said who is signed in: a failure at that moment shows a message and a retry button instead of the shell, and is not taken for being signed out. **From Milestone 5**, Home shows posts and no longer the API status; that message and its retry button stay. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9); SPEC-004 T4-301; SPEC-007 plan §7 |
 | SHL-06 | Fixtures contain no family photographs, names, emails or other personal data. | Confirmed | SPEC-001 NFR-001 |
 | SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). | Confirmed | M; PX |
 
@@ -375,6 +375,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-11 | 1.4.0 | Pages of SPEC-004 (issue #76): NAV-02, NAV-06, SHL-04, SHL-05, VIS-10, TST-03, the token `--color-input` and Section 14. |
 | 2026-12-14 | 1.4.1 | SPEC-005 approved: OQ-F07 resolved; INT-05 Confirmed; hosting notice updated. |
 | 2026-12-20 | 1.4.2 | SPEC-007 approved: CNF-01, CNF-05 and CNF-06 resolved; OQ-F05 resolved, OQ-F08 partly resolved. |
+| 2026-12-20 | 1.5.0 | SPEC-007 plan approved: FTC-20, FTC-21 and LAY-08 (Home and timeline) Confirmed; NAV-06, SHL-04 and SHL-05 say what changes from Milestone 5. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

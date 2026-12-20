@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Draft** — waits for the maintainer's approval  
-> **Version:** 0.1.0  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-20 (stated in session)  
+> **Version:** 1.0.0  
 > **Last updated:** 2026-12-20
 
 ## 1. How it works
@@ -24,7 +24,7 @@ file, with one exception: the Admin's choice in §5 for a revoked person.
 
 ## 2. Plan decisions
 
-Proposed in this draft, and decided when the maintainer approves it.
+Proposed in the draft, and decided by the maintainer with the approval on 2026-12-20.
 
 | ID | Decision | Why, and what was not chosen |
 |---|---|---|
@@ -64,30 +64,29 @@ One migration adds four tables and changes nothing existing.
 | `position` | The order in which the photos were chosen; unique within a post |
 
 **`comments`**: `id`, `post_id` (deleted with the post), `author_id`, `request_id` (unique with `author_id`),
-`created_at`,
-`text` (1 to 1,000 characters).
+`created_at`, `text` (1 to 1,000 characters).
 
 **`reactions`**: `post_id` (deleted with the post) and `member_id` together are the primary key, so a person has at most
 one reaction per post (FR-714); `kind` is `heart`, `like`, `laugh`, `wow` or `sad`; `created_at`.
 
 Indexes: `posts (created_at, id)` for Home, `posts (post_date, id)` for the timeline, `comments (post_id, created_at,
-id)`.
-Names are read from `members` when shown, so a rename shows everywhere, and a revoked person's name stays (FR-717).
+id)`. Names are read from `members` when shown, so a rename shows everywhere, and a revoked person's name stays
+(FR-717).
 
 ## 4. Rules
 
 - **Text:** line breaks become `\n`, spaces at both ends are removed, and the NUL character, which PostgreSQL cannot
-  store, is removed. Length is counted as JavaScript and .NET both count it, so the page and the server agree; most emoji
-  count as two. A caption with nothing left is no caption; a comment with nothing left is refused.
-- **Date:** if the page sends none, the server uses the day in Vietnam at the moment of posting. A date after that day is
-  refused. The page sends a date only if the person chose one.
+  store, is removed. Length is counted as JavaScript and .NET both count it, so the page and the server agree; most
+  emoji count as two. A caption with nothing left is no caption; a comment with nothing left is refused.
+- **Date:** if the page sends none, the server uses the day in Vietnam at the moment of posting. A date after that day
+  is refused. The page sends a date only if the person chose one.
 - **Who may open a rendition (FR-715):** its uploader, or anyone with access if the photo is in a post. Everyone else,
   the Admin included, gets the same 404 as for a photo that does not exist.
 
 ## 5. API
 
-Every route requires a session, and a change requires the `X-Family-Memories` header, as before. The test that lists every
-route therefore covers these too (FR-716). The body of a request may hold at most 64 KiB, except for uploads.
+Every route requires a session, and a change requires the `X-Family-Memories` header, as before. The test that lists
+every route therefore covers these too (FR-716). The body of a request may hold at most 64 KiB, except for uploads.
 
 | Route | Who | Does |
 |---|---|---|
@@ -107,9 +106,9 @@ route therefore covers these too (FR-716). The body of a request may hold at mos
 `GET /api/photos/mine` also says whether each photo is in a post, and how many photos that post has.
 
 **A post in an answer** holds its ID, the author's name, the times and the date, the caption, whether it was edited, its
-photos in order (ID, state, width, height), the number of comments, the number of each reaction and the person's own, and
-what the person may do. For the Admin, it also says whether the author is revoked. The posts of one page are read with a
-fixed number of queries, not one per post.
+photos in order (ID, state, width, height), the number of comments, the number of each reaction and the person's own,
+and what the person may do. For the Admin, it also says whether the author is revoked. The posts of one page are read
+with a fixed number of queries, not one per post.
 
 **Making a post,** in one transaction:
 
@@ -121,15 +120,14 @@ fixed number of queries, not one per post.
 A request ID that comes again with other content gets 409, so that nobody believes a changed caption was saved.
 
 **Deleting a post** locks it and deletes it; its links, comments and reactions go with it. With `photos=delete`, the
-server
-checks in the same transaction that the person is the Admin and that the author is revoked, and deletes the rows of the
-photos as well; the files follow, as in SPEC-005. If the author has access again by then, it answers 409 and deletes
-nothing.
+server checks in the same transaction that the person is the Admin and that the author is revoked, and deletes the rows
+of the photos as well; the files follow, as in SPEC-005. If the author has access again by then, it answers 409 and
+deletes nothing.
 
-**Deleting a photo:** the page sends what its warning said: `unposted`, `posted` or `last`. If that is no longer true, for
-example because another photo of the post was deleted meanwhile, the server answers 409 and deletes nothing, and the page
-asks again with the right warning (FR-709). Without the value, `unposted` is assumed. The post is locked first, so two
-people who delete the last two photos at the same moment never leave an empty post.
+**Deleting a photo:** the page sends what its warning said: `unposted`, `posted` or `last`. If that is no longer true,
+for example because another photo of the post was deleted meanwhile, the server answers 409 and deletes nothing, and the
+page asks again with the right warning (FR-709). Without the value, `unposted` is assumed. The post is locked first, so
+two people who delete the last two photos at the same moment never leave an empty post.
 
 **Reactions:** the page sends the reaction that should be there, not "switch it", so a repeated request changes nothing.
 
@@ -148,12 +146,11 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 
 ## 6. Photos and the worker
 
-- `PhotoService.OpenRenditionAsync` gets the person, and applies the rule of §4. The answers keep their caching (DEC-707).
-  A refusal is never cached, so a photo that is posted later opens at once.
+- `PhotoService.OpenRenditionAsync` gets the person, and applies the rule of §4. The answers keep their caching
+  (DEC-707). A refusal is never cached, so a photo that is posted later opens at once.
 - The transaction in which the worker renders uses `FOR NO KEY UPDATE` (DEC-702). Nothing else about rendering changes.
 - A photo that fails after it was posted stays in its post and shows "Không xử lý được ảnh này". Its uploader can try
-  again
-  there or in "Ảnh của tôi"; the uploader and the Admin can delete it.
+  again there or in "Ảnh của tôi"; the uploader and the Admin can delete it.
 
 ## 7. Frontend
 
@@ -164,33 +161,31 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 | `/posts/{id}` | One post with its comments; the target of "Xem bài đăng" in the timeline |
 | `/my-photos` | As today, and "Đã đăng" on posted photos |
 
-- **New folders:** `features/posts` and `features/timeline`. `features/photos` gets an `index.ts` for what they share: the
-  upload, the list of own photos and the viewer.
+- **New folders:** `features/posts` and `features/timeline`. `features/photos` gets an `index.ts` for what they share:
+  the upload, the list of own photos and the viewer.
 - **Composer:** "Thêm ảnh" for new photos, "Chọn từ Ảnh của tôi" for photos that are not posted and have not failed, the
   caption with a counter near its limit, and the date under "Đổi ngày". Chosen photos show a preview; a browser that
-  cannot
-  show HEIC shows the name of the file. "Đăng" sends the photos and then makes the post. A photo that fails offers "Thử
-  lại" and "Bỏ ảnh này"; once the rest is stored, the post is made. Leaving asks first, with the dialog of SPEC-005, while
-  there is something to lose.
+  cannot show HEIC shows the name of the file. "Đăng" sends the photos and then makes the post. A photo that fails
+  offers "Thử lại" and "Bỏ ảnh này"; once the rest is stored, the post is made. Leaving asks first, with the dialog of
+  SPEC-005, while there is something to lose.
 - **If the answer to "Đăng" is lost,** "Thử lại" sends the same request ID. On `request_reused` the page says that the
-  post
-  was already made, and shows it.
-- **Post card:** author, time ("Hôm qua lúc 20:14"), the post's date if it is another day, caption, up to five photos with
-  "+15" on the last, reactions, and "Bình luận (4)", which opens the comments under the post. The menu "…" has "Sửa" and
-  "Xóa" if the API allows them. A long caption is cut after six lines with "Xem thêm".
+  post was already made, and shows it.
+- **Post card:** author, time ("Hôm qua lúc 20:14"), the post's date if it is another day, caption, up to five photos
+  with "+15" on the last, reactions, and "Bình luận (4)", which opens the comments under the post. The menu "…" has
+  "Sửa" and "Xóa" if the API allows them. A long caption is cut after six lines with "Xem thêm".
 - **Which rendition:** a photo that fills the width of the card offers both, with their real widths, and the browser
   chooses. Smaller tiles use the small one. Photos below the screen load when they come near.
-- **Loading more:** when the end comes near, and with a button "Xem thêm" for the keyboard and after an error. Home starts
-  with the newest posts when it is opened from the menu. Going back from a post keeps the loaded posts and the place. A
-  person's own new post appears at the top at once; posts of others appear when Home is opened again.
+- **Loading more:** when the end comes near, and with a button "Xem thêm" for the keyboard and after an error. Home
+  starts with the newest posts when it is opened from the menu. Going back from a post keeps the loaded posts and the
+  place. A person's own new post appears at the top at once; posts of others appear when Home is opened again.
 - **Photos still being processed:** the page asks for those posts again every 3 seconds, not for the whole list.
 - **Timeline:** headings "Tháng 2, 2025" and "Thứ Hai, 10 tháng 2", and square tiles. "Đến tháng…" offers the years and
   months with photos; "Về mới nhất" goes back. Only the rows near the screen exist in the page (TanStack Virtual).
 - **Viewer:** swipe, arrow keys, zoom, "3 / 12", and the photo before and after are loaded ahead. In the timeline it has
   "Xem bài đăng". The Back button of the phone closes it. Focus returns to the photo. It is loaded when first needed.
-- **Reactions:** one tap on "Bày tỏ cảm xúc" opens the five, as buttons with names: "Yêu thích", "Thích", "Haha",
-  "Ngạc nhiên", "Buồn". The choice shows at once, and goes back if the server refuses it. Taps on one post are sent one
-  after the other, so the last one counts.
+- **Reactions:** one tap on "Bày tỏ cảm xúc" opens the five, as buttons with names: "Yêu thích", "Thích", "Haha", "Ngạc
+  nhiên", "Buồn". The choice shows at once, and goes back if the server refuses it. Taps on one post are sent one after
+  the other, so the last one counts.
 - **Confirmations**
 
   | Action | Text |
@@ -202,38 +197,35 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
   | Delete a comment | "Xóa bình luận này? Không lấy lại được." |
 
 - **Text** is always put on the page as text, never as HTML, and links are not made clickable (NFR-702).
-- **Navigation:** "Dòng thời gian" is enabled with its page. "Album" stays "Sắp ra mắt". Nothing shows "Chia sẻ". Home no
-  longer shows the status of the API; the page for a missing connection stays (Frontend Design SHL-05).
-- `src/api/http-client.ts` gets `PUT`, bodies with lists, and the `code` of every refusal, which only uploads read today.
+- **Navigation:** "Dòng thời gian" is enabled with its page. "Album" stays "Sắp ra mắt". Nothing shows "Chia sẻ". Home
+  no longer shows the status of the API; the page for a missing connection stays (Frontend Design SHL-05).
+- `src/api/http-client.ts` gets `PUT`, bodies with lists, and the `code` of every refusal, which only uploads read
+  today.
 
 ## 8. Server, backup and release
 
 - **Nothing changes in the server's scripts or Compose file.** The backup dumps the whole database, so the new tables
-  are in
-  it, and the restore brings them back together with the photos (FR-718). The application's database role gets its
-  rights on
-  new tables by default (`10-application-role.sh`).
+  are in it, and the restore brings them back together with the photos (FR-718). The application's database role gets
+  its rights on new tables by default (`10-application-role.sh`).
 - **After a restore,** photos in posts show "Đang xử lý" until their renditions are made again, as in SPEC-005.
 - **Every slice can be released,** because a page appears in the menu only once it works. With the first release, nobody
-  can
-  open photos of others that are not posted.
+  can open photos of others that are not posted.
 - **Rolling back** to a version before Milestone 5 keeps the tables, unused. That version does not know FR-715: any
-  signed-in
-  person who knows the address of a photo could open it again. It could also delete the last photo of a post, so posts
-  without photos are never shown.
+  signed-in person who knows the address of a photo could open it again. It could also delete the last photo of a post,
+  so posts without photos are never shown.
 - **Real family photos** still wait for SPEC-006 AT-608 (NFR-706).
 
 ## 9. Tests
 
 **The home server's computer is never used for these tests,** except for the phone test, which follows a release. All
-photos,
-names and texts are invented.
+photos, names and texts are invented.
 
-- **Backend unit tests:** text rules, with emoji, Vietnamese letters and NUL; the date in Vietnam at 16:59 and 17:00 UTC.
-- **Backend integration tests** against PostgreSQL: each route and refusal of §5 for the author, another member, the Admin
-  and a revoked person (AT-701, AT-702, AT-704, AT-707 … AT-717). Also:
-  - a post is made while the worker renders one of its photos, and does not wait for it; the same test fails with
-    `FOR UPDATE` (DEC-702). A deletion still waits, and leaves no file behind;
+- **Backend unit tests:** text rules, with emoji, Vietnamese letters and NUL; the date in Vietnam at 16:59 and 17:00
+  UTC.
+- **Backend integration tests** against PostgreSQL: each route and refusal of §5 for the author, another member, the
+  Admin and a revoked person (AT-701, AT-702, AT-704, AT-707 … AT-717). Also:
+  - a post is made while the worker renders one of its photos, and does not wait for it; the same test fails with `FOR
+    UPDATE` (DEC-702). A deletion still waits, and leaves no file behind;
   - the same request twice, at the same moment and one after the other (AT-722);
   - two people delete the last two photos of a post at the same moment; a post is deleted while someone comments;
   - posts are made and deleted between two parts of a list: none is repeated or missing (AT-705);
@@ -243,19 +235,15 @@ names and texts are invented.
   - logs of a full run are searched for the captions, comments and names used (AT-723).
 - **Backup and restore (AT-718):** `pg_dump` and `pg_restore` with PostgreSQL 18 into a second, empty database, with the
   photo folder copied. Every post, link, comment and reaction is compared.
-- **Frontend:** component tests with MSW, and browser tests at 360, 768 and 1280 px with a simulated API (AT-701, AT-703,
-  AT-704, AT-706, AT-709, AT-711, AT-719, AT-724), also by keyboard only. Captions, comments and names with HTML, script
-  and
-  right-to-left characters show as typed (AT-721).
+- **Frontend:** component tests with MSW, and browser tests at 360, 768 and 1280 px with a simulated API (AT-701,
+  AT-703, AT-704, AT-706, AT-709, AT-711, AT-719, AT-724), also by keyboard only. Captions, comments and names with
+  HTML, script and right-to-left characters show as typed (AT-721).
 - **Speed (AT-720):** the production image on the development computer, in a Compose project of its own, with 50 people,
-  5,000
-  posts and 30,000 photos made by a test script that is not in the image. Chromium is limited to 10 Mbit/s and a four
-  times
-  slower processor. Measured from opening the address, with an empty cache, to the first posts with their visible photos.
-  Scrolling through 500 posts and through three years of the timeline is recorded: no pause over 200 ms.
+  5,000 posts and 30,000 photos made by a test script that is not in the image. Chromium is limited to 10 Mbit/s and a
+  four times slower processor. Measured from opening the address, with an empty cache, to the first posts with their
+  visible photos. Scrolling through 500 posts and through three years of the timeline is recorded: no pause over 200 ms.
 - **On a phone (AT-724):** after the release, the maintainer makes a post from an iPhone and an Android phone, with
-  invented
-  photos, and deletes it.
+  invented photos, and deletes it.
 
 ## 10. Traceability
 
@@ -300,10 +288,10 @@ names and texts are invented.
 
 ## 12. Change control
 
-Approval authorizes `tasks.md`, but no code yet. **On approval, these follow:** SPEC-007 OQ-709 (resolved); SPEC-005
-plan §5,
-§6 and DEC-510; Frontend Design FTC-20, FTC-21, LAY-08, NAV-06, SHL-04 and SHL-05. None is edited before.
+Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated with the approval: SPEC-007 OQ-709
+(resolved); SPEC-005 plan §5, §6 and DEC-510; Frontend Design FTC-20, FTC-21, LAY-08, NAV-06, SHL-04 and SHL-05.
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-20 | 0.1.0 | First draft. |
+| 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the decisions. |

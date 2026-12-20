@@ -222,12 +222,12 @@ some of the family, drafts kept on the server, and pages that update by themselv
 | OQ-706 | **Resolved 2026-12-20:** yes, for revoked people only, and the photos are kept by default (FR-708). Original question: when the Admin deletes a post of a **revoked** person, its photos return to a page that nobody can open, and still use space. Should the Admin then be asked whether to delete the photos for good as well? | Maintainer |
 | OQ-707 | **Resolved 2026-12-20:** yes (FR-711). Original question: with years of photos, scrolling back is slow. Should the timeline also have a way to jump to a year and month? | Maintainer |
 | OQ-708 | **Resolved 2026-12-20:** no (FR-715). The Admin can still delete any photo (SPEC-005 FR-512), and controls the server's files. Original question: may the Admin open photos that others have not posted? | Maintainer |
-| OQ-709 | How are Home and the timeline loaded in parts, also when someone posts meanwhile, and how is a repeated request recognised (NFR-703)? | Plan |
+| OQ-709 | **Resolved 2026-12-20** by the approved plan: lists continue after the last post shown (DEC-704), and each new post and comment carries a request ID (DEC-705). Original question: how are Home and the timeline loaded in parts, also when someone posts meanwhile, and how is a repeated request recognised (NFR-703)? | Plan |
 
 ## 10. Dependencies
 
 - SPEC-004 and SPEC-005 implemented and verified (done; SPEC-005 AT-517 waits for real use).
-- OQ-701 to OQ-708 answered (done); OQ-709 in the plan.
+- OQ-701 to OQ-709 answered (done).
 - The home server (SPEC-003, #67, #68), for release only.
 - The backup in Google Drive, restored once (SPEC-006 AT-608), before real family photos.
 
@@ -241,3 +241,4 @@ CAP-12), Technical Design (MIL-05), Frontend Design (CNF-01, CNF-05, CNF-06, OQ-
 |---|---|---|
 | 2026-12-20 | 0.1.0 | First draft, from the maintainer's decisions of 2026-12-20 (issue #144). |
 | 2026-12-20 | 1.0.0 | **Approved.** OQ-705 to OQ-708 resolved as recommended: the Admin is asked about the photos when deleting a post of a revoked person (FR-708, AT-708), the timeline can jump to a year and month (US-704, FR-711, AT-711), and the Admin cannot open photos that others have not posted (FR-715, AT-715). |
+| 2026-12-20 | 1.0.0 | Administrative: OQ-709 marked resolved by the approved plan. No requirement or version change. |
