@@ -16,7 +16,7 @@ site's address, and `<backup-folder>` for the folder on the external drive.
 ## 1. Result
 
 **Not yet accepted.** AT-301, AT-303 … AT-308, AT-310, AT-313 and AT-314 pass. AT-302 and AT-309 wait for the
-router review, and AT-302 also for one confirmation; AT-311 and AT-312 wait for a maintenance window (Section 5).
+router review; AT-311 and AT-312 wait for a maintenance window (Section 5).
 
 | Check | Result |
 |---|---|
@@ -33,7 +33,7 @@ router review, and AT-302 also for one confirmation; AT-311 and AT-312 wait for 
 | ID | Result | Evidence |
 |---|---|---|
 | AT-301 | Pass | T3-304 ([#66](https://github.com/developzoneio/family-memories/issues/66#issuecomment-7671232353)): the server was set up by following the runbook; every deviation was corrected in it (runbook v1.2.0 … v1.4.0, PRs #87, #88, #90, #91), and Steps 1 to 9 have no **[verify]** mark left. |
-| AT-302 | **Pending** | Checklist run on 2026-12-14 and again on 2026-12-20 on `80ceef5` (Section 3). C-13, skipped the first time, now holds. **Open:** C-06 (router) with AT-309, and the confirmation for C-16. |
+| AT-302 | **Pending** | Checklist run on 2026-12-14 and again on 2026-12-20 on `80ceef5` (Section 3). C-13, skipped the first time, now holds. **Open:** only C-06 (router), with AT-309. |
 | AT-303 | Pass | Commit `4717ed8` passed CI and was released; `/version.json` and the image tag identify it (C-14). The local verification command needs neither the server nor Cloudflare: CI runs it on GitHub's runners (NFR-306). |
 | AT-304 | Pass | T3-404 ([#67](https://github.com/developzoneio/family-memories/issues/67#issuecomment-7670059479), 2026-12-13): on the return to the first commit, the migration step reported nothing to do. |
 | AT-305 | Pass | T3-404 (same comment): a second commit was released, then the first again, and `/version.json` showed the first SHA again; the maintainer recorded the drill as passed. |
@@ -70,7 +70,7 @@ its setup (T6-303).
 | C-13 | Holds | Skipped on 2026-12-14, because the drive was not reachable. On 2026-12-20: the newest backup was written that day at 12:36, and there are 14 |
 | C-14 | Holds | `/version.json` shows `4717ed8…`; on 2026-12-20 `80ceef5…` |
 | C-15 | Holds | `family_memories_app`: no CREATE on the database or the schema `public`; not superuser, no CREATEDB or CREATEROLE; member of no role; owns no table |
-| C-16 | **Open** | Held on 2026-12-14: `members` with the Admin and one revoked test member with a placeholder name (maintainer), `sessions` 2 rows, no other data. On 2026-12-20: 2 members, 4 sessions and 1 photo of 2026-12-16; the maintainer has not yet confirmed that the photo is invented |
+| C-16 | Holds | 2026-12-14: `members` with the Admin and one revoked test member with a placeholder name (maintainer), `sessions` 2 rows, no other data. On 2026-12-20: 2 members, 4 sessions and 1 photo of 2026-12-16; the maintainer confirmed that the photo is an example, not a family photo |
 | C-17 | Holds | 2026-12-20: the photo folder has the same protection as C-05; uploads and deletions work |
 | C-18 | Holds | 2026-12-20: 581 GiB free on the photo disk and 207 GiB on the backup drive; no message on the Admin page (maintainer) |
 
@@ -96,7 +96,6 @@ which AT-310 names, are enough. NFR-302 also names issues; see Section 6.
 | Item | Who | Closes |
 |---|---|---|
 | Router review: no port forward, UPnP mapping, DMZ or IPv6 rule for the server | Maintainer, at home | AT-309, C-06 (T3-405) |
-| Confirm that the photo of 2026-12-16 on the site is invented, or delete it | Maintainer | C-16 for AT-302 |
 | Internet disconnect for at least 20 minutes, with the `site` alert email | Maintainer, maintenance window | AT-312 (T3-402) |
 | Restart, sign in, start Docker Desktop and nothing else; the site works | Maintainer, maintenance window | AT-311 (T3-403) |
 
@@ -146,4 +145,4 @@ None of these blocks acceptance.
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-14 | 0.1.0 | First draft: evidence of 2026-12-13 and 2026-12-14; AT-302, AT-309, AT-310 pending, AT-311 and AT-312 not run (issue #68). |
-| 2026-12-20 | 0.2.0 | Checklist and repository audit repeated on `80ceef5`; AT-310 passes; C-13 holds; the port test of AT-309 passes, its router review stays open. AT-311 and AT-312 were not run, by decision of the maintainer (issue #68). |
+| 2026-12-20 | 0.2.0 | Checklist and repository audit repeated on `80ceef5`; AT-310 passes; C-13 and C-16 hold; the port test of AT-309 passes, its router review stays open. AT-311 and AT-312 were not run, by decision of the maintainer (issue #68). |
