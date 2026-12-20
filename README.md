@@ -30,7 +30,8 @@ docs/
 │   │   ├── plan.md                 # v1.0.2, approved
 │   │   └── tasks.md                # v1.0.1, approved (issues #121 … #124)
 │   ├── 007-photo-posts/
-│   │   └── spec.md                 # SPEC-007 v1.0.0, approved
+│   │   ├── spec.md                 # SPEC-007 v1.0.0, approved
+│   │   └── plan.md                 # v0.1.0, draft
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
