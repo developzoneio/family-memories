@@ -64,8 +64,8 @@ public sealed class PhotoService(
         return photo;
     }
 
-    /// <returns>The photos of this person, newest first.</returns>
-    public Task<IReadOnlyList<Photo>> ListMineAsync(Guid uploaderId, CancellationToken cancellationToken)
+    /// <returns>The photos of this person, newest first, each with the post it is in.</returns>
+    public Task<IReadOnlyList<MyPhoto>> ListMineAsync(Guid uploaderId, CancellationToken cancellationToken)
     {
         return store.ListByUploaderAsync(uploaderId, cancellationToken);
     }

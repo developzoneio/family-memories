@@ -79,13 +79,13 @@ public sealed class Post
     /// <returns>Whether this person may change the caption and the date (SPEC-007 FR-707; DEC-710).</returns>
     public bool CanBeChangedBy(Guid memberId)
     {
-        return false;
+        return memberId == AuthorId;
     }
 
     /// <returns>Whether this person may delete the post (SPEC-007 FR-708; DEC-710).</returns>
     public bool CanBeDeletedBy(Guid memberId, MemberRole role)
     {
-        return false;
+        return memberId == AuthorId || role == MemberRole.Admin;
     }
 
     /// <returns>

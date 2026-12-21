@@ -1,13 +1,16 @@
 using System.Security.Claims;
 using FamilyMemories.Api.Access;
 using FamilyMemories.Api.Photos;
+using FamilyMemories.Application.Access;
 using FamilyMemories.Application.Posts;
+using FamilyMemories.Domain.Access;
+using FamilyMemories.Domain.Posts;
 
 namespace FamilyMemories.Api.Posts;
 
 /// <summary>
-/// Making posts (SPEC-007 plan §5). A static class only because C# requires one for extension methods (Backend Design
-/// CON-05).
+/// Making and reading posts (SPEC-007 plan §5). A static class only because C# requires one for extension methods
+/// (Backend Design CON-05).
 /// </summary>
 public static class PostEndpointExtensions
 {
@@ -15,28 +18,60 @@ public static class PostEndpointExtensions
     {
         var group = endpoints.MapGroup("/api/posts");
         group.MapPost("/", MakeAsync);
+        group.MapGet("/", ListAsync);
+        group.MapGet("/{id}", GetAsync);
         return endpoints;
     }
 
     private static async Task<IResult> MakeAsync(
         NewPostRequest request, ClaimsPrincipal user, PostService posts, CancellationToken cancellationToken)
     {
+        var member = user.GetMember();
         var post = await posts.AddAsync(
-            request.RequestId, request.PhotoIds ?? [], request.Date, request.Caption, user.GetMember().Id,
-            cancellationToken);
-        return Results.Created((string?)null, CreateResponse(post));
+            request.RequestId, request.PhotoIds ?? [], request.Date, request.Caption, member.Id, cancellationToken);
+        return Results.Created((string?)null, CreateResponse(post, member));
     }
 
-    private static PostResponse CreateResponse(PostView view)
+    /// <param name="after">The <c>next</c> of the part before, or nothing for the newest posts.</param>
+    private static async Task<PostPageResponse> ListAsync(
+        PostCursor? after, ClaimsPrincipal user, PostService posts, CancellationToken cancellationToken)
     {
+        var member = user.GetMember();
+        var page = await posts.ListAsync(after, member.Id, cancellationToken);
+        return new PostPageResponse(
+            page.Posts.Select(post => CreateResponse(post, member)), page.Next?.ToString());
+    }
+
+    private static async Task<PostResponse> GetAsync(
+        Guid id, ClaimsPrincipal user, PostService posts, CancellationToken cancellationToken)
+    {
+        var member = user.GetMember();
+        return CreateResponse(await posts.GetAsync(id, member.Id, cancellationToken), member);
+    }
+
+    private static PostResponse CreateResponse(PostView view, CurrentMember viewer)
+    {
+        var isAdmin = viewer.Role == MemberRole.Admin;
         return new PostResponse(
             view.Post.Id,
             view.AuthorName,
+            isAdmin == true ? view.IsAuthorRevoked : null,
             view.Post.CreatedAt,
             view.Post.Date,
             view.Post.Caption,
             view.Post.EditedAt is not null,
             view.Photos.Select(photo =>
-                new PhotoResponse(photo.Id, photo.State.ToString(), photo.Width, photo.Height)));
+                new PhotoResponse(photo.Id, photo.State.ToString(), photo.Width, photo.Height)),
+            view.CommentCount,
+            view.Reactions.ToDictionary(reaction => ToName(reaction.Key), reaction => reaction.Value),
+            view.MyReaction is { } kind ? ToName(kind) : null,
+            view.Post.CanBeChangedBy(viewer.Id),
+            view.Post.CanBeDeletedBy(viewer.Id, viewer.Role));
+    }
+
+    /// <returns>The name of the kind, as in the database: <c>heart</c>, <c>like</c>, ... (plan §3).</returns>
+    private static string ToName(ReactionKind kind)
+    {
+        return kind.ToString().ToLowerInvariant();
     }
 }

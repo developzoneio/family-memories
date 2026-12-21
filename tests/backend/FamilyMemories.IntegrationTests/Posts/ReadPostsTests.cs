@@ -321,6 +321,8 @@ public sealed class ReadPostsTests : IClassFixture<MigratedDatabase>, IAsyncLife
 
         var forTen = await CountQueriesAsync(device, expectedPosts: 10);
 
+        // At least the posts, their photos and their reactions: a count of nothing would prove nothing
+        Assert.InRange(forOne, 3, 10);
         Assert.Equal(forOne, forTen);
     }
 

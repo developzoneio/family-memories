@@ -58,11 +58,13 @@ public static class PhotoEndpointExtensions
         return Results.Created((string?)null, new StoredPhotoResponse(photo.Id, photo.State.ToString()));
     }
 
-    private static async Task<IEnumerable<PhotoResponse>> ListMineAsync(
+    private static async Task<IEnumerable<MyPhotoResponse>> ListMineAsync(
         ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
     {
         var mine = await photos.ListMineAsync(user.GetMember().Id, cancellationToken);
-        return mine.Select(photo => new PhotoResponse(photo.Id, photo.State.ToString(), photo.Width, photo.Height));
+        return mine.Select(row => new MyPhotoResponse(
+            row.Photo.Id, row.Photo.State.ToString(), row.Photo.Width, row.Photo.Height, row.PostId,
+            row.PostPhotoCount));
     }
 
     private static Task<IResult> GetSmallAsync(

@@ -32,13 +32,25 @@ public sealed class PhotoStore(FamilyMemoriesDbContext context, ILogger<PhotoSto
         return context.PostPhotos.AnyAsync(link => link.PhotoId == id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Photo>> ListByUploaderAsync(
+    public async Task<IReadOnlyList<MyPhoto>> ListByUploaderAsync(
         Guid uploaderId, CancellationToken cancellationToken)
     {
         return await context.Photos.AsNoTracking()
             .Where(photo => photo.UploaderId == uploaderId)
             .OrderByDescending(photo => photo.CreatedAt)
             .ThenByDescending(photo => photo.Id)
+            .Select(photo => new
+            {
+                Photo = photo,
+                PostId = context.PostPhotos
+                    .Where(link => link.PhotoId == photo.Id)
+                    .Select(link => (Guid?)link.PostId)
+                    .FirstOrDefault(),
+            })
+            .Select(row => new MyPhoto(
+                row.Photo,
+                row.PostId,
+                context.PostPhotos.Count(link => link.PostId == row.PostId)))
             .ToListAsync(cancellationToken);
     }
 

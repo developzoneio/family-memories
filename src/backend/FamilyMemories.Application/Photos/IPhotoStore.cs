@@ -17,8 +17,8 @@ public interface IPhotoStore
     /// <returns>Whether the photo is in a post, so that the whole family may see it.</returns>
     Task<bool> IsPostedAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <returns>The photos of one person, newest first.</returns>
-    Task<IReadOnlyList<Photo>> ListByUploaderAsync(Guid uploaderId, CancellationToken cancellationToken);
+    /// <returns>The photos of one person, newest first, each with the post it is in.</returns>
+    Task<IReadOnlyList<MyPhoto>> ListByUploaderAsync(Guid uploaderId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Makes a failed photo wait for its renditions again, with all its tries. Changes nothing unless it has failed.

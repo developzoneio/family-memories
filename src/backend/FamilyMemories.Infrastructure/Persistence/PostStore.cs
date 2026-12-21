@@ -7,6 +7,8 @@ namespace FamilyMemories.Infrastructure.Persistence;
 
 public sealed class PostStore(FamilyMemoriesDbContext context) : IPostStore
 {
+    private static readonly IReadOnlyDictionary<ReactionKind, int> _noReactions = new Dictionary<ReactionKind, int>();
+
     public async Task<(Post Post, IReadOnlyList<Guid> PhotoIds)?> AddAsync(
         Post post, IReadOnlyList<PostPhoto> photos, CancellationToken cancellationToken)
     {
@@ -36,32 +38,107 @@ public sealed class PostStore(FamilyMemoriesDbContext context) : IPostStore
         return null;
     }
 
-    public async Task<PostView?> FindAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<PostView?> FindAsync(Guid id, Guid viewerId, CancellationToken cancellationToken)
     {
-        var found = await context.Posts.AsNoTracking()
-            .Where(post => post.Id == id)
+        var found = await ReadAsync(
+            context.Posts.Where(post => post.Id == id), count: 1, viewerId, cancellationToken);
+        return found.SingleOrDefault();
+    }
+
+    public Task<IReadOnlyList<PostView>> ListAsync(
+        PostCursor? after, int count, Guid viewerId, CancellationToken cancellationToken)
+    {
+        var posts = context.Posts.AsQueryable();
+        if (after is not null)
+        {
+            // A row comparison, which the index on (created_at, id) answers directly
+            posts = posts.Where(post => EF.Functions.LessThan(
+                ValueTuple.Create(post.CreatedAt, post.Id), ValueTuple.Create(after.CreatedAt, after.Id)));
+        }
+
+        return ReadAsync(posts, count, viewerId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the newest of these posts in three queries, whatever their number: the posts, their photos, and their
+    /// reactions.
+    /// </summary>
+    private async Task<IReadOnlyList<PostView>> ReadAsync(
+        IQueryable<Post> posts, int count, Guid viewerId, CancellationToken cancellationToken)
+    {
+        // A post whose last photo was deleted is never shown
+        var rows = await posts.AsNoTracking()
+            .Where(post => context.PostPhotos.Any(link => link.PostId == post.Id))
             .Join(
                 context.Members.AsNoTracking(),
                 post => post.AuthorId,
                 member => member.Id,
-                (post, member) => new { Post = post, member.Name })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (found is null)
+                (post, member) => new
+                {
+                    Post = post,
+                    member.Name,
+                    IsAuthorRevoked = member.RevokedAt != null,
+                    CommentCount = context.Comments.Count(comment => comment.PostId == post.Id),
+                    MyReaction = context.Reactions
+                        .Where(reaction => reaction.PostId == post.Id && reaction.MemberId == viewerId)
+                        .Select(reaction => (ReactionKind?)reaction.Kind)
+                        .FirstOrDefault(),
+                })
+            .OrderByDescending(row => row.Post.CreatedAt)
+            .ThenByDescending(row => row.Post.Id)
+            .Take(count)
+            .ToListAsync(cancellationToken);
+        if (rows.Count == 0)
         {
-            return null;
+            return [];
         }
 
+        var postIds = rows.Select(row => row.Post.Id).ToArray();
+        var photos = await ReadPhotosAsync(postIds, cancellationToken);
+        var reactions = await ReadReactionsAsync(postIds, cancellationToken);
+        return rows
+            .Select(row => new PostView(
+                row.Post,
+                row.Name,
+                row.IsAuthorRevoked,
+                photos[row.Post.Id].ToList(),
+                row.CommentCount,
+                reactions.GetValueOrDefault(row.Post.Id, _noReactions),
+                row.MyReaction))
+            .ToList();
+    }
+
+    /// <returns>The photos of each post, in the order in which they were chosen.</returns>
+    private async Task<ILookup<Guid, Photo>> ReadPhotosAsync(Guid[] postIds, CancellationToken cancellationToken)
+    {
         var photos = await context.PostPhotos.AsNoTracking()
-            .Where(link => link.PostId == id)
+            .Where(link => postIds.Contains(link.PostId))
             .Join(
                 context.Photos.AsNoTracking(),
                 link => link.PhotoId,
                 photo => photo.Id,
-                (link, photo) => new { link.Position, Photo = photo })
+                (link, photo) => new { link.PostId, link.Position, Photo = photo })
             .OrderBy(row => row.Position)
-            .Select(row => row.Photo)
             .ToListAsync(cancellationToken);
-        return new PostView(found.Post, found.Name, photos);
+        return photos.ToLookup(row => row.PostId, row => row.Photo);
+    }
+
+    /// <returns>For each post with reactions, how many people chose each kind, in the order of the kinds.</returns>
+    private async Task<Dictionary<Guid, IReadOnlyDictionary<ReactionKind, int>>> ReadReactionsAsync(
+        Guid[] postIds, CancellationToken cancellationToken)
+    {
+        var counts = await context.Reactions.AsNoTracking()
+            .Where(reaction => postIds.Contains(reaction.PostId))
+            .GroupBy(reaction => new { reaction.PostId, reaction.Kind })
+            .Select(group => new { group.Key.PostId, group.Key.Kind, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+        return counts
+            .GroupBy(row => row.PostId)
+            .ToDictionary(
+                group => group.Key,
+                IReadOnlyDictionary<ReactionKind, int> (group) => group
+                    .OrderBy(row => row.Kind)
+                    .ToDictionary(row => row.Kind, row => row.Count));
     }
 
     private async Task EnsureAvailableAsync(Guid[] photoIds, Guid authorId, CancellationToken cancellationToken)
