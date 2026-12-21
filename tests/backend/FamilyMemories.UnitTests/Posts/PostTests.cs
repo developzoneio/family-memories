@@ -1,3 +1,4 @@
+using FamilyMemories.Domain.Access;
 using FamilyMemories.Domain.Posts;
 
 namespace FamilyMemories.UnitTests.Posts;
@@ -92,6 +93,26 @@ public sealed class PostTests
         Assert.Throws<PostPhotosInvalidException>(() => post.LinkPhotos([]));
         Assert.Throws<PostPhotosInvalidException>(() => post.LinkPhotos(CreateIds(21)));
         Assert.Throws<PostPhotosInvalidException>(() => post.LinkPhotos([photoIds[0], photoIds[1], photoIds[0]]));
+    }
+
+    [Fact]
+    public void CanBeChangedBy_OnlyTheAuthor_IsTrue()
+    {
+        var post = Create();
+
+        Assert.True(post.CanBeChangedBy(_authorId));
+        Assert.False(post.CanBeChangedBy(Guid.NewGuid()));
+    }
+
+    [Theory]
+    [InlineData(true, MemberRole.Member, true)]
+    [InlineData(false, MemberRole.Member, false)]
+    [InlineData(false, MemberRole.Admin, true)]
+    public void CanBeDeletedBy_TheAuthorAndTheAdmin_IsTrue(bool isAuthor, MemberRole role, bool canDelete)
+    {
+        var post = Create();
+
+        Assert.Equal(canDelete, post.CanBeDeletedBy(isAuthor == true ? _authorId : Guid.NewGuid(), role));
     }
 
     private static Post Create(DateOnly? date = null, string? caption = null, DateTimeOffset? now = null)

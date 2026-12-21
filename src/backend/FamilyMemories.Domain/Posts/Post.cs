@@ -1,3 +1,5 @@
+using FamilyMemories.Domain.Access;
+
 namespace FamilyMemories.Domain.Posts;
 
 /// <summary>
@@ -72,6 +74,18 @@ public sealed class Post
         }
 
         return photoIds.Select((photoId, position) => new PostPhoto(photoId, Id, position)).ToList();
+    }
+
+    /// <returns>Whether this person may change the caption and the date (SPEC-007 FR-707; DEC-710).</returns>
+    public bool CanBeChangedBy(Guid memberId)
+    {
+        return false;
+    }
+
+    /// <returns>Whether this person may delete the post (SPEC-007 FR-708; DEC-710).</returns>
+    public bool CanBeDeletedBy(Guid memberId, MemberRole role)
+    {
+        return false;
     }
 
     /// <returns>

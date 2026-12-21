@@ -72,6 +72,11 @@ public sealed class MakePostTests : IClassFixture<MigratedDatabase>, IDisposable
             Assert.Equal(CAPTION, post.GetProperty("caption").GetString());
             Assert.False(post.GetProperty("isEdited").GetBoolean());
             Assert.Equal(photoIds, GetPhotoIds(post));
+            Assert.Equal(0, post.GetProperty("commentCount").GetInt32());
+            Assert.Empty(post.GetProperty("reactions").EnumerateObject());
+            Assert.Equal(JsonValueKind.Null, post.GetProperty("myReaction").ValueKind);
+            Assert.True(post.GetProperty("canEdit").GetBoolean());
+            Assert.True(post.GetProperty("canDelete").GetBoolean());
             await using var context = _database.CreateContext();
             Assert.Equal(
                 photoIds,

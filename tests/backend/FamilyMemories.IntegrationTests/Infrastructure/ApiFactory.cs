@@ -2,10 +2,12 @@ using FamilyMemories.Api.Access;
 using FamilyMemories.Api.Photos;
 using FamilyMemories.Application.Access;
 using FamilyMemories.Application.Photos;
+using FamilyMemories.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -73,6 +75,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public IPhotoDisk? PhotoDisk { get; init; }
 
     /// <summary>
+    /// Counts the API's SQL commands, or <c>null</c> to count nothing.
+    /// </summary>
+    public QueryCounter? Queries { get; init; }
+
+    /// <summary>
     /// Every log entry the API wrote, in addition to its normal logging.
     /// </summary>
     public LogCaptureProvider Logs { get; } = new();
@@ -138,6 +145,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             if (PhotoDisk is not null)
             {
                 services.AddSingleton(PhotoDisk);
+            }
+
+            if (Queries is not null)
+            {
+                services.ConfigureDbContext<FamilyMemoriesDbContext>(options => options.AddInterceptors(Queries));
             }
 
             if (RunPhotoWorker == false)
