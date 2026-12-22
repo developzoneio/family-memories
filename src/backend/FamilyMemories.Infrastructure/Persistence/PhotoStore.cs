@@ -69,9 +69,48 @@ public sealed class PhotoStore(FamilyMemoriesDbContext context, ILogger<PhotoSto
                 cancellationToken);
     }
 
-    public Task DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id, PhotoWarning expected)
     {
-        return context.Photos.Where(photo => photo.Id == id).ExecuteDeleteAsync(CancellationToken.None);
+        var none = CancellationToken.None;
+        await using var transaction = await context.Database.BeginTransactionAsync(none);
+        var postId = await FindPostIdAsync(id);
+        if (postId is not null)
+        {
+            // Before the photo, as every deletion locks them: of two deletions in one post, the second waits here and
+            // then counts what the first has left
+            await context.Database.ExecuteSqlAsync($"SELECT FROM posts WHERE id = {postId} FOR UPDATE", none);
+        }
+
+        // Waits for a worker that renders the photo, and keeps a new post from taking it meanwhile
+        var locked = await context.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {id} FOR UPDATE")
+            .ToListAsync(none);
+        if (locked.Count == 0)
+        {
+            return false;
+        }
+
+        // Posted, or taken out of its post, while this deletion waited
+        if (await FindPostIdAsync(id) != postId)
+        {
+            throw new PhotoChangedException(id);
+        }
+
+        var actual = await GetWarningAsync(postId);
+        if (actual != expected)
+        {
+            throw new PhotoChangedException(id);
+        }
+
+        // Its link goes with it
+        await context.Photos.Where(photo => photo.Id == id).ExecuteDeleteAsync(none);
+        if (actual == PhotoWarning.Last)
+        {
+            await context.Posts.Where(post => post.Id == postId).ExecuteDeleteAsync(none);
+        }
+
+        await transaction.CommitAsync(none);
+        return true;
     }
 
     public async Task<(long Originals, long Renditions)> SumBytesAsync(CancellationToken cancellationToken)
@@ -85,5 +124,25 @@ public sealed class PhotoStore(FamilyMemoriesDbContext context, ILogger<PhotoSto
             })
             .SingleOrDefaultAsync(cancellationToken);
         return sums is null ? (0, 0) : (sums.Originals, sums.Renditions);
+    }
+
+    private Task<Guid?> FindPostIdAsync(Guid photoId)
+    {
+        return context.PostPhotos
+            .Where(link => link.PhotoId == photoId)
+            .Select(link => (Guid?)link.PostId)
+            .SingleOrDefaultAsync(CancellationToken.None);
+    }
+
+    /// <returns>What the warning before deleting a photo of this post has to say.</returns>
+    private async Task<PhotoWarning> GetWarningAsync(Guid? postId)
+    {
+        if (postId is null)
+        {
+            return PhotoWarning.Unposted;
+        }
+
+        var count = await context.PostPhotos.CountAsync(link => link.PostId == postId, CancellationToken.None);
+        return count == 1 ? PhotoWarning.Last : PhotoWarning.Posted;
     }
 }

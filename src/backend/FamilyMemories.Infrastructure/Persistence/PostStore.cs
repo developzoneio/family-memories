@@ -59,6 +59,77 @@ public sealed class PostStore(FamilyMemoriesDbContext context) : IPostStore
         return ReadAsync(posts, count, viewerId, cancellationToken);
     }
 
+    public async Task<bool> ChangeAsync(Guid id, Action<Post> change, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var post = await LockAsync(id, cancellationToken);
+        if (post is null)
+        {
+            return false;
+        }
+
+        change(post);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<Photo>?> DeleteAsync(Guid id, Action<Post, bool> ensure, bool withPhotos)
+    {
+        var none = CancellationToken.None;
+        await using var transaction = await context.Database.BeginTransactionAsync(none);
+        var post = await LockAsync(id, none);
+        if (post is null)
+        {
+            return null;
+        }
+
+        // Giving the author access again waits until this deletion is saved (SPEC-007 plan §5)
+        var revocations = await context.Database
+            .SqlQuery<bool>(
+                $"SELECT revoked_at IS NOT NULL AS \"Value\" FROM members WHERE id = {post.AuthorId} FOR SHARE")
+            .ToListAsync(none);
+        ensure(post, revocations.Single());
+
+        // After the post, as every deletion locks them: a worker that renders one of them is waited for
+        List<Photo> photos = withPhotos == true
+            ? await context.Photos
+                .FromSql($"""
+                    SELECT * FROM photos
+                    WHERE id IN (SELECT photo_id FROM post_photos WHERE post_id = {id})
+                    ORDER BY id FOR UPDATE
+                    """)
+                .AsNoTracking()
+                .ToListAsync(none)
+            : [];
+
+        // Its links, comments and reactions go with it
+        await context.Posts.Where(row => row.Id == id).ExecuteDeleteAsync(none);
+        var photoIds = photos.Select(photo => photo.Id).ToArray();
+        await context.Photos.Where(photo => photoIds.Contains(photo.Id)).ExecuteDeleteAsync(none);
+        await transaction.CommitAsync(none);
+        return photos;
+    }
+
+    /// <summary>
+    /// Locks the post until the transaction ends, so that nobody else changes or deletes it, or deletes one of its
+    /// photos, meanwhile.
+    /// </summary>
+    /// <returns>The post, tracked, or <c>null</c> if it does not exist or has no photos left.</returns>
+    private async Task<Post?> LockAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var posts = await context.Posts
+            .FromSql($"SELECT * FROM posts WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        var post = posts.SingleOrDefault();
+        if (post is null || await context.PostPhotos.AnyAsync(link => link.PostId == id, cancellationToken) == false)
+        {
+            return null;
+        }
+
+        return post;
+    }
+
     /// <summary>
     /// Reads the newest of these posts in three queries, whatever their number: the posts, their photos, and their
     /// reactions.

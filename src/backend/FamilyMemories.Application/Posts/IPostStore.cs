@@ -1,3 +1,4 @@
+using FamilyMemories.Domain.Photos;
 using FamilyMemories.Domain.Posts;
 
 namespace FamilyMemories.Application.Posts;
@@ -30,4 +31,22 @@ public interface IPostStore
     /// <param name="viewerId">The person who sees the posts, for their own reactions.</param>
     Task<IReadOnlyList<PostView>> ListAsync(
         PostCursor? after, int count, Guid viewerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the post while nobody else can change or delete it, and saves the change unless it throws.
+    /// </summary>
+    /// <returns>Whether the post exists and has photos.</returns>
+    Task<bool> ChangeAsync(Guid id, Action<Post> change, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the post with its comments and reactions, while nobody else can change it. It cannot be cancelled,
+    /// because the files of deleted photos are deleted next.
+    /// </summary>
+    /// <param name="ensure">
+    /// Throws unless the post may be deleted. It gets the post and whether its author's access is revoked, which
+    /// cannot change until the deletion is saved.
+    /// </param>
+    /// <param name="withPhotos">Whether the rows of its photos go too.</param>
+    /// <returns>The photos deleted with it, or <c>null</c> if the post does not exist or has no photos.</returns>
+    Task<IReadOnlyList<Photo>?> DeleteAsync(Guid id, Action<Post, bool> ensure, bool withPhotos);
 }

@@ -21,6 +21,7 @@ public sealed class DomainExceptionHandler(IProblemDetailsService problemDetails
                 Status = StatusCodes.Status400BadRequest,
                 Detail = exception.Message,
             },
+            ForbiddenException => new ProblemDetails { Status = StatusCodes.Status403Forbidden },
             NotFoundException => new ProblemDetails { Status = StatusCodes.Status404NotFound },
             ConflictException => new ProblemDetails { Status = StatusCodes.Status409Conflict },
             TooLargeException => new ProblemDetails

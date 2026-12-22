@@ -9,8 +9,8 @@ using FamilyMemories.Domain.Posts;
 namespace FamilyMemories.Api.Posts;
 
 /// <summary>
-/// Making and reading posts (SPEC-007 plan §5). A static class only because C# requires one for extension methods
-/// (Backend Design CON-05).
+/// Making, reading, changing and deleting posts (SPEC-007 plan §5). A static class only because C# requires one for
+/// extension methods (Backend Design CON-05).
 /// </summary>
 public static class PostEndpointExtensions
 {
@@ -20,6 +20,8 @@ public static class PostEndpointExtensions
         group.MapPost("/", MakeAsync);
         group.MapGet("/", ListAsync);
         group.MapGet("/{id}", GetAsync);
+        group.MapPatch("/{id}", ChangeAsync);
+        group.MapDelete("/{id}", DeleteAsync);
         return endpoints;
     }
 
@@ -47,6 +49,35 @@ public static class PostEndpointExtensions
     {
         var member = user.GetMember();
         return CreateResponse(await posts.GetAsync(id, member.Id, cancellationToken), member);
+    }
+
+    private static async Task<PostResponse> ChangeAsync(
+        Guid id, ChangePostRequest request, ClaimsPrincipal user, PostService posts,
+        CancellationToken cancellationToken)
+    {
+        var member = user.GetMember();
+        var post = await posts.ChangeAsync(id, request.Date, request.Caption, member, cancellationToken);
+        return CreateResponse(post, member);
+    }
+
+    /// <param name="photos">
+    /// <c>keep</c> (also when missing), or <c>delete</c> for the Admin and a post of a revoked person.
+    /// </param>
+    private static async Task<IResult> DeleteAsync(Guid id, string? photos, ClaimsPrincipal user, PostService posts)
+    {
+        bool? withPhotos = photos switch
+        {
+            null or "keep" => false,
+            "delete" => true,
+            _ => null,
+        };
+        if (withPhotos is null)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        await posts.DeleteAsync(id, user.GetMember(), withPhotos.Value);
+        return Results.NoContent();
     }
 
     private static PostResponse CreateResponse(PostView view, CurrentMember viewer)

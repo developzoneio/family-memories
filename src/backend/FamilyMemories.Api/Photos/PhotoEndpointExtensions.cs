@@ -99,10 +99,25 @@ public static class PhotoEndpointExtensions
         return Results.NoContent();
     }
 
+    /// <param name="expected">
+    /// What the page warned: <c>unposted</c> (also when missing), <c>posted</c> or <c>last</c>.
+    /// </param>
     private static async Task<IResult> DeleteAsync(
-        Guid id, ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
+        Guid id, string? expected, ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
     {
-        await photos.DeleteAsync(id, user.GetMember(), cancellationToken);
+        PhotoWarning? warning = expected switch
+        {
+            null or "unposted" => PhotoWarning.Unposted,
+            "posted" => PhotoWarning.Posted,
+            "last" => PhotoWarning.Last,
+            _ => null,
+        };
+        if (warning is null)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        await photos.DeleteAsync(id, warning.Value, user.GetMember(), cancellationToken);
         return Results.NoContent();
     }
 }

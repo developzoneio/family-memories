@@ -32,11 +32,7 @@ public sealed class Post
     public static Post Create(Guid authorId, Guid requestId, DateOnly? date, string? caption, DateTimeOffset now)
     {
         var today = GetDayInVietnam(now);
-        if (date > today)
-        {
-            throw new DateInFutureException();
-        }
-
+        EnsureNotFuture(date, today);
         return new Post(
             Guid.CreateVersion7(now), authorId, requestId, now, date ?? today, NormalizeCaption(caption));
     }
@@ -96,6 +92,21 @@ public sealed class Post
     /// <exception cref="DateInFutureException">The date has not begun in Vietnam.</exception>
     public void Change(Guid memberId, DateOnly date, string? caption, DateTimeOffset now)
     {
+        if (CanBeChangedBy(memberId) == false)
+        {
+            throw new PostForbiddenException(Id);
+        }
+
+        EnsureNotFuture(date, GetDayInVietnam(now));
+        var normalized = NormalizeCaption(caption);
+        if (date == Date && normalized == Caption)
+        {
+            return;
+        }
+
+        Date = date;
+        Caption = normalized;
+        EditedAt = now;
     }
 
     /// <summary>
@@ -108,6 +119,15 @@ public sealed class Post
     /// <exception cref="AuthorHasAccessException">The photos should go too, but the author has access.</exception>
     public void EnsureDeletableBy(Guid memberId, MemberRole role, bool withPhotos, bool isAuthorRevoked)
     {
+        if (CanBeDeletedBy(memberId, role) == false || (withPhotos == true && role != MemberRole.Admin))
+        {
+            throw new PostForbiddenException(Id);
+        }
+
+        if (withPhotos == true && isAuthorRevoked == false)
+        {
+            throw new AuthorHasAccessException(Id);
+        }
     }
 
     /// <returns>
@@ -128,6 +148,15 @@ public sealed class Post
         }
 
         return string.IsNullOrEmpty(normalized) == true ? null : normalized;
+    }
+
+    /// <exception cref="DateInFutureException">The date has not begun in Vietnam.</exception>
+    private static void EnsureNotFuture(DateOnly? date, DateOnly today)
+    {
+        if (date > today)
+        {
+            throw new DateInFutureException();
+        }
     }
 
     private static DateOnly GetDayInVietnam(DateTimeOffset time)

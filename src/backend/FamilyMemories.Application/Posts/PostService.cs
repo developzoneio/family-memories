@@ -1,11 +1,13 @@
+using FamilyMemories.Application.Access;
+using FamilyMemories.Application.Photos;
 using FamilyMemories.Domain.Posts;
 
 namespace FamilyMemories.Application.Posts;
 
 /// <summary>
-/// Makes and reads posts (SPEC-007 US-701, US-702; plan §5).
+/// Makes, reads, changes and deletes posts (SPEC-007 US-701 … US-703, US-707; plan §5).
 /// </summary>
-public sealed class PostService(IPostStore store, TimeProvider clock)
+public sealed class PostService(IPhotoStorage storage, IPostStore store, TimeProvider clock)
 {
     public const int PAGE_SIZE = 10;
 
@@ -55,6 +57,51 @@ public sealed class PostService(IPostStore store, TimeProvider clock)
         var shown = posts.Take(PAGE_SIZE).ToList();
         var last = shown[^1].Post;
         return new PostPage(shown, new PostCursor(last.CreatedAt, last.Id));
+    }
+
+    /// <summary>
+    /// Changes the caption and the date (FR-707).
+    /// </summary>
+    /// <exception cref="PostNotFoundException">There is no such post, or it has no photos left.</exception>
+    /// <exception cref="PostForbiddenException">This person is not the author.</exception>
+    /// <exception cref="CaptionTooLongException">The caption has too many characters.</exception>
+    /// <exception cref="DateInFutureException">The date has not begun in Vietnam.</exception>
+    public async Task<PostView> ChangeAsync(
+        Guid id, DateOnly date, string? caption, CurrentMember member, CancellationToken cancellationToken)
+    {
+        var isFound = await store.ChangeAsync(
+            id, post => post.Change(member.Id, date, caption, clock.GetUtcNow()), cancellationToken);
+        if (isFound == false)
+        {
+            throw new PostNotFoundException(id);
+        }
+
+        return await GetAsync(id, member.Id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes the post with its comments and reactions. Its photos stay for their uploader, unless the Admin deletes
+    /// them with the post of a person whose access was revoked (FR-708).
+    /// </summary>
+    /// <exception cref="PostNotFoundException">There is no such post, or it has no photos left.</exception>
+    /// <exception cref="PostForbiddenException">This person may not delete it, or not with its photos.</exception>
+    /// <exception cref="AuthorHasAccessException">The photos should go too, but the author has access.</exception>
+    public async Task DeleteAsync(Guid id, CurrentMember member, bool withPhotos)
+    {
+        var deletedPhotos = await store.DeleteAsync(
+            id,
+            (post, isAuthorRevoked) => post.EnsureDeletableBy(member.Id, member.Role, withPhotos, isAuthorRevoked),
+            withPhotos);
+        if (deletedPhotos is null)
+        {
+            throw new PostNotFoundException(id);
+        }
+
+        // In this order, as for one photo: a photo in the database always has its original
+        foreach (var photo in deletedPhotos)
+        {
+            storage.Delete(photo);
+        }
     }
 
     /// <exception cref="PostNotFoundException">There is no such post, or it has no photos left.</exception>
