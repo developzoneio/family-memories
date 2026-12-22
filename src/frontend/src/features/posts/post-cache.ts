@@ -1,0 +1,44 @@
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+
+import type { Post, PostPage } from '@/api/posts';
+
+/** The posts of Home, part after part. */
+export const POSTS_KEY = ['posts', 'list'] as const;
+
+export function postKey(id: string) {
+  return ['posts', 'one', id] as const;
+}
+
+/** Puts a newer copy of a post wherever the page shows it, without loading the list again. */
+export function replacePost(queryClient: QueryClient, fresh: Post) {
+  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) =>
+    mapPages(before, (posts) =>
+      posts.map((post) => (post.id === fresh.id ? fresh : post)),
+    ),
+  );
+  queryClient.setQueryData<Post>(postKey(fresh.id), (before) =>
+    before === undefined ? undefined : fresh,
+  );
+}
+
+/** Takes a post that is gone out of the list; its own page finds out by asking again. */
+export function removePost(queryClient: QueryClient, id: string) {
+  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) =>
+    mapPages(before, (posts) => posts.filter((post) => post.id !== id)),
+  );
+  void queryClient.invalidateQueries({ queryKey: postKey(id) });
+}
+
+function mapPages(
+  data: InfiniteData<PostPage> | undefined,
+  change: (posts: Post[]) => Post[],
+): InfiniteData<PostPage> | undefined {
+  if (data === undefined) {
+    return undefined;
+  }
+
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({ ...page, posts: change(page.posts) })),
+  };
+}

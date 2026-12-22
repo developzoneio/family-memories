@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import {
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useNavigate,
+} from 'react-router';
 
 import { AppShell } from '@/components/layout/AppShell';
 import { UploadActivity } from '@/features/photos/upload-activity';
@@ -49,6 +54,8 @@ export function SessionGate() {
       >
         <Outlet context={session} />
       </AppShell>
+      {/* Going back to a list returns to the place where the person left it (plan §7) */}
+      <ScrollRestoration />
     </UploadActivity>
   );
 }

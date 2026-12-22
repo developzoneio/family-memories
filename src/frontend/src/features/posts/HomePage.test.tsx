@@ -143,6 +143,7 @@ describe('Home', () => {
 
   it('shows photos in progress and photos that failed', async () => {
     const api = new FakeApi();
+    api.photos = [{ id: 'mine-1', state: 'Failed', width: null, height: null }];
     api.posts = [
       fakePost({
         id: 'mine',

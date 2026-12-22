@@ -16,14 +16,29 @@
     "members": "Thành viên",
     "comingSoon": "Sắp ra mắt"
   },
-  "home": {
-    "title": "Chào mừng đến với Family Memories",
-    "description": "Album và dòng thời gian đang được xây dựng và sẽ sớm ra mắt."
-  },
-  "apiStatus": {
-    "checking": "Đang kiểm tra kết nối máy chủ…",
-    "available": "Máy chủ đang hoạt động bình thường.",
-    "unavailable": "Chưa kết nối được máy chủ. Vui lòng thử lại sau."
+  "posts": {
+    "title": "Bài đăng của cả nhà",
+    "loading": "Đang tải bài đăng…",
+    "loadFailed": "Chưa tải được bài đăng. Vui lòng kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "empty": "Chưa có bài đăng nào.",
+    "loadMore": "Xem thêm bài đăng",
+    "loadingMore": "Đang tải thêm…",
+    "postLabel": "Bài đăng của {{author}}",
+    "postedAt": {
+      "today": "Hôm nay lúc {{time}}",
+      "yesterday": "Hôm qua lúc {{time}}",
+      "earlier": "{{date}} lúc {{time}}"
+    },
+    "postDate": "Ngày {{date}}",
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn",
+    "photoLabel": "Ảnh {{position}}",
+    "openPhotoWithRest": "Mở {{photo}}, còn {{count}} ảnh nữa",
+    "morePhotos": "+{{count}}",
+    "postTitle": "Bài đăng",
+    "gone": "Bài đăng này không còn nữa.",
+    "backHome": "Về Trang chủ"
   },
   "session": {
     "loading": "Đang mở Family Memories…",

@@ -10,7 +10,7 @@ import {
 
 const photoState = z.enum(['Processing', 'Ready', 'Failed']);
 const storedPhoto = z.object({ id: z.string(), state: photoState });
-const photo = storedPhoto.extend({
+export const photoSchema = storedPhoto.extend({
   width: z.number().nullable(),
   height: z.number().nullable(),
 });
@@ -21,7 +21,7 @@ const storage = z.object({
   level: z.enum(['Enough', 'Low', 'Stopped']),
 });
 
-export type Photo = z.infer<typeof photo>;
+export type Photo = z.infer<typeof photoSchema>;
 
 const refusalCodes = z.enum([
   'photo_missing',
@@ -65,7 +65,10 @@ export function uploadPhoto(
 }
 
 export async function listPhotos(signal: AbortSignal): Promise<Photo[]> {
-  return readJson(await httpGet('/api/photos/mine', signal), z.array(photo));
+  return readJson(
+    await httpGet('/api/photos/mine', signal),
+    z.array(photoSchema),
+  );
 }
 
 export function renditionUrl(id: string, size: 'small' | 'large') {
