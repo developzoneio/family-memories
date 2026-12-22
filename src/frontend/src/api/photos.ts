@@ -10,7 +10,7 @@ import {
 
 const photoState = z.enum(['Processing', 'Ready', 'Failed']);
 const storedPhoto = z.object({ id: z.string(), state: photoState });
-const photo = storedPhoto.extend({
+export const photoSchema = storedPhoto.extend({
   width: z.number().nullable(),
   height: z.number().nullable(),
 });
@@ -21,7 +21,14 @@ const storage = z.object({
   level: z.enum(['Enough', 'Low', 'Stopped']),
 });
 
-export type Photo = z.infer<typeof photo>;
+// "Ảnh của tôi" also says which post a photo is in (SPEC-007 plan §5)
+const myPhoto = photoSchema.extend({
+  postId: z.string().nullable(),
+  postPhotoCount: z.number().int().nonnegative(),
+});
+
+export type Photo = z.infer<typeof photoSchema>;
+export type MyPhoto = z.infer<typeof myPhoto>;
 
 const refusalCodes = z.enum([
   'photo_missing',
@@ -64,8 +71,8 @@ export function uploadPhoto(
   return httpUpload('/api/photos', form, storedPhoto, onProgress, signal);
 }
 
-export async function listPhotos(signal: AbortSignal): Promise<Photo[]> {
-  return readJson(await httpGet('/api/photos/mine', signal), z.array(photo));
+export async function listPhotos(signal: AbortSignal): Promise<MyPhoto[]> {
+  return readJson(await httpGet('/api/photos/mine', signal), z.array(myPhoto));
 }
 
 export function renditionUrl(id: string, size: 'small' | 'large') {

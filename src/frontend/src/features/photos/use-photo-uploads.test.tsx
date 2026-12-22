@@ -20,7 +20,7 @@ function jpeg(name: string) {
 function renderUploads(api = new FakeApi()) {
   api.session = MEMBER;
   serve(api);
-  const onSent = vi.fn<(photoId: string) => void>();
+  const onSent = vi.fn<(photoId: string, jobId: number) => void>();
   const queryClient = createQueryClient({ retryDelay: 0 });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Providers queryClient={queryClient}>{children}</Providers>
@@ -43,6 +43,17 @@ describe('the upload queue', () => {
         job.state === 'sent' ? job.photoId : job.state,
       ),
     ).toEqual(expect.arrayContaining(['uploaded-1', 'uploaded-2']));
+  });
+
+  it('names the jobs it adds, in order', async () => {
+    const { result, onSent } = renderUploads();
+    let ids: number[] = [];
+    act(() => {
+      ids = result.current.enqueue([jpeg('a.jpg'), jpeg('b.jpg')]);
+    });
+    expect(ids).toEqual(result.current.jobs.map(({ id }) => id));
+    expect(ids).toHaveLength(2);
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(2));
   });
 
   it('leaves a failed photo out, so that trying again sends nothing', async () => {
@@ -70,7 +81,9 @@ describe('the upload queue', () => {
     act(() => result.current.remove(id));
     expect(result.current.jobs).toHaveLength(1);
     release();
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith('uploaded-1'));
+    await waitFor(() =>
+      expect(onSent).toHaveBeenCalledWith('uploaded-1', expect.any(Number)),
+    );
     act(() => result.current.remove(id));
     expect(result.current.jobs[0]).toMatchObject({ state: 'sent' });
   });

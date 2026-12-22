@@ -13,9 +13,14 @@ import { Button } from '@/components/ui/button';
 export function UploadLeaveDialog({
   onStay,
   onLeave,
+  title,
+  warning,
 }: {
   onStay: () => void;
   onLeave: () => void;
+  /** What would be lost; by default, photos that are still being sent. */
+  title?: string;
+  warning?: string;
 }) {
   const { t } = useTranslation();
   const trigger = useRef<HTMLElement | null>(null);
@@ -41,9 +46,9 @@ export function UploadLeaveDialog({
           }
         }}
       >
-        <AlertDialogTitle>{t('photos.leaveTitle')}</AlertDialogTitle>
+        <AlertDialogTitle>{title ?? t('photos.leaveTitle')}</AlertDialogTitle>
         <AlertDialogDescription>
-          {t('photos.leaveWarning')}
+          {warning ?? t('photos.leaveWarning')}
         </AlertDialogDescription>
         <div className="flex flex-wrap justify-end gap-2">
           <AlertDialogCancel asChild>

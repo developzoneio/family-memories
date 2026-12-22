@@ -127,7 +127,7 @@ describe('AdminSignInPage', () => {
     renderApp('/admin', api);
 
     expect(
-      await screen.findByText('Máy chủ đang hoạt động bình thường.'),
+      await screen.findByText('Chưa có bài đăng nào.'),
     ).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe('/'));
     expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument();

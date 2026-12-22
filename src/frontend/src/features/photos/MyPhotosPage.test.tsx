@@ -323,7 +323,7 @@ describe('Admin photo storage', () => {
     api.session = MEMBER;
     renderApp('/admin', api);
     await screen.findByRole('heading', {
-      name: 'Chào mừng đến với Family Memories',
+      name: 'Bài đăng của cả nhà',
     });
     expect(screen.queryByText('Dung lượng ảnh')).not.toBeInTheDocument();
     expect(api.countOf(STORAGE)).toBe(0);

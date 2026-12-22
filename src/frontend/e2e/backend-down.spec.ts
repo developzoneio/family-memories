@@ -31,21 +31,20 @@ test('explains that there is no connection, and opens the app when it is back', 
   api.session = MEMBER;
   await page.getByRole('button', { name: 'Thử lại' }).click();
 
-  await expect(page.getByRole('status')).toHaveText(
-    'Máy chủ đang hoạt động bình thường.',
-  );
+  await expect(page.getByText('Chưa có bài đăng nào.')).toBeVisible();
 });
 
 test('keeps the app usable when the server stops later', async ({ page }) => {
   const api = await simulateApi(page);
   api.session = MEMBER;
-  api.fail('GET /api/health/ready', 503);
+  api.fail('GET /api/posts', 503);
   await page.goto('/');
 
-  await expect(page.getByRole('status')).toHaveText(
-    'Chưa kết nối được máy chủ. Vui lòng thử lại sau.',
+  await expect(page.getByRole('alert')).toHaveText(
+    'Chưa tải được bài đăng. Vui lòng kiểm tra mạng rồi thử lại.',
   );
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
   await expect(
     page.getByRole('navigation').locator('visible=true').first(),
   ).toBeVisible();

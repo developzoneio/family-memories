@@ -8,7 +8,7 @@ import { renderApp } from '@/test/render-app';
 const ME = 'GET /api/access/me';
 const PEOPLE = 'GET /api/admin/people';
 const ASK_FOR_LINK = /người quản lý gửi cho bạn một đường link riêng/;
-const HOME = 'Máy chủ đang hoạt động bình thường.';
+const HOME = 'Chưa có bài đăng nào.';
 const OFFLINE = 'Chưa kết nối được';
 const PERSON: FakePerson = {
   id: 'a',

@@ -16,14 +16,70 @@
     "members": "Thành viên",
     "comingSoon": "Sắp ra mắt"
   },
-  "home": {
-    "title": "Chào mừng đến với Family Memories",
-    "description": "Album và dòng thời gian đang được xây dựng và sẽ sớm ra mắt."
+  "posts": {
+    "title": "Bài đăng của cả nhà",
+    "loading": "Đang tải bài đăng…",
+    "loadFailed": "Chưa tải được bài đăng. Vui lòng kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "empty": "Chưa có bài đăng nào.",
+    "loadMore": "Xem thêm bài đăng",
+    "loadingMore": "Đang tải thêm…",
+    "postLabel": "Bài đăng của {{author}}",
+    "postedAt": {
+      "today": "Hôm nay lúc {{time}}",
+      "yesterday": "Hôm qua lúc {{time}}",
+      "earlier": "{{date}} lúc {{time}}"
+    },
+    "postDate": "Ngày {{date}}",
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn",
+    "photoLabel": "Ảnh {{position}}",
+    "openPhotoWithRest": "Mở {{photo}}, còn {{count}} ảnh nữa",
+    "retryPhotoLabel": "Thử lại ({{photo}})",
+    "morePhotos": "+{{count}}",
+    "postTitle": "Bài đăng",
+    "gone": "Bài đăng này không còn nữa.",
+    "backHome": "Về Trang chủ"
   },
-  "apiStatus": {
-    "checking": "Đang kiểm tra kết nối máy chủ…",
-    "available": "Máy chủ đang hoạt động bình thường.",
-    "unavailable": "Chưa kết nối được máy chủ. Vui lòng thử lại sau."
+  "composer": {
+    "title": "Đăng bài mới",
+    "add": "Thêm ảnh",
+    "chooseFiles": "Chọn tệp ảnh để đăng",
+    "fromMine": "Chọn từ Ảnh của tôi",
+    "chooseTitle": "Chọn từ Ảnh của tôi",
+    "chooseHint": "Ảnh đã đăng và ảnh không xử lý được không hiện ở đây.",
+    "chooseEmpty": "Không còn ảnh nào để chọn.",
+    "addChosen": "Thêm {{count}} ảnh",
+    "close": "Đóng",
+    "chosen": "Ảnh đã chọn",
+    "photoLabel": "Ảnh {{position}}",
+    "removePhoto": "Bỏ ảnh này",
+    "removePhotoLabel": "Bỏ ảnh này ({{photo}})",
+    "retryPhotoLabel": "Thử lại ({{photo}})",
+    "captionLabel": "Chú thích",
+    "counter": "{{count}} / {{max}}",
+    "changeDate": "Đổi ngày",
+    "dateLabel": "Ngày của bài đăng",
+    "post": "Đăng",
+    "posting": "Đang đăng…",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "cancelTitle": "Bỏ bài đăng này?",
+    "cancelWarning": "Ảnh đã chọn và chú thích sẽ bị bỏ. Ảnh đã gửi lên vẫn nằm trong \"Ảnh của tôi\".",
+    "cancelConfirm": "Bỏ bài đăng",
+    "leaveTitle": "Rời trang khi chưa đăng?",
+    "leaveWarning": "Ảnh đã chọn và chú thích sẽ không được giữ lại.",
+    "tooMany": "Mỗi bài đăng có tối đa 20 ảnh.",
+    "posted": "Đã đăng bài.",
+    "alreadyPosted": "Bài đăng này đã được đăng trước đó.",
+    "problems": {
+      "post_photos_invalid": "Bài đăng cần từ 1 đến 20 ảnh, mỗi ảnh một lần.",
+      "caption_too_long": "Chú thích dài quá 2.000 ký tự.",
+      "date_in_future": "Ngày của bài đăng không được sau hôm nay.",
+      "photos_unavailable": "Có ảnh không đăng được nữa, có thể vì đã bị xóa hoặc đã nằm trong bài đăng khác. Hãy bỏ ảnh đó rồi thử lại.",
+      "request_reused": "Bài đăng này đã được đăng trước đó.",
+      "connection": "Chưa đăng được. Vui lòng kiểm tra mạng rồi bấm \"Thử lại\"."
+    }
   },
   "session": {
     "loading": "Đang mở Family Memories…",

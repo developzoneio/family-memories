@@ -1,0 +1,206 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { type Photo, renditionUrl, retryPhoto } from '@/api/photos';
+import type { Post } from '@/api/posts';
+import { useApiAction } from '@/api/use-api-action';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { Button } from '@/components/ui/button';
+import {
+  getRenditionSizes,
+  MY_PHOTOS_KEY,
+  PhotoViewer,
+  type ViewerPhoto,
+} from '@/features/photos';
+import { cn } from '@/lib/utils';
+
+import { replacePost } from './post-cache';
+
+const MAX_TILES = 5;
+// The card is at most as wide as the main column (`max-w-3xl`)
+const WIDE_SIZES = '(min-width: 48rem) 48rem, 100vw';
+
+/** Where each tile goes, by the number of tiles: the first number is its share of a row of six. */
+const LAYOUTS: Record<number, { span: string; aspect: string }[]> = {
+  1: [{ span: 'col-span-6', aspect: 'aspect-4/3' }],
+  2: Array(2).fill({ span: 'col-span-3', aspect: 'aspect-square' }),
+  3: [
+    { span: 'col-span-6', aspect: 'aspect-video' },
+    { span: 'col-span-3', aspect: 'aspect-square' },
+    { span: 'col-span-3', aspect: 'aspect-square' },
+  ],
+  4: Array(4).fill({ span: 'col-span-3', aspect: 'aspect-square' }),
+  5: [
+    { span: 'col-span-3', aspect: 'aspect-square' },
+    { span: 'col-span-3', aspect: 'aspect-square' },
+    ...Array(3).fill({ span: 'col-span-2', aspect: 'aspect-square' }),
+  ],
+};
+
+/** Up to five photos of a post, with "+15" on the last; each opens the viewer among the photos of the post. */
+export function PostPhotos({ post }: { post: Post }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { run, isRunning, error } = useApiAction();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const isReturningFocus = useRef(false);
+
+  useEffect(() => {
+    if (openId === null && isReturningFocus.current) {
+      isReturningFocus.current = false;
+      trigger.current?.focus();
+    }
+  }, [openId]);
+
+  const tiles = post.photos.slice(0, MAX_TILES);
+  const rest = post.photos.length - tiles.length;
+  const layout = LAYOUTS[tiles.length] ?? [];
+  const labelOf = (index: number) =>
+    t('posts.photoLabel', { position: index + 1 });
+  const viewable: ViewerPhoto[] = post.photos.flatMap((photo, index) =>
+    photo.state === 'Ready' ? [{ ...photo, label: labelOf(index) }] : [],
+  );
+
+  function retry(photo: Photo) {
+    void run(() => retryPhoto(photo.id), {
+      onSuccess: () => {
+        replacePost(queryClient, {
+          ...post,
+          photos: post.photos.map((each) =>
+            each.id === photo.id ? { ...each, state: 'Processing' } : each,
+          ),
+        });
+        void queryClient.invalidateQueries({ queryKey: MY_PHOTOS_KEY });
+      },
+    });
+  }
+
+  return (
+    <>
+      <ul className="grid grid-cols-6 gap-1 overflow-hidden rounded-control">
+        {tiles.map((photo, index) => {
+          const label = labelOf(index);
+          const isLast = index === tiles.length - 1 && rest > 0;
+          const { span, aspect } = layout[index] ?? layout[0]!;
+          return (
+            <li
+              key={photo.id}
+              className={cn('relative min-w-0 bg-muted', span, aspect)}
+            >
+              {photo.state === 'Ready' ? (
+                <button
+                  type="button"
+                  aria-label={
+                    isLast
+                      ? t('posts.openPhotoWithRest', {
+                          photo: label,
+                          count: rest,
+                        })
+                      : t('photos.openPhoto', { photo: label })
+                  }
+                  className="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                  onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    setOpenId(photo.id);
+                  }}
+                >
+                  <PhotoImage
+                    photo={photo}
+                    label={label}
+                    isWide={span === 'col-span-6'}
+                  />
+                </button>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 p-2 text-center text-sm text-muted-foreground">
+                  <p>
+                    {photo.state === 'Processing'
+                      ? t('photos.processing')
+                      : t('photos.failed')}
+                  </p>
+                  {photo.state === 'Failed' && post.canEdit && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isRunning}
+                      aria-label={t('posts.retryPhotoLabel', { photo: label })}
+                      onClick={() => retry(photo)}
+                    >
+                      {t('photos.retry')}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {isLast && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 grid place-items-center bg-black/50 text-3xl font-bold text-white"
+                >
+                  {t('posts.morePhotos', { count: rest })}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error !== null && (
+        <ErrorMessage>{t('photos.actionFailed')}</ErrorMessage>
+      )}
+      {openId !== null && (
+        <PhotoViewer
+          photos={viewable}
+          index={Math.max(
+            0,
+            viewable.findIndex(({ id }) => id === openId),
+          )}
+          onClose={() => {
+            isReturningFocus.current = true;
+            setOpenId(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** A photo that fills the card offers both renditions, and the browser chooses; smaller tiles use the small one. */
+function PhotoImage({
+  photo,
+  label,
+  isWide,
+}: {
+  photo: Photo;
+  label: string;
+  isWide: boolean;
+}) {
+  const className = cn(
+    'h-full w-full',
+    isWide ? 'object-contain' : 'object-cover',
+  );
+  if (isWide === false || photo.width === null || photo.height === null) {
+    return (
+      <img
+        src={renditionUrl(photo.id, 'small')}
+        alt={label}
+        loading="lazy"
+        className={className}
+      />
+    );
+  }
+
+  const { small, large } = getRenditionSizes(photo.width, photo.height);
+  const largeUrl = renditionUrl(photo.id, 'large');
+  return (
+    <img
+      src={largeUrl}
+      srcSet={`${renditionUrl(photo.id, 'small')} ${small.width}w, ${largeUrl} ${large.width}w`}
+      sizes={WIDE_SIZES}
+      width={large.width}
+      height={large.height}
+      alt={label}
+      loading="lazy"
+      className={className}
+    />
+  );
+}
