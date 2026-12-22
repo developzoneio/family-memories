@@ -115,6 +115,101 @@ public sealed class PostTests
         Assert.Equal(canDelete, post.CanBeDeletedBy(isAuthor == true ? _authorId : Guid.NewGuid(), role));
     }
 
+    [Fact]
+    public void Change_ByTheAuthor_ChangesAndMarksTheTime()
+    {
+        var post = Create(date: new DateOnly(2029, 5, 1), caption: "Before");
+        var later = _now.AddHours(1);
+
+        post.Change(_authorId, new DateOnly(2029, 6, 2), "  After 🎉\r\n", later);
+
+        Assert.Equal(new DateOnly(2029, 6, 2), post.Date);
+        Assert.Equal("After 🎉", post.Caption);
+        Assert.Equal(later, post.EditedAt);
+    }
+
+    [Fact]
+    public void Change_ToWhatItIs_IsNotAnEdit()
+    {
+        var post = Create(date: new DateOnly(2029, 5, 1), caption: "Same");
+
+        post.Change(_authorId, new DateOnly(2029, 5, 1), " Same \n", _now.AddHours(1));
+
+        Assert.Null(post.EditedAt);
+    }
+
+    [Fact]
+    public void Change_OnlyTheCaptionRemoved_IsAnEdit()
+    {
+        var post = Create(date: new DateOnly(2029, 5, 1), caption: "Gone soon");
+
+        post.Change(_authorId, new DateOnly(2029, 5, 1), " ", _now);
+
+        Assert.Null(post.Caption);
+        Assert.Equal(_now, post.EditedAt);
+    }
+
+    [Fact]
+    public void Change_BySomeoneElse_IsRefusedAndChangesNothing()
+    {
+        var post = Create(date: new DateOnly(2029, 5, 1), caption: "Kept");
+
+        Assert.Throws<PostForbiddenException>(
+            () => post.Change(Guid.NewGuid(), new DateOnly(2029, 6, 2), "Other", _now));
+
+        Assert.Equal(new DateOnly(2029, 5, 1), post.Date);
+        Assert.Equal("Kept", post.Caption);
+        Assert.Null(post.EditedAt);
+    }
+
+    [Fact]
+    public void Change_AgainstARule_IsRefusedAndChangesNothing()
+    {
+        var post = Create(date: new DateOnly(2029, 5, 1), caption: "Kept");
+
+        Assert.Throws<CaptionTooLongException>(
+            () => post.Change(_authorId, new DateOnly(2029, 6, 2), new string('a', 2_001), _now));
+        Assert.Throws<DateInFutureException>(
+            () => post.Change(_authorId, new DateOnly(2030, 1, 2), "Other", _beforeMidnight));
+
+        Assert.Equal(new DateOnly(2029, 5, 1), post.Date);
+        Assert.Equal("Kept", post.Caption);
+        Assert.Null(post.EditedAt);
+    }
+
+    [Fact]
+    public void Change_ToTheNewDayInVietnam_IsAccepted()
+    {
+        var post = Create(date: new DateOnly(2029, 5, 1));
+
+        post.Change(_authorId, new DateOnly(2030, 1, 2), caption: null, _midnight);
+
+        Assert.Equal(new DateOnly(2030, 1, 2), post.Date);
+    }
+
+    [Theory]
+    [InlineData(true, MemberRole.Member, false, false, null)]
+    [InlineData(true, MemberRole.Admin, false, false, null)]
+    [InlineData(false, MemberRole.Admin, false, false, null)]
+    [InlineData(false, MemberRole.Admin, false, true, null)]
+    [InlineData(false, MemberRole.Admin, true, true, null)]
+    [InlineData(false, MemberRole.Member, false, false, typeof(PostForbiddenException))]
+    [InlineData(false, MemberRole.Member, true, true, typeof(PostForbiddenException))]
+    [InlineData(true, MemberRole.Member, true, false, typeof(PostForbiddenException))]
+    [InlineData(true, MemberRole.Member, true, true, typeof(PostForbiddenException))]
+    [InlineData(false, MemberRole.Admin, true, false, typeof(AuthorHasAccessException))]
+    [InlineData(true, MemberRole.Admin, true, false, typeof(AuthorHasAccessException))]
+    public void EnsureDeletableBy_WhoAndWithPhotos_IsAllowedOrRefused(
+        bool isAuthor, MemberRole role, bool withPhotos, bool isAuthorRevoked, Type? refusal)
+    {
+        var post = Create();
+        var memberId = isAuthor == true ? _authorId : Guid.NewGuid();
+
+        var exception = Record.Exception(() => post.EnsureDeletableBy(memberId, role, withPhotos, isAuthorRevoked));
+
+        Assert.Equal(refusal, exception?.GetType());
+    }
+
     private static Post Create(DateOnly? date = null, string? caption = null, DateTimeOffset? now = null)
     {
         return Post.Create(_authorId, Guid.NewGuid(), date, caption, now ?? _now);

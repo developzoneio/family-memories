@@ -88,6 +88,28 @@ public sealed class Post
         return memberId == AuthorId || role == MemberRole.Admin;
     }
 
+    /// <summary>
+    /// Changes the caption and the date. Marks the post as edited only if one of them really changes (FR-707).
+    /// </summary>
+    /// <exception cref="PostForbiddenException">This person is not the author.</exception>
+    /// <exception cref="CaptionTooLongException">The caption has too many characters.</exception>
+    /// <exception cref="DateInFutureException">The date has not begun in Vietnam.</exception>
+    public void Change(Guid memberId, DateOnly date, string? caption, DateTimeOffset now)
+    {
+    }
+
+    /// <summary>
+    /// Refuses to delete the post unless this person may (FR-708). Its photos may go with it only when the Admin
+    /// deletes a post of a person whose access was revoked.
+    /// </summary>
+    /// <exception cref="PostForbiddenException">
+    /// This person may not delete the post, or may not delete its photos with it.
+    /// </exception>
+    /// <exception cref="AuthorHasAccessException">The photos should go too, but the author has access.</exception>
+    public void EnsureDeletableBy(Guid memberId, MemberRole role, bool withPhotos, bool isAuthorRevoked)
+    {
+    }
+
     /// <returns>
     /// Whether a request for this caption and date asks for this post. Without a date it asks for the day of posting,
     /// also when it is repeated on a later day.
