@@ -1,10 +1,9 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
   deletePhoto,
-  listPhotos,
   type Photo,
   renditionUrl,
   retryPhoto,
@@ -13,21 +12,16 @@ import { useApiAction } from '@/api/use-api-action';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
+import { PhotoViewer } from './LazyPhotoViewer';
 import { UploadPhotos } from './UploadPhotos';
-
-const PHOTOS_KEY = ['photos', 'mine'] as const;
+import { MY_PHOTOS_KEY as PHOTOS_KEY, useMyPhotos } from './use-my-photos';
+import type { ViewerPhoto } from './viewer-photo';
 
 export function MyPhotosPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const photos = useQuery({
-    queryKey: PHOTOS_KEY,
-    queryFn: ({ signal }) => listPhotos(signal),
-    refetchInterval: ({ state }) =>
-      state.data?.some((photo) => photo.state === 'Processing') ? 3000 : false,
-  });
+  const photos = useMyPhotos();
   const { run, isRunning, error } = useApiAction();
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -36,6 +30,7 @@ export function MyPhotosPage() {
     photo: Photo;
     label: string;
   } | null>(null);
+  const isReturningFocus = useRef(false);
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: PHOTOS_KEY });
@@ -54,9 +49,32 @@ export function MyPhotosPage() {
 
   function restoreFocus(event: Event) {
     event.preventDefault();
+    focusTrigger();
+  }
+
+  function focusTrigger() {
     if (trigger.current?.isConnected) trigger.current.focus();
     else heading.current?.focus();
   }
+
+  useEffect(() => {
+    if (dialog === null && isReturningFocus.current) {
+      isReturningFocus.current = false;
+      focusTrigger();
+    }
+  }, [dialog]);
+
+  function closeViewer() {
+    isReturningFocus.current = true;
+    setDialog(null);
+  }
+
+  // The viewer moves among the photos that can be shown, keeping the names they have in the list
+  const viewable: ViewerPhoto[] = (photos.data ?? []).flatMap((photo, index) =>
+    photo.state === 'Ready'
+      ? [{ ...photo, label: t('photos.photoLabel', { position: index + 1 }) }]
+      : [],
+  );
 
   return (
     <div className="space-y-6">
@@ -176,21 +194,14 @@ export function MyPhotosPage() {
         />
       )}
       {dialog?.kind === 'view' && (
-        <Dialog open onOpenChange={() => setDialog(null)}>
-          <DialogContent
-            aria-describedby={undefined}
-            closeLabel={t('photos.close')}
-            onCloseAutoFocus={restoreFocus}
-            className="inset-0 grid h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 place-items-center rounded-none border-0 bg-viewer p-4 pt-14 text-white [&>button]:text-white [&>button:hover]:bg-white/15"
-          >
-            <DialogTitle className="sr-only">{dialog.label}</DialogTitle>
-            <img
-              src={renditionUrl(dialog.photo.id, 'large')}
-              alt={dialog.label}
-              className="max-h-[calc(100dvh-4.5rem)] max-w-full object-contain"
-            />
-          </DialogContent>
-        </Dialog>
+        <PhotoViewer
+          photos={viewable}
+          index={Math.max(
+            0,
+            viewable.findIndex(({ id }) => id === dialog.photo.id),
+          )}
+          onClose={closeViewer}
+        />
       )}
     </div>
   );

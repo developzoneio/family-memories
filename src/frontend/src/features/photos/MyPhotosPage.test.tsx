@@ -203,13 +203,15 @@ describe('the gallery', () => {
     );
     const open = screen.getByRole('button', { name: 'Mở Ảnh 2' });
     await user.click(open);
-    const viewer = screen.getByRole('dialog', { name: 'Ảnh 2' });
-    expect(within(viewer).getByRole('img')).toHaveAttribute(
+    const viewer = await screen.findByRole('dialog', {
+      name: 'Trình xem ảnh',
+    });
+    expect(within(viewer).getByRole('img', { name: 'Ảnh 2' })).toHaveAttribute(
       'src',
-      '/api/photos/ready/large',
+      expect.stringMatching(/^\/api\/photos\/ready\/(small|large)$/),
     );
     await user.keyboard('{Escape}');
-    expect(open).toHaveFocus();
+    await waitFor(() => expect(open).toHaveFocus());
     await user.click(screen.getByRole('button', { name: 'Thử lại' }));
     await waitFor(() =>
       expect(
