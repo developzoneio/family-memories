@@ -91,14 +91,7 @@ export function httpUpload<T>(
     request.addEventListener('load', () => {
       const content: unknown = request.response;
       if (request.status < 200 || request.status >= 300) {
-        const code =
-          typeof content === 'object' &&
-          content !== null &&
-          'code' in content &&
-          typeof content.code === 'string'
-            ? content.code
-            : undefined;
-        reject(new HttpError(request.status, code));
+        reject(new HttpError(request.status, readCode(content)));
         return;
       }
 
@@ -155,8 +148,28 @@ async function send(
   }
 
   if (response.ok === false) {
-    throw new HttpError(response.status);
+    throw new HttpError(response.status, await readRefusalCode(response));
   }
 
   return response;
+}
+
+/** The code of a refusal, when its content is Problem Details with one. Anything else of the content is dropped. */
+async function readRefusalCode(
+  response: Response,
+): Promise<string | undefined> {
+  try {
+    return readCode(await response.json());
+  } catch {
+    return undefined;
+  }
+}
+
+function readCode(content: unknown): string | undefined {
+  return typeof content === 'object' &&
+    content !== null &&
+    'code' in content &&
+    typeof content.code === 'string'
+    ? content.code
+    : undefined;
 }

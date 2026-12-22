@@ -61,14 +61,14 @@ export function usePhotoUploads(onSent: (photoId: string) => void) {
         return;
       }
 
-      await uploadPhoto(
+      const stored = await uploadPhoto(
         file,
         (percent) => show({ ...label, state: 'sending', percent }),
         signal,
       );
       if (!signal.aborted) {
-        show({ ...label, state: 'sent', photoId: '' });
-        onSent('');
+        show({ ...label, state: 'sent', photoId: stored.id });
+        onSent(stored.id);
       }
     } catch (error) {
       if (!signal.aborted) {
@@ -131,9 +131,13 @@ export function usePhotoUploads(onSent: (photoId: string) => void) {
     start();
   }
 
-  // Stub for the tests of T7-201
+  /** Leaves out a photo that failed or still waits ("Bỏ ảnh này"). A photo being sent or already sent stays. */
   function remove(id: number) {
-    void id;
+    const current = queue.current;
+    const waiting = current.pending.findIndex((item) => item.id === id);
+    if (current.failed.delete(id) === false && waiting < 0) return;
+    if (waiting >= 0) current.pending.splice(waiting, 1);
+    setJobs((before) => before.filter((job) => job.id !== id));
   }
 
   const activeCount = jobs.filter(

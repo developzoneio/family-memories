@@ -25,7 +25,11 @@ export function UploadPhotos({
   const [oversized, setOversized] = useState<string[]>([]);
   const hasPending = activeCount > 0;
   const setUploadActive = useContext(UploadActivity);
-  const blocker = useBlocker(hasPending);
+  // Only leaving the page interrupts the upload. The viewer adds an entry on the same address, which is allowed.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      hasPending && currentLocation.pathname !== nextLocation.pathname,
+  );
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
     accept: PHOTO_TYPES,
     maxSize: MAX_PHOTO_BYTES,
