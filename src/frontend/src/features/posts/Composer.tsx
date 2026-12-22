@@ -104,7 +104,8 @@ export function Composer({ onFinished, onCancel }: ComposerProps) {
         multiple
         accept={ACCEPT}
         tabIndex={-1}
-        className="sr-only"
+        // Reached through "Thêm ảnh", as in "Ảnh của tôi"
+        className="hidden"
         aria-label={t('composer.chooseFiles')}
         onChange={(event) => {
           chooseFiles(Array.from(event.target.files ?? []));
