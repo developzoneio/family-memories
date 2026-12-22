@@ -20,7 +20,7 @@ function jpeg(name: string) {
 function renderUploads(api = new FakeApi()) {
   api.session = MEMBER;
   serve(api);
-  const onSent = vi.fn<(photoId: string) => void>();
+  const onSent = vi.fn<(photoId: string, jobId: number) => void>();
   const queryClient = createQueryClient({ retryDelay: 0 });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Providers queryClient={queryClient}>{children}</Providers>
@@ -81,7 +81,9 @@ describe('the upload queue', () => {
     act(() => result.current.remove(id));
     expect(result.current.jobs).toHaveLength(1);
     release();
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith('uploaded-1'));
+    await waitFor(() =>
+      expect(onSent).toHaveBeenCalledWith('uploaded-1', expect.any(Number)),
+    );
     act(() => result.current.remove(id));
     expect(result.current.jobs[0]).toMatchObject({ state: 'sent' });
   });

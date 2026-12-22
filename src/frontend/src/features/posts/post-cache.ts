@@ -21,6 +21,22 @@ export function replacePost(queryClient: QueryClient, fresh: Post) {
   );
 }
 
+/** Puts the person's own new post at the top of the loaded list at once (plan §7). */
+export function addPost(queryClient: QueryClient, made: Post) {
+  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) => {
+    if (before === undefined) {
+      return undefined;
+    }
+
+    const [first, ...rest] = before.pages;
+    const others = (first?.posts ?? []).filter(({ id }) => id !== made.id);
+    return {
+      ...before,
+      pages: [{ posts: [made, ...others], next: first?.next ?? null }, ...rest],
+    };
+  });
+}
+
 /** Takes a post that is gone out of the list; its own page finds out by asking again. */
 export function removePost(queryClient: QueryClient, id: string) {
   queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) =>

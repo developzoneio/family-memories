@@ -42,6 +42,11 @@ export function formatDay(day: string): string {
   return `${date}/${month}/${year}`;
 }
 
+/** Today in Vietnam, `yyyy-MM-dd`: the latest date a post can have (plan §4). */
+export function vietnamToday(): string {
+  return vietnamDay(new Date());
+}
+
 function vietnamDay(moment: Date): string {
   return new Date(moment.getTime() + VIETNAM_OFFSET_MS)
     .toISOString()

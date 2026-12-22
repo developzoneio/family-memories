@@ -1,16 +1,24 @@
-import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 
+import { Composer } from './Composer';
+import { addPost, POSTS_KEY } from './post-cache';
 import { PostCard } from './PostCard';
+import type { ComposerResult } from './use-composer';
 import { usePosts } from './use-posts';
 
 /** Home: the posts of the whole family, newest first; older ones load near the end (FR-705). */
 export function HomePage() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const posts = usePosts();
+  // A new round gives an empty composer, with its own upload queue
+  const [round, setRound] = useState(0);
+  const [notice, setNotice] = useState<ComposerResult['kind'] | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const {
     data,
@@ -46,9 +54,27 @@ export function HomePage() {
     return () => observer.disconnect();
   }, [hasNextPage, isFetchNextPageError, fetchNextPage, pageCount]);
 
+  function finish(result: ComposerResult) {
+    if (result.kind === 'posted') {
+      addPost(queryClient, result.post);
+    } else {
+      // The post exists, but this page has not seen it
+      void queryClient.invalidateQueries({ queryKey: POSTS_KEY });
+    }
+    setNotice(result.kind);
+    setRound((before) => before + 1);
+  }
+
+  function cancel() {
+    setNotice(null);
+    setRound((before) => before + 1);
+  }
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('posts.title')}</h1>
+      <Composer key={round} onFinished={finish} onCancel={cancel} />
+      {notice !== null && <p role="status">{t(`composer.${notice}`)}</p>}
       {posts.isPending && <p role="status">{t('posts.loading')}</p>}
       {posts.isError && data === undefined && (
         <div className="flex flex-wrap items-center gap-3">

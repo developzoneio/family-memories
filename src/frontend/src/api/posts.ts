@@ -1,6 +1,6 @@
 import { z } from '@/lib/zod';
 
-import { HttpError, httpGet, readJson } from './http-client';
+import { HttpError, httpGet, httpSend, readJson } from './http-client';
 import { photoSchema } from './photos';
 
 const post = z.object({
@@ -41,6 +41,60 @@ export async function getPost(id: string, signal: AbortSignal): Promise<Post> {
     await httpGet(`/api/posts/${encodeURIComponent(id)}`, signal),
     post,
   );
+}
+
+export type NewPost = {
+  /** The same one when the request is repeated (DEC-705). */
+  requestId: string;
+  photoIds: string[];
+  caption: string | null;
+  /** Only if the person chose one. */
+  date: string | null;
+};
+
+/** Makes a post. The same request ID with the same content answers with the post that exists. */
+export async function createPost({
+  requestId,
+  photoIds,
+  caption,
+  date,
+}: NewPost): Promise<Post> {
+  const body: Record<string, string | string[]> = { requestId, photoIds };
+  if (caption !== null) {
+    body.caption = caption;
+  }
+  if (date !== null) {
+    body.date = date;
+  }
+
+  return readJson(await httpSend('POST', '/api/posts', body), post);
+}
+
+const postRefusalCodes = z.enum([
+  'post_photos_invalid',
+  'caption_too_long',
+  'date_in_future',
+  'photos_unavailable',
+  'request_reused',
+]);
+
+export type PostProblem = z.infer<typeof postRefusalCodes> | 'connection';
+
+/** What to tell the person about a post that was not made. Anything without a known code is a connection problem. */
+export function getPostProblem(error: unknown): PostProblem {
+  if (error instanceof HttpError) {
+    const result = postRefusalCodes.safeParse(error.code);
+    if (result.success) {
+      return result.data;
+    }
+  }
+
+  return 'connection';
+}
+
+/** The API refused the request, so nothing was saved and repeating it would not help. */
+export function isDefiniteRefusal(error: unknown): boolean {
+  return error instanceof HttpError && error.status < 500;
 }
 
 /** The post was deleted, or never existed. */

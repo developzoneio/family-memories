@@ -21,7 +21,10 @@ type Pending = { id: number; file: File };
 const UPLOAD_SLOTS = 2;
 
 /** Absorb each file's outcome separately. Only pending and retryable files are kept in memory. */
-export function usePhotoUploads(onSent: (photoId: string) => void) {
+/** `onSent` receives the ID of the stored photo, and the ID of its job from `enqueue`. */
+export function usePhotoUploads(
+  onSent: (photoId: string, jobId: number) => void,
+) {
   const queryClient = useQueryClient();
   const [jobs, setJobs] = useState<Job[]>([]);
   const nextId = useRef(0);
@@ -68,7 +71,7 @@ export function usePhotoUploads(onSent: (photoId: string) => void) {
       );
       if (!signal.aborted) {
         show({ ...label, state: 'sent', photoId: stored.id });
-        onSent(stored.id);
+        onSent(stored.id, id);
       }
     } catch (error) {
       if (!signal.aborted) {
@@ -120,7 +123,7 @@ export function usePhotoUploads(onSent: (photoId: string) => void) {
       })),
     ]);
     start();
-    return [];
+    return batch.map(({ id }) => id);
   }
 
   function retry(id: number) {
