@@ -1,8 +1,7 @@
 using System.Security.Claims;
+using FamilyMemories.Api.Access;
 using FamilyMemories.Api.Security;
-using FamilyMemories.Application.Access;
 using FamilyMemories.Application.Photos;
-using FamilyMemories.Domain.Access;
 using FamilyMemories.Domain.Photos;
 using Microsoft.AspNetCore.Mvc;
 
@@ -54,16 +53,18 @@ public static class PhotoEndpointExtensions
         var form = await PhotoForm.OpenAsync(request, cancellationToken);
         using var incoming = await photos.ReceiveAsync(form.Photo, cancellationToken);
         await form.EndAsync(cancellationToken);
-        var photo = await photos.StoreAsync(incoming, GetMember(user).Id);
+        var photo = await photos.StoreAsync(incoming, user.GetMember().Id);
         wakeup.Notify();
         return Results.Created((string?)null, new StoredPhotoResponse(photo.Id, photo.State.ToString()));
     }
 
-    private static async Task<IEnumerable<PhotoResponse>> ListMineAsync(
+    private static async Task<IEnumerable<MyPhotoResponse>> ListMineAsync(
         ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
     {
-        var mine = await photos.ListMineAsync(GetMember(user).Id, cancellationToken);
-        return mine.Select(photo => new PhotoResponse(photo.Id, photo.State.ToString(), photo.Width, photo.Height));
+        var mine = await photos.ListMineAsync(user.GetMember().Id, cancellationToken);
+        return mine.Select(row => new MyPhotoResponse(
+            row.Photo.Id, row.Photo.State.ToString(), row.Photo.Width, row.Photo.Height, row.PostId,
+            row.PostPhotoCount));
     }
 
     private static Task<IResult> GetSmallAsync(
@@ -82,7 +83,7 @@ public static class PhotoEndpointExtensions
         Guid id, RenditionSize size, ClaimsPrincipal user, HttpContext context, PhotoService photos,
         CancellationToken cancellationToken)
     {
-        var rendition = await photos.OpenRenditionAsync(id, size, GetMember(user).Id, cancellationToken);
+        var rendition = await photos.OpenRenditionAsync(id, size, user.GetMember().Id, cancellationToken);
 
         // A rendition never changes under the same address
         context.AllowCaching();
@@ -93,23 +94,30 @@ public static class PhotoEndpointExtensions
         Guid id, ClaimsPrincipal user, PhotoService photos, PhotoRenditionWakeup wakeup,
         CancellationToken cancellationToken)
     {
-        await photos.RetryAsync(id, GetMember(user), cancellationToken);
+        await photos.RetryAsync(id, user.GetMember(), cancellationToken);
         wakeup.Notify();
         return Results.NoContent();
     }
 
+    /// <param name="expected">
+    /// What the page warned: <c>unposted</c> (also when missing), <c>posted</c> or <c>last</c>.
+    /// </param>
     private static async Task<IResult> DeleteAsync(
-        Guid id, ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
+        Guid id, string? expected, ClaimsPrincipal user, PhotoService photos, CancellationToken cancellationToken)
     {
-        await photos.DeleteAsync(id, GetMember(user), cancellationToken);
-        return Results.NoContent();
-    }
+        PhotoWarning? warning = expected switch
+        {
+            null or "unposted" => PhotoWarning.Unposted,
+            "posted" => PhotoWarning.Posted,
+            "last" => PhotoWarning.Last,
+            _ => null,
+        };
+        if (warning is null)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+        }
 
-    private static CurrentMember GetMember(ClaimsPrincipal user)
-    {
-        return new CurrentMember(
-            Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            user.FindFirstValue(ClaimTypes.Name)!,
-            Enum.Parse<MemberRole>(user.FindFirstValue(ClaimTypes.Role)!));
+        await photos.DeleteAsync(id, warning.Value, user.GetMember(), cancellationToken);
+        return Results.NoContent();
     }
 }

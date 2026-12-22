@@ -4,6 +4,7 @@ using FamilyMemories.Api.Errors;
 using FamilyMemories.Api.Frontend;
 using FamilyMemories.Api.Health;
 using FamilyMemories.Api.Photos;
+using FamilyMemories.Api.Posts;
 using FamilyMemories.Api.Security;
 using FamilyMemories.Infrastructure;
 
@@ -21,10 +22,15 @@ if (string.IsNullOrEmpty(secretsDirectory) == false)
     builder.Configuration.AddKeyPerFile(secretsDirectory, optional: true);
 }
 
+// Uploads have a limit of their own
+builder.WebHost.ConfigureKestrel(options =>
+    options.Limits.MaxRequestBodySize = SecurityExtensions.MAX_REQUEST_BYTES);
+
 builder.Services.AddInfrastructure();
 builder.Services.AddHealthEndpoints();
 builder.Services.AddAccess();
 builder.Services.AddPhotos();
+builder.Services.AddPosts();
 
 // Errors are RFC 9457 Problem Details; unknown exceptions become HTTP 500 without details (API-05, ERR-02)
 builder.Services.AddProblemDetails();
@@ -77,6 +83,7 @@ app.MapHealthEndpoints();
 app.MapAccessEndpoints();
 app.MapAdminEndpoints();
 app.MapPhotoEndpoints();
+app.MapPostEndpoints();
 
 app.Run();
 return 0;

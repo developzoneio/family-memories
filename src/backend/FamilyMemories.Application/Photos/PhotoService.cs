@@ -64,8 +64,8 @@ public sealed class PhotoService(
         return photo;
     }
 
-    /// <returns>The photos of this person, newest first.</returns>
-    public Task<IReadOnlyList<Photo>> ListMineAsync(Guid uploaderId, CancellationToken cancellationToken)
+    /// <returns>The photos of this person, newest first, each with the post it is in.</returns>
+    public Task<IReadOnlyList<MyPhoto>> ListMineAsync(Guid uploaderId, CancellationToken cancellationToken)
     {
         return store.ListByUploaderAsync(uploaderId, cancellationToken);
     }
@@ -106,11 +106,19 @@ public sealed class PhotoService(
         await store.RetryAsync(id, clock.GetUtcNow(), cancellationToken);
     }
 
+    /// <summary>
+    /// Deletes the photo for good. A posted photo goes from its post, and the last photo takes its post along
+    /// (SPEC-007 FR-709).
+    /// </summary>
+    /// <param name="expected">What the page warned: the deletion goes ahead only if that is still true.</param>
     /// <exception cref="PhotoNotFoundException">
     /// There is no such photo, or it belongs to someone else and this person is not the Admin.
     /// </exception>
-    public async Task DeleteAsync(Guid id, CurrentMember member, CancellationToken cancellationToken)
+    /// <exception cref="PhotoChangedException">The warning is no longer true. Nothing was deleted.</exception>
+    public async Task DeleteAsync(
+        Guid id, PhotoWarning expected, CurrentMember member, CancellationToken cancellationToken)
     {
+        // The uploader of a photo never changes, so this needs no lock
         var photo = await store.FindAsync(id, cancellationToken);
         if (photo is null || (photo.UploaderId != member.Id && member.Role != MemberRole.Admin))
         {
@@ -118,7 +126,11 @@ public sealed class PhotoService(
         }
 
         // In this order: a photo in the database always has its original
-        await store.DeleteAsync(id);
+        if (await store.DeleteAsync(id, expected) == false)
+        {
+            throw new PhotoNotFoundException(id);
+        }
+
         storage.Delete(photo);
     }
 

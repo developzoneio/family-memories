@@ -46,6 +46,10 @@ public sealed class ClosedByDefaultTests : IDisposable
         var addresses = routes.Select(route => route.Address).ToList();
         Assert.Contains(Device.ME_PATH, addresses);
         Assert.Contains("/api/photos/{id}/large", addresses);
+        Assert.Contains((HttpMethod.Get, "/api/posts/"), routes);
+        Assert.Contains((HttpMethod.Get, "/api/posts/{id}"), routes);
+        Assert.Contains((HttpMethod.Patch, "/api/posts/{id}"), routes);
+        Assert.Contains((HttpMethod.Delete, "/api/posts/{id}"), routes);
         Assert.Empty(_publicRoutes.Except(addresses));
         foreach (var (method, address) in routes.Where(route => _publicRoutes.Contains(route.Address) == false))
         {

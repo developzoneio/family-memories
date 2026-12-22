@@ -16,15 +16,13 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
 {
     private const string NOT_CACHED = "no-store";
 
-    private static readonly byte[] _small = [1, 2, 3];
-    private static readonly byte[] _large = [4, 5, 6, 7];
-
     private readonly MigratedDatabase _database;
     private readonly TestClock _clock = new();
     private readonly ApiFactory _factory;
     private readonly People _people;
     private readonly Uploads _uploads;
     private readonly TestPosts _posts;
+    private readonly ReadyPhotos _ready;
 
     public StoredPhotoTests(MigratedDatabase database)
     {
@@ -37,6 +35,7 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
         _people = new People(database, _clock);
         _uploads = new Uploads(_factory, _people);
         _posts = new TestPosts(database, _clock);
+        _ready = new ReadyPhotos(_factory, _uploads, database);
     }
 
     public void Dispose()
@@ -304,8 +303,8 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
         using var small = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/small");
         using var large = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/large");
 
-        await AssertRenditionAsync(small, _small);
-        await AssertRenditionAsync(large, _large);
+        await AssertRenditionAsync(small, _ready.Small);
+        await AssertRenditionAsync(large, _ready.Large);
     }
 
     /// <summary>
@@ -347,20 +346,9 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
         Assert.Equal(content, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
-    private async Task<Guid> StoreReadyAsync(Device device)
+    private Task<Guid> StoreReadyAsync(Device device)
     {
-        var id = await _uploads.StoreAsync(device, TestPhotos.Instance.CreateJpeg());
-        var folder = Path.Combine(_factory.PhotoFolder, "renditions", "2030", "01");
-        Directory.CreateDirectory(folder);
-        await File.WriteAllBytesAsync(
-            Path.Combine(folder, $"{id}-s.webp"), _small, TestContext.Current.CancellationToken);
-        await File.WriteAllBytesAsync(
-            Path.Combine(folder, $"{id}-l.webp"), _large, TestContext.Current.CancellationToken);
-        await using var context = _database.CreateContext();
-        await context.Database.ExecuteSqlAsync(
-            $"UPDATE photos SET state = 'Ready', next_attempt_at = NULL WHERE id = {id}",
-            TestContext.Current.CancellationToken);
-        return id;
+        return _ready.StoreAsync(device);
     }
 
     private async Task<Guid> StoreFailedAsync(Device device)

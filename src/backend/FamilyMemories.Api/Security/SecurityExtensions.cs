@@ -12,6 +12,11 @@ public static class SecurityExtensions
     /// </summary>
     public const string CHANGE_HEADER = "X-Family-Memories";
 
+    /// <summary>
+    /// What a request may hold, unless its route says otherwise (SPEC-007 plan §5).
+    /// </summary>
+    public const int MAX_REQUEST_BYTES = 65_536;
+
     private const string API_PATH = "/api";
 
     private const string NOT_CACHED = "no-store";
