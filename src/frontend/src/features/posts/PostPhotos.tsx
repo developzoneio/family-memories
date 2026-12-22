@@ -124,6 +124,7 @@ export function PostPhotos({ post }: { post: Post }) {
                       type="button"
                       variant="outline"
                       disabled={isRunning}
+                      aria-label={t('posts.retryPhotoLabel', { photo: label })}
                       onClick={() => retry(photo)}
                     >
                       {t('photos.retry')}

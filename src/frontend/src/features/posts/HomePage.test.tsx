@@ -172,11 +172,14 @@ describe('Home', () => {
     ).toBeInTheDocument();
     // Only the uploader can try again (FR-704)
     expect(
-      within(other).queryByRole('button', { name: 'Thử lại' }),
+      within(other).queryByRole('button', { name: /^Thử lại/ }),
     ).not.toBeInTheDocument();
 
     const mine = await findPost(MEMBER.name);
-    await user.click(within(mine).getByRole('button', { name: 'Thử lại' }));
+    // Named with its photo, so that it is not mistaken for another "Thử lại" on the page
+    await user.click(
+      within(mine).getByRole('button', { name: 'Thử lại (Ảnh 1)' }),
+    );
     expect(api.countOf('POST /api/photos/mine-1/retry')).toBe(1);
     expect(await within(mine).findByText('Đang xử lý')).toBeInTheDocument();
   });

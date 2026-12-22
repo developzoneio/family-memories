@@ -35,6 +35,7 @@
     "showLess": "Thu gọn",
     "photoLabel": "Ảnh {{position}}",
     "openPhotoWithRest": "Mở {{photo}}, còn {{count}} ảnh nữa",
+    "retryPhotoLabel": "Thử lại ({{photo}})",
     "morePhotos": "+{{count}}",
     "postTitle": "Bài đăng",
     "gone": "Bài đăng này không còn nữa.",
