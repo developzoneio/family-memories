@@ -105,7 +105,7 @@ export function usePhotoUploads(onSent: (photoId: string) => void) {
     }
   }
 
-  function enqueue(files: File[]) {
+  function enqueue(files: File[]): number[] {
     const batch = files.map((file) => ({ id: nextId.current++, file }));
     queue.current.pending.push(...batch);
     setJobs((before) => [
@@ -120,6 +120,7 @@ export function usePhotoUploads(onSent: (photoId: string) => void) {
       })),
     ]);
     start();
+    return [];
   }
 
   function retry(id: number) {

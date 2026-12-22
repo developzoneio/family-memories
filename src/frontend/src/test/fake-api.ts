@@ -15,6 +15,8 @@ export type FakePhoto = {
   state: 'Processing' | 'Ready' | 'Failed';
   width: number | null;
   height: number | null;
+  /** The post the photo is in, for "Ảnh của tôi". */
+  postId?: string | null;
 };
 
 export type FakePost = {
@@ -52,7 +54,13 @@ export type FakeStorage = {
 export type FakeAnswer = { status: number; body?: unknown };
 
 type Failure =
-  number | FakeAnswer | 'no connection' | 'not the api' | 'not a person';
+  | number
+  | FakeAnswer
+  | 'no connection'
+  | 'not the api'
+  | 'not a person'
+  // The request is handled, but its answer never arrives
+  | 'lost answer';
 
 export const MEMBER: FakeSession = { name: 'Bà Thử', role: 'Member' };
 export const ADMIN: FakeSession = { name: 'quan-tri-thu', role: 'Admin' };
@@ -111,6 +119,12 @@ export class FakeApi {
   readonly #gates = new Map<string, Promise<void>>();
   #codeCount = 0;
   #photoCount = 0;
+  #postCount = 0;
+  /** The content of each post by its request ID, as the API remembers it (DEC-705). */
+  readonly #postRequests = new Map<
+    string,
+    { content: string; postId: string }
+  >();
 
   /**
    * Makes a route fail until `repair` is called, for example `fail('GET /api/access/me', 500)`, or with an answer
@@ -193,7 +207,7 @@ export class FakeApi {
       return failure;
     }
 
-    if (failure !== undefined) {
+    if (typeof failure === 'number') {
       return { status: failure };
     }
 
@@ -212,11 +226,88 @@ export class FakeApi {
       return { status: 404 };
     }
 
-    return this.#answerRoute(
+    if (route === 'POST /api/posts') {
+      const answer = this.#makePost(body);
+      return failure === 'lost answer' ? 'no connection' : answer;
+    }
+
+    const answer = this.#answerRoute(
       route,
       body as Record<string, string> | undefined,
       new URLSearchParams(query),
     );
+    return failure === 'lost answer' ? 'no connection' : answer;
+  }
+
+  /** `POST /api/posts`, with the steps and refusals of plan §5. */
+  #makePost(body: unknown): FakeAnswer {
+    if (this.session === null) {
+      return { status: 401 };
+    }
+
+    const { requestId, photoIds, caption, date } = (body ?? {}) as {
+      requestId?: string;
+      photoIds?: string[];
+      caption?: string;
+      date?: string;
+    };
+    if (typeof requestId !== 'string') {
+      return { status: 400 };
+    }
+
+    const ids = photoIds ?? [];
+    const content = JSON.stringify([ids, caption ?? null, date ?? null]);
+    const earlier = this.#postRequests.get(requestId);
+    if (earlier !== undefined) {
+      const post = this.posts.find(({ id }) => id === earlier.postId);
+      return earlier.content === content && post !== undefined
+        ? { status: 201, body: post }
+        : refusal(409, 'request_reused');
+    }
+
+    if (ids.length === 0 || ids.length > 20 || new Set(ids).size < ids.length) {
+      return refusal(400, 'post_photos_invalid');
+    }
+    if ((caption ?? '').length > 2000) {
+      return refusal(400, 'caption_too_long');
+    }
+
+    const photos = ids.map((id) =>
+      this.photos.find((photo) => photo.id === id),
+    );
+    if (
+      photos.some(
+        (photo) =>
+          photo === undefined ||
+          photo.state === 'Failed' ||
+          (photo.postId ?? null) !== null,
+      )
+    ) {
+      return refusal(409, 'photos_unavailable');
+    }
+
+    const id = `new-post-${++this.#postCount}`;
+    const createdAt = new Date();
+    const post: FakePost = {
+      ...fakePost({ id, createdAt: createdAt.toISOString() }),
+      author: this.session.name,
+      date: date ?? vietnamDay(createdAt),
+      caption: caption === undefined || caption === '' ? null : caption,
+      photos: photos.map((photo) => ({
+        id: photo!.id,
+        state: photo!.state,
+        width: photo!.width,
+        height: photo!.height,
+      })),
+      canEdit: true,
+      canDelete: true,
+    };
+    for (const photo of photos) {
+      photo!.postId = id;
+    }
+    this.posts = [post, ...this.posts];
+    this.#postRequests.set(requestId, { content, postId: id });
+    return { status: 201, body: post };
   }
 
   #answerRoute(
@@ -260,7 +351,19 @@ export class FakeApi {
     }
 
     if (route === 'GET /api/photos/mine') {
-      return { status: 200, body: this.photos };
+      return {
+        status: 200,
+        body: this.photos.map((photo) => {
+          const postId = photo.postId ?? null;
+          return {
+            ...photo,
+            postId,
+            postPhotoCount: this.photos.filter(
+              (other) => postId !== null && other.postId === postId,
+            ).length,
+          };
+        }),
+      };
     }
     if (route === 'POST /api/photos') {
       const id = `uploaded-${++this.#photoCount}`;
@@ -372,4 +475,8 @@ export class FakeApi {
 
     return { status: 200, body: { id, code: this.lastCode() } };
   }
+}
+
+function refusal(status: number, code: string): FakeAnswer {
+  return { status, body: { status, code } };
 }

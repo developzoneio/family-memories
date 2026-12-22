@@ -45,6 +45,17 @@ describe('the upload queue', () => {
     ).toEqual(expect.arrayContaining(['uploaded-1', 'uploaded-2']));
   });
 
+  it('names the jobs it adds, in order', async () => {
+    const { result, onSent } = renderUploads();
+    let ids: number[] = [];
+    act(() => {
+      ids = result.current.enqueue([jpeg('a.jpg'), jpeg('b.jpg')]);
+    });
+    expect(ids).toEqual(result.current.jobs.map(({ id }) => id));
+    expect(ids).toHaveLength(2);
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(2));
+  });
+
   it('leaves a failed photo out, so that trying again sends nothing', async () => {
     const api = new FakeApi();
     api.fail(UPLOAD, 500);
