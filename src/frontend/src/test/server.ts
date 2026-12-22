@@ -12,6 +12,7 @@ export function serve(api: FakeApi) {
       const answer = await api.answer({
         method: request.method,
         path: new URL(request.url).pathname,
+        query: new URL(request.url).search,
         headers: Object.fromEntries(request.headers),
         body: request.method === 'GET' ? null : await request.text(),
       });

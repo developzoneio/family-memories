@@ -13,6 +13,7 @@ export async function simulateApi(page: Page): Promise<FakeApi> {
     const answer = await api.answer({
       method: request.method(),
       path: new URL(request.url()).pathname,
+      query: new URL(request.url()).search,
       headers: request.headers(),
       body: request.postData(),
     });

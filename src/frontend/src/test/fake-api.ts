@@ -17,9 +17,27 @@ export type FakePhoto = {
   height: number | null;
 };
 
+export type FakePost = {
+  id: string;
+  author: string;
+  isAuthorRevoked: boolean | null;
+  createdAt: string;
+  date: string;
+  caption: string | null;
+  isEdited: boolean;
+  photos: FakePhoto[];
+  commentCount: number;
+  reactions: Record<string, number>;
+  myReaction: string | null;
+  canEdit: boolean;
+  canDelete: boolean;
+};
+
 type FakeRequest = {
   method: string;
   path: string;
+  /** The query string, such as `?after=x`, or empty. */
+  query?: string;
   headers: Record<string, string>;
   body: string | null;
 };
@@ -40,18 +58,54 @@ export const MEMBER: FakeSession = { name: 'Bà Thử', role: 'Member' };
 export const ADMIN: FakeSession = { name: 'quan-tri-thu', role: 'Admin' };
 export const GOOD_CODE = 'good-invented-code';
 export const GOOD_PASSWORD = 'invented words only';
+export const POSTS_PER_PAGE = 10;
+
+/** The day in Vietnam (UTC+7) of a moment, as the API writes a post's date. */
+export function vietnamDay(time: Date): string {
+  return new Date(time.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** An invented post by another member, posted now, with one ready photo. */
+export function fakePost(changes: Partial<FakePost> = {}): FakePost {
+  const id = changes.id ?? 'post-1';
+  const createdAt = changes.createdAt ?? new Date().toISOString();
+  return {
+    id,
+    author: 'Cô Thử',
+    isAuthorRevoked: null,
+    createdAt,
+    date: vietnamDay(new Date(createdAt)),
+    caption: null,
+    isEdited: false,
+    photos: [{ id: `${id}-photo-1`, state: 'Ready', width: 800, height: 600 }],
+    commentCount: 0,
+    reactions: {},
+    myReaction: null,
+    canEdit: false,
+    canDelete: false,
+    ...changes,
+  };
+}
 
 export class FakeApi {
   session: FakeSession | null = null;
   people: FakePerson[] = [];
   photos: FakePhoto[] = [];
+  /** Newest first, as the API orders Home. */
+  posts: FakePost[] = [];
   storage: FakeStorage = {
     originalsBytes: 0,
     renditionsBytes: 0,
     freeBytes: 0,
     level: 'Enough',
   };
-  readonly requests: { method: string; path: string; body: unknown }[] = [];
+  readonly requests: {
+    method: string;
+    path: string;
+    /** Left out when empty, so that tests of other routes can compare requests without it. */
+    query?: string;
+    body: unknown;
+  }[] = [];
 
   readonly #failures = new Map<string, Failure>();
   readonly #gates = new Map<string, Promise<void>>();
@@ -110,7 +164,13 @@ export class FakeApi {
       isUpload || request.body === null || request.body === ''
         ? undefined
         : JSON.parse(request.body);
-    this.requests.push({ method: request.method, path: request.path, body });
+    const query = request.query ?? '';
+    this.requests.push({
+      method: request.method,
+      path: request.path,
+      query: query === '' ? undefined : query,
+      body,
+    });
 
     const failure = this.#failures.get(route);
     await this.#gates.get(route);
@@ -152,17 +212,18 @@ export class FakeApi {
       return { status: 404 };
     }
 
-    return this.#answerRoute(route, body as Record<string, string> | undefined);
+    return this.#answerRoute(
+      route,
+      body as Record<string, string> | undefined,
+      new URLSearchParams(query),
+    );
   }
 
   #answerRoute(
     route: string,
     body: Record<string, string> | undefined,
+    query: URLSearchParams,
   ): FakeAnswer {
-    if (route === 'GET /api/health/ready') {
-      return { status: 200, body: { status: 'healthy' } };
-    }
-
     if (route === 'POST /api/access/enter') {
       if (body?.code !== GOOD_CODE) {
         return { status: 401 };
@@ -192,6 +253,10 @@ export class FakeApi {
     if (route === 'POST /api/access/sign-out') {
       this.session = null;
       return { status: 204 };
+    }
+
+    if (route.startsWith('GET /api/posts')) {
+      return this.#answerPostRoute(route, query);
     }
 
     if (route === 'GET /api/photos/mine') {
@@ -224,6 +289,31 @@ export class FakeApi {
     return this.session.role === 'Admin'
       ? this.#answerPeopleRoute(route, body)
       : { status: 403 };
+  }
+
+  #answerPostRoute(route: string, query: URLSearchParams): FakeAnswer {
+    if (route === 'GET /api/posts') {
+      // The real cursor holds a time and an ID; the ID of the last post shown is enough here
+      const after = query.get('after');
+      const start =
+        after === null ? 0 : this.posts.findIndex(({ id }) => id === after) + 1;
+      if (after !== null && start === 0) {
+        return { status: 400 };
+      }
+
+      const posts = this.posts.slice(start, start + POSTS_PER_PAGE);
+      const hasMore = start + POSTS_PER_PAGE < this.posts.length;
+      return {
+        status: 200,
+        body: { posts, next: hasMore ? (posts.at(-1)?.id ?? null) : null },
+      };
+    }
+
+    const [, postId] = /^GET \/api\/posts\/([^/]+)$/.exec(route) ?? [];
+    const post = this.posts.find(({ id }) => id === postId);
+    return post === undefined
+      ? { status: 404, body: { status: 404, code: 'post_not_found' } }
+      : { status: 200, body: post };
   }
 
   #answerPeopleRoute(

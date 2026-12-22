@@ -8,7 +8,7 @@ const ME = 'GET /api/access/me';
 const ENTER = 'POST /api/access/enter';
 const ENTER_LABEL = 'Vào Family Memories';
 const BAD_CODE = 'refused-invented-code';
-const HOME = 'Máy chủ đang hoạt động bình thường.';
+const HOME = 'Chưa có bài đăng nào.';
 const REFUSED = /Link này không còn dùng được/;
 
 let api: FakeApi;
