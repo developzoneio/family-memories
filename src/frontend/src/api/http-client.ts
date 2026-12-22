@@ -8,6 +8,9 @@ const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 // The API refuses a change without it: pages of other sites cannot add it (SPEC-004 plan DEC-403).
 const CHANGE_HEADER = 'X-Family-Memories';
 
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
 /** The API refused a request. Only the status and a recognized code reach the UI (INT-04). */
 export class HttpError extends Error {
   readonly status: number;
@@ -36,9 +39,9 @@ export function httpGet(path: ApiPath, signal: AbortSignal): Promise<Response> {
 
 /** Sends a request that changes something. */
 export function httpSend(
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: ApiPath,
-  body?: Record<string, string>,
+  body?: Record<string, JsonValue>,
 ): Promise<Response> {
   const headers: Record<string, string> = { [CHANGE_HEADER]: '1' };
   if (body === undefined) {

@@ -13,7 +13,11 @@ import { UploadActivity } from './upload-activity';
 import { UploadLeaveDialog } from './UploadLeaveDialog';
 import { usePhotoUploads } from './use-photo-uploads';
 
-export function UploadPhotos({ onSent }: { onSent: () => void }) {
+export function UploadPhotos({
+  onSent,
+}: {
+  onSent: (photoId: string) => void;
+}) {
   const { t } = useTranslation();
   const { jobs, activeCount, enqueue, retry, getActiveCount } =
     usePhotoUploads(onSent);

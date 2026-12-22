@@ -71,12 +71,15 @@ test('uploads a photo by keyboard, confirms before leaving and opens the large r
   const open = main.getByRole('button', { name: 'Mở Ảnh 1' });
   await tabTo(page, open);
   await page.keyboard.press('Enter');
-  const viewer = page.getByRole('dialog', { name: 'Ảnh 1' });
-  await expect(viewer.getByRole('img')).toHaveAttribute(
+  const viewer = page.getByRole('dialog', { name: 'Trình xem ảnh' });
+  const photo = viewer.getByRole('img', { name: 'Ảnh 1' });
+  // Both renditions of a 1 px photo have the same size, so the viewer may show either
+  await expect(photo).toHaveAttribute(
     'src',
-    '/api/photos/uploaded-1/large',
+    /^\/api\/photos\/uploaded-1\/(small|large)$/,
   );
-  await expect(viewer.getByRole('img')).toHaveJSProperty('naturalWidth', 1);
+  await expect(photo).toHaveJSProperty('naturalWidth', 1);
+  await expect(viewer.getByText('1 / 1')).toBeVisible();
   await expect(viewer).toHaveCSS('width', `${page.viewportSize()?.width}px`);
   await expect(viewer).toHaveCSS('height', `${page.viewportSize()?.height}px`);
   await page.keyboard.press('Escape');

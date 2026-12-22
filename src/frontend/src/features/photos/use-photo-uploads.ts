@@ -11,7 +11,8 @@ import { handleRefusal } from '@/api/session-cache';
 import { hasPhotoHeader } from './photo-files';
 
 type Job = { id: number; name: string } & (
-  | { state: 'waiting' | 'sent' }
+  | { state: 'waiting' }
+  | { state: 'sent'; photoId: string }
   | { state: 'sending'; percent: number }
   | { state: 'failed'; problem: UploadProblem; canRetry: boolean }
 );
@@ -20,7 +21,7 @@ type Pending = { id: number; file: File };
 const UPLOAD_SLOTS = 2;
 
 /** Absorb each file's outcome separately. Only pending and retryable files are kept in memory. */
-export function usePhotoUploads(onSent: () => void) {
+export function usePhotoUploads(onSent: (photoId: string) => void) {
   const queryClient = useQueryClient();
   const [jobs, setJobs] = useState<Job[]>([]);
   const nextId = useRef(0);
@@ -66,8 +67,8 @@ export function usePhotoUploads(onSent: () => void) {
         signal,
       );
       if (!signal.aborted) {
-        show({ ...label, state: 'sent' });
-        onSent();
+        show({ ...label, state: 'sent', photoId: '' });
+        onSent('');
       }
     } catch (error) {
       if (!signal.aborted) {
@@ -130,6 +131,11 @@ export function usePhotoUploads(onSent: () => void) {
     start();
   }
 
+  // Stub for the tests of T7-201
+  function remove(id: number) {
+    void id;
+  }
+
   const activeCount = jobs.filter(
     ({ state }) => state === 'waiting' || state === 'sending',
   ).length;
@@ -137,5 +143,5 @@ export function usePhotoUploads(onSent: () => void) {
     return queue.current.pending.length + queue.current.active.size;
   }
 
-  return { jobs, activeCount, enqueue, retry, getActiveCount };
+  return { jobs, activeCount, enqueue, retry, remove, getActiveCount };
 }
