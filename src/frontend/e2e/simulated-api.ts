@@ -1,6 +1,42 @@
+/// <reference types="node" />
+
 import { expect, type Locator, type Page } from '@playwright/test';
+import { Buffer } from 'node:buffer';
 
 import { FakeApi } from '../src/test/fake-api';
+
+/** A synthetic one-pixel PNG, used for chosen files and for the renditions. */
+export const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOIUz8HAAI6AVQyxXL1AAAAAElFTkSuQmCC',
+  'base64',
+);
+
+/** Answers both renditions of every photo. */
+export async function serveRenditions(page: Page) {
+  await page.route(/\/api\/photos\/[^/]+\/(small|large)$/, (route) =>
+    route.fulfill({ contentType: 'image/png', body: PNG }),
+  );
+}
+
+/** Opens the file chooser with "Thêm ảnh" by keyboard, and chooses invented photos. */
+export async function choosePhotosByKeyboard(
+  page: Page,
+  area: Locator,
+  count: number,
+) {
+  await tabTo(page, area.getByRole('button', { name: 'Thêm ảnh' }));
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 5000 }),
+    page.keyboard.press('Space'),
+  ]);
+  await chooser.setFiles(
+    Array.from({ length: count }, (_, index) => ({
+      name: `sample-${index + 1}.png`,
+      mimeType: 'image/png',
+      buffer: PNG,
+    })),
+  );
+}
 
 /** Puts a simulated API in front of the page. What it does not answer would reach a closed port. */
 export async function simulateApi(page: Page): Promise<FakeApi> {
@@ -51,8 +87,11 @@ export async function expectNoHorizontalOverflow(page: Page) {
 export async function expectUsableControls(page: Page, area: Locator) {
   await expect(area).toBeVisible();
   const width = page.viewportSize()?.width ?? 0;
+  // A radio button is reached through its label, which is what must be large enough
   const controls = area
-    .locator('a, button, input, textarea')
+    .locator(
+      'a, button, input:not([type="radio"]), textarea, label:has(input[type="radio"])',
+    )
     .locator('visible=true');
   // Waits, because a page that is still loading can have the area without its controls
   await expect(controls).not.toHaveCount(0);

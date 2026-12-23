@@ -1,30 +1,21 @@
-/// <reference types="node" />
-
 import { expect, test } from '@playwright/test';
-import { Buffer } from 'node:buffer';
 
 import { ADMIN, MEMBER } from '../src/test/fake-api';
 import {
   expectNoHorizontalOverflow,
   expectUsableControls,
+  PNG,
+  serveRenditions,
   simulateApi,
   tabTo,
 } from './simulated-api';
-
-// A synthetic one-pixel PNG used for the selected file and both simulated renditions.
-const png = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOIUz8HAAI6AVQyxXL1AAAAAElFTkSuQmCC',
-  'base64',
-);
 
 test('uploads a photo by keyboard, confirms before leaving and opens the large rendition', async ({
   page,
 }) => {
   const api = await simulateApi(page);
   api.session = MEMBER;
-  await page.route(/\/api\/photos\/uploaded-1\/(small|large)$/, (route) =>
-    route.fulfill({ contentType: 'image/png', body: png }),
-  );
+  await serveRenditions(page);
   await page.goto('/');
   const gallery = page.getByRole('link', { name: 'Ảnh của tôi' });
   await tabTo(page, gallery);
@@ -48,7 +39,7 @@ test('uploads a photo by keyboard, confirms before leaving and opens the large r
     await chooser.setFiles({
       name: 'sample.png',
       mimeType: 'image/png',
-      buffer: png,
+      buffer: PNG,
     });
     await expect(main.getByRole('progressbar')).toBeVisible();
 
@@ -102,7 +93,7 @@ test('accepts a photo dropped on the desktop upload area', async ({ page }) => {
       );
       return files;
     },
-    [...png],
+    [...PNG],
   );
   try {
     const add = page.getByRole('button', { name: 'Thêm ảnh' });
@@ -134,7 +125,7 @@ test('stops sending when the photo disk is full, and the Admin page says why', a
     [1, 2, 3].map((number) => ({
       name: `sample-${number}.png`,
       mimeType: 'image/png',
-      buffer: png,
+      buffer: PNG,
     })),
   );
   const full = main.getByText(
