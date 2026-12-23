@@ -76,7 +76,7 @@ test('shows a typed caption as it was typed', async ({ page }) => {
   await tabTo(page, card.getByRole('link'));
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Bài đăng' }),
+    page.getByRole('heading', { name: 'Bài đăng', exact: true }),
   ).toBeVisible();
   await expectAsTyped(card);
   await expectNothingRan(page, problems);

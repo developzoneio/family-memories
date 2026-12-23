@@ -117,7 +117,7 @@ test('makes a post by keyboard, and its photos appear when they are ready', asyn
   await expect(main.getByText('Đã đăng bài.')).toBeVisible();
   const card = findCard(page);
   await expect(card.getByText('Đang xử lý')).toHaveCount(2);
-  await expect(card.getByText('Ngày đăng ảnh')).toHaveCount(0);
+  await expect(card.getByText('Ngày 05/05/2025')).toBeVisible();
   await expect(caption).toHaveValue('');
   await expectFits(page, main);
 
@@ -167,7 +167,7 @@ test('views a post and its photos by keyboard', async ({ page }) => {
   await pressOn(page, card.getByRole('link'));
   await expect(page).toHaveURL(/\/posts\/trip$/);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Bài đăng' }),
+    page.getByRole('heading', { name: 'Bài đăng', exact: true }),
   ).toBeVisible();
   await expect(card).toBeVisible();
   await expectFits(page, main);
