@@ -1,6 +1,6 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
-import type { Post, PostPage } from '@/api/posts';
+import { getPost, isPostGone, type Post, type PostPage } from '@/api/posts';
 
 /** The posts of Home, part after part. */
 export const POSTS_KEY = ['posts', 'list'] as const;
@@ -43,6 +43,18 @@ export function removePost(queryClient: QueryClient, id: string) {
     mapPages(before, (posts) => posts.filter((post) => post.id !== id)),
   );
   void queryClient.invalidateQueries({ queryKey: postKey(id) });
+}
+
+/** Loads a post again after the API refused a change to it, so that the page shows what is true now. */
+export async function reloadPost(queryClient: QueryClient, id: string) {
+  try {
+    replacePost(queryClient, await getPost(id, new AbortController().signal));
+  } catch (error) {
+    // Without an answer, the page keeps what it has; the dialog that asked has already said so
+    if (isPostGone(error)) {
+      removePost(queryClient, id);
+    }
+  }
 }
 
 function mapPages(

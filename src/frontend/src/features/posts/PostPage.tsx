@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import { isPostGone } from '@/api/posts';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 
-import { PostCard } from './PostCard';
+import { PostCard, type PostRemoval } from './PostCard';
 import { usePost } from './use-post';
 
 /** One post at its own address, `/posts/{id}` (plan §7). */
@@ -13,12 +13,21 @@ export function PostPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const post = usePost(id);
+  const navigate = useNavigate();
+  const isGone = post.isError && isPostGone(post.error);
+
+  // A post that is gone already is said here; after a deletion, Home says so
+  function removed(reason: PostRemoval) {
+    if (reason === 'deleted') {
+      void navigate('/', { replace: true, state: { deleted: true } });
+    }
+  }
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('posts.postTitle')}</h1>
       {post.isPending && <p role="status">{t('posts.loading')}</p>}
-      {post.isError && isPostGone(post.error) && (
+      {isGone && (
         <div className="space-y-3">
           <p>{t('posts.gone')}</p>
           <Button asChild variant="outline">
@@ -26,7 +35,7 @@ export function PostPage() {
           </Button>
         </div>
       )}
-      {post.isError && isPostGone(post.error) === false && (
+      {post.isError && isGone === false && (
         <div className="flex flex-wrap items-center gap-3">
           <ErrorMessage>{t('posts.loadFailed')}</ErrorMessage>
           <Button
@@ -38,7 +47,9 @@ export function PostPage() {
           </Button>
         </div>
       )}
-      {post.data !== undefined && <PostCard post={post.data} />}
+      {post.data !== undefined && isGone === false && (
+        <PostCard post={post.data} onRemoved={removed} />
+      )}
     </div>
   );
 }

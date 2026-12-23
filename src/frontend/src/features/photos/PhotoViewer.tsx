@@ -1,10 +1,15 @@
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
 
+import { Trash2Icon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
-import Lightbox, { type SlideImage } from 'yet-another-react-lightbox';
+import Lightbox, {
+  IconButton,
+  type SlideImage,
+  useLightboxState,
+} from 'yet-another-react-lightbox';
 import Counter from 'yet-another-react-lightbox/plugins/counter';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 
@@ -15,6 +20,14 @@ import type { PhotoViewerProps, ViewerPhoto } from './viewer-photo';
 
 const PLUGINS = [Counter, Zoom];
 const VIEWER_STATE = 'photoViewer';
+// The library names its buttons by keys, which `labels` turns into the texts of the page
+const DELETE_LABEL = 'Delete photo';
+
+declare module 'yet-another-react-lightbox' {
+  interface Labels {
+    'Delete photo'?: string;
+  }
+}
 
 /**
  * The one photo viewer of the site (DEC-709): swipe, arrow keys, zoom and "3 / 12". It has its own entry in the
@@ -24,6 +37,7 @@ export default function PhotoViewer({
   photos,
   index,
   onClose,
+  onDelete,
 }: PhotoViewerProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -33,11 +47,18 @@ export default function PhotoViewer({
   const hasAsked = useRef(false);
   const entryKey = useRef<string | null>(null);
   const isClosing = useRef(false);
-  const close = useRef(onClose);
+  const toDelete = useRef<ViewerPhoto | null>(null);
+  const leave = useRef<() => void>(onClose);
 
   useEffect(() => {
-    close.current = onClose;
-  }, [onClose]);
+    leave.current = () => {
+      if (toDelete.current !== null) {
+        onDelete?.(toDelete.current);
+      } else {
+        onClose();
+      }
+    };
+  }, [onClose, onDelete]);
 
   useEffect(() => {
     if (hasAsked.current === false) {
@@ -63,7 +84,7 @@ export default function PhotoViewer({
     if (location.key !== entryKey.current) {
       // The Back button left the entry of the viewer
       entryKey.current = null;
-      close.current();
+      leave.current();
     }
   }, [isOwnEntry, navigate, location]);
 
@@ -74,8 +95,13 @@ export default function PhotoViewer({
       // Going back removes the entry of the viewer; the effect above then closes it
       void navigate(-1);
     } else {
-      close.current();
+      leave.current();
     }
+  }
+
+  function askToDelete(photo: ViewerPhoto) {
+    toDelete.current = photo;
+    closeViewer();
   }
 
   const hasMany = photos.length > 1;
@@ -87,6 +113,19 @@ export default function PhotoViewer({
       index={index}
       slides={photos.map(toSlide)}
       plugins={PLUGINS}
+      toolbar={{
+        buttons:
+          onDelete === undefined
+            ? ['close']
+            : [
+                <DeleteButton
+                  key="delete"
+                  photos={photos}
+                  onClick={askToDelete}
+                />,
+                'close',
+              ],
+      }}
       carousel={{ finite: true, preload: 1 }}
       controller={{ closeOnBackdropClick: true }}
       render={
@@ -103,6 +142,31 @@ export default function PhotoViewer({
         Close: t('viewer.close'),
         'Zoom in': t('viewer.zoomIn'),
         'Zoom out': t('viewer.zoomOut'),
+        [DELETE_LABEL]: t('photos.deletePhoto'),
+      }}
+    />
+  );
+}
+
+/** In the toolbar of the viewer, for the photo that is shown at the moment. */
+function DeleteButton({
+  photos,
+  onClick,
+}: {
+  photos: ViewerPhoto[];
+  onClick: (photo: ViewerPhoto) => void;
+}) {
+  const { currentIndex } = useLightboxState();
+
+  return (
+    <IconButton
+      label={DELETE_LABEL}
+      icon={Trash2Icon}
+      onClick={() => {
+        const photo = photos[currentIndex];
+        if (photo !== undefined) {
+          onClick(photo);
+        }
       }}
     />
   );

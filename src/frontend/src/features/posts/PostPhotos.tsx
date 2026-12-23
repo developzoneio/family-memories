@@ -8,14 +8,16 @@ import { useApiAction } from '@/api/use-api-action';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 import {
+  DeletePhotoDialog,
   getRenditionSizes,
   MY_PHOTOS_KEY,
   PhotoViewer,
+  refreshMyPhotos,
   type ViewerPhoto,
 } from '@/features/photos';
 import { cn } from '@/lib/utils';
 
-import { replacePost } from './post-cache';
+import { reloadPost, replacePost } from './post-cache';
 
 const MAX_TILES = 5;
 // The card is at most as wide as the main column (`max-w-3xl`)
@@ -38,12 +40,20 @@ const LAYOUTS: Record<number, { span: string; aspect: string }[]> = {
   ],
 };
 
+type PostPhotosProps = {
+  post: Post;
+  /** The last photo was deleted, and the post with it. */
+  onEmptied: () => void;
+};
+
 /** Up to five photos of a post, with "+15" on the last; each opens the viewer among the photos of the post. */
-export function PostPhotos({ post }: { post: Post }) {
+export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { run, isRunning, error } = useApiAction();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const isReturningFocus = useRef(false);
 
@@ -77,9 +87,35 @@ export function PostPhotos({ post }: { post: Post }) {
     });
   }
 
+  function forget(photoId: string) {
+    setDeletingId(null);
+    trigger.current = null;
+    refreshMyPhotos(queryClient);
+
+    const left = post.photos.filter(({ id }) => id !== photoId);
+    if (left.length === 0) {
+      onEmptied();
+    } else {
+      replacePost(queryClient, { ...post, photos: left });
+    }
+  }
+
+  // To the photo that was asked about, or to the photos when it is gone
+  function returnFocus(event: Event) {
+    event.preventDefault();
+    const target = trigger.current?.isConnected
+      ? trigger.current
+      : list.current;
+    target?.focus();
+  }
+
   return (
     <>
-      <ul className="grid grid-cols-6 gap-1 overflow-hidden rounded-control">
+      <ul
+        ref={list}
+        tabIndex={-1}
+        className="grid grid-cols-6 gap-1 overflow-hidden rounded-control outline-none"
+      >
         {tiles.map((photo, index) => {
           const label = labelOf(index);
           const isLast = index === tiles.length - 1 && rest > 0;
@@ -87,7 +123,12 @@ export function PostPhotos({ post }: { post: Post }) {
           return (
             <li
               key={photo.id}
-              className={cn('relative min-w-0 bg-muted', span, aspect)}
+              // A failed photo has text and buttons, which a small tile of a fixed shape would cut off
+              className={cn(
+                'relative min-w-0 bg-muted',
+                span,
+                photo.state !== 'Failed' && aspect,
+              )}
             >
               {photo.state === 'Ready' ? (
                 <button
@@ -113,7 +154,7 @@ export function PostPhotos({ post }: { post: Post }) {
                   />
                 </button>
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 p-2 text-center text-sm text-muted-foreground">
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-1 py-2 text-center text-sm text-muted-foreground">
                   <p>
                     {photo.state === 'Processing'
                       ? t('photos.processing')
@@ -128,6 +169,21 @@ export function PostPhotos({ post }: { post: Post }) {
                       onClick={() => retry(photo)}
                     >
                       {t('photos.retry')}
+                    </Button>
+                  )}
+                  {photo.state === 'Failed' && post.canDelete && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={t('photos.deletePhotoLabel', {
+                        photo: label,
+                      })}
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget;
+                        setDeletingId(photo.id);
+                      }}
+                    >
+                      {t('photos.delete')}
                     </Button>
                   )}
                 </div>
@@ -158,6 +214,25 @@ export function PostPhotos({ post }: { post: Post }) {
             isReturningFocus.current = true;
             setOpenId(null);
           }}
+          // Posts hold the photos of their author only, so who may delete the post may delete its photos
+          onDelete={
+            post.canDelete
+              ? ({ id }) => {
+                  setOpenId(null);
+                  setDeletingId(id);
+                }
+              : undefined
+          }
+        />
+      )}
+      {deletingId !== null && (
+        <DeletePhotoDialog
+          photoId={deletingId}
+          warning={post.photos.length === 1 ? 'last' : 'posted'}
+          onDeleted={() => forget(deletingId)}
+          onFailure={() => void reloadPost(queryClient, post.id)}
+          onClose={() => setDeletingId(null)}
+          onCloseAutoFocus={returnFocus}
         />
       )}
     </>

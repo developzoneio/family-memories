@@ -12,7 +12,7 @@ import {
 import { handleRefusal } from '@/api/session-cache';
 import { MAX_PHOTOS, MY_PHOTOS_KEY, usePhotoUploads } from '@/features/photos';
 
-export const MAX_CAPTION_LENGTH = 2000;
+import { MAX_CAPTION_LENGTH } from './CaptionField';
 
 /** A photo in the composer: a new file, sent on "Đăng", or one from "Ảnh của tôi", already stored. */
 export type ChosenPhoto = { key: string } & (

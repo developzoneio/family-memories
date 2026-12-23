@@ -10,4 +10,6 @@ export type PhotoViewerProps = {
   photos: ViewerPhoto[];
   index: number;
   onClose: () => void;
+  /** With it, the viewer offers to delete the shown photo. It closes first, and then calls this instead. */
+  onDelete?: (photo: ViewerPhoto) => void;
 };

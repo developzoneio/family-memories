@@ -8,7 +8,6 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   MAX_PHOTO_BYTES,
   MAX_PHOTOS,
@@ -17,19 +16,17 @@ import {
   UploadLeaveDialog,
 } from '@/features/photos';
 
+import { CaptionField } from './CaptionField';
 import { ChooseMyPhotos } from './ChooseMyPhotos';
 import { ChosenPhotoTile } from './ChosenPhotoTile';
 import { vietnamToday } from './format-post-time';
 import {
   type ChosenPhoto,
   type ComposerResult,
-  MAX_CAPTION_LENGTH,
   useComposer,
 } from './use-composer';
 
 const ACCEPT = Object.entries(PHOTO_TYPES).flat(2).join(',');
-// The counter appears when the caption comes near its limit (plan §7)
-const COUNTER_FROM = 1800;
 
 type ComposerProps = {
   onFinished: (result: ComposerResult) => void;
@@ -40,7 +37,6 @@ type ComposerProps = {
 export function Composer({ onFinished, onCancel }: ComposerProps) {
   const { t } = useTranslation();
   const headingId = useId();
-  const captionId = useId();
   const dateId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const draft = useComposer(onFinished);
@@ -156,30 +152,7 @@ export function Composer({ onFinished, onCancel }: ComposerProps) {
           ))}
         </ul>
       )}
-      <div className="space-y-2">
-        <Label htmlFor={captionId}>{t('composer.captionLabel')}</Label>
-        <Textarea
-          id={captionId}
-          value={caption}
-          rows={3}
-          onChange={(event) => draft.setCaption(event.target.value)}
-        />
-        {caption.length >= COUNTER_FROM && (
-          <p
-            aria-live="polite"
-            className={
-              caption.length > MAX_CAPTION_LENGTH
-                ? 'text-sm font-medium text-destructive'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {t('composer.counter', {
-              count: caption.length,
-              max: MAX_CAPTION_LENGTH,
-            })}
-          </p>
-        )}
-      </div>
+      <CaptionField value={caption} onChange={draft.setCaption} />
       {isDateShown ? (
         <div className="space-y-2">
           <Label htmlFor={dateId}>{t('composer.dateLabel')}</Label>

@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 
 import { Composer } from './Composer';
 import { addPost, POSTS_KEY } from './post-cache';
-import { PostCard } from './PostCard';
+import { PostCard, type PostRemoval } from './PostCard';
 import type { ComposerResult } from './use-composer';
 import { usePosts } from './use-posts';
 
@@ -16,9 +17,17 @@ export function HomePage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const posts = usePosts();
+  // Set by the page of a post, when the person deleted it there
+  const location = useLocation();
+  const isAfterDelete =
+    (location.state as { deleted?: boolean } | null)?.deleted === true;
   // A new round gives an empty composer, with its own upload queue
   const [round, setRound] = useState(0);
-  const [notice, setNotice] = useState<ComposerResult['kind'] | null>(null);
+  const [notice, setNotice] = useState<
+    ComposerResult['kind'] | PostRemoval | null
+  >(isAfterDelete ? 'deleted' : null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const mustFocusHeading = useRef(isAfterDelete);
   const end = useRef<HTMLDivElement>(null);
   const {
     data,
@@ -29,6 +38,14 @@ export function HomePage() {
   } = posts;
   const items = data?.pages.flatMap((page) => page.posts) ?? [];
   const pageCount = data?.pages.length ?? 0;
+
+  // Once a deleted post has left the list, together with whatever had the focus in it
+  useEffect(() => {
+    if (mustFocusHeading.current) {
+      mustFocusHeading.current = false;
+      heading.current?.focus();
+    }
+  }, [data]);
 
   // Loads the next part when the end comes near; after an error, only the button does
   useEffect(() => {
@@ -70,11 +87,28 @@ export function HomePage() {
     setRound((before) => before + 1);
   }
 
+  function removed(reason: PostRemoval) {
+    mustFocusHeading.current = true;
+    setNotice(reason);
+  }
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t('posts.title')}</h1>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-2xl font-bold outline-none"
+      >
+        {t('posts.title')}
+      </h1>
       <Composer key={round} onFinished={finish} onCancel={cancel} />
-      {notice !== null && <p role="status">{t(`composer.${notice}`)}</p>}
+      {notice !== null && (
+        <p role="status">
+          {notice === 'deleted' || notice === 'gone'
+            ? t(`posts.${notice}`)
+            : t(`composer.${notice}`)}
+        </p>
+      )}
       {posts.isPending && <p role="status">{t('posts.loading')}</p>}
       {posts.isError && data === undefined && (
         <div className="flex flex-wrap items-center gap-3">
@@ -95,7 +129,7 @@ export function HomePage() {
         <ul className="space-y-4">
           {items.map((post) => (
             <li key={post.id}>
-              <PostCard post={post} />
+              <PostCard post={post} onRemoved={removed} />
             </li>
           ))}
         </ul>

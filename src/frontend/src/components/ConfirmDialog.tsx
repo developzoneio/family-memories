@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getProblem } from '@/api/problem';
@@ -18,8 +19,11 @@ type ConfirmDialogProps<T> = {
   confirmLabel: string;
   action: () => Promise<T>;
   onDone: (result: T) => void;
-  onFailure?: () => void;
-  errorMessage?: string;
+  onFailure?: (error: unknown) => void;
+  /** One text for every failure, or a text for each. */
+  errorMessage?: string | ((error: unknown) => string);
+  /** A choice to make before confirming. */
+  children?: ReactNode;
   onClose: () => void;
   onCloseAutoFocus: (event: Event) => void;
 };
@@ -33,6 +37,7 @@ export function ConfirmDialog<T>({
   onDone,
   onFailure,
   errorMessage,
+  children,
   onClose,
   onCloseAutoFocus,
 }: ConfirmDialogProps<T>) {
@@ -46,16 +51,21 @@ export function ConfirmDialog<T>({
     });
   }
 
+  function describe(failure: unknown) {
+    if (typeof errorMessage === 'function') {
+      return errorMessage(failure);
+    }
+
+    return errorMessage ?? t(`problems.${getProblem(failure)}`);
+  }
+
   return (
     <AlertDialog open onOpenChange={onClose}>
       <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogTitle>{question}</AlertDialogTitle>
         <AlertDialogDescription>{warning}</AlertDialogDescription>
-        {error !== null && (
-          <ErrorMessage>
-            {errorMessage ?? t(`problems.${getProblem(error)}`)}
-          </ErrorMessage>
-        )}
+        {children}
+        {error !== null && <ErrorMessage>{describe(error)}</ErrorMessage>}
         <div className="flex flex-wrap justify-end gap-2">
           <AlertDialogCancel asChild>
             <Button type="button" variant="outline">
