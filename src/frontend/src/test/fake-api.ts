@@ -350,6 +350,14 @@ export class FakeApi {
       return this.#answerPostRoute(route, query);
     }
 
+    const [, postMethod, changedId] =
+      /^(PATCH|DELETE) \/api\/posts\/([^/]+)$/.exec(route) ?? [];
+    if (changedId !== undefined) {
+      return postMethod === 'PATCH'
+        ? this.#changePost(changedId, body)
+        : this.#deletePost(changedId, query);
+    }
+
     if (route === 'GET /api/photos/mine') {
       return {
         status: 200,
@@ -371,15 +379,15 @@ export class FakeApi {
       this.photos = [{ id, state, width: null, height: null }, ...this.photos];
       return { status: 201, body: { id, state } };
     }
+    const [, deletedId] = /^DELETE \/api\/photos\/([^/]+)$/.exec(route) ?? [];
+    if (deletedId !== undefined) {
+      return this.#deletePhoto(deletedId, query);
+    }
     const [, photoMethod, photoId, photoAction] =
-      /^(POST|DELETE) \/api\/photos\/([^/]+)(?:\/(retry))?$/.exec(route) ?? [];
+      /^(POST) \/api\/photos\/([^/]+)\/(retry)$/.exec(route) ?? [];
     if (photoId !== undefined) {
       const photo = this.photos.find(({ id }) => id === photoId);
       if (!photo) return { status: 404 };
-      if (photoMethod === 'DELETE' && !photoAction) {
-        this.photos = this.photos.filter(({ id }) => id !== photoId);
-        return { status: 204 };
-      }
       if (photoMethod === 'POST' && photoAction === 'retry') {
         photo.state = 'Processing';
         return { status: 204 };
@@ -417,6 +425,95 @@ export class FakeApi {
     return post === undefined
       ? { status: 404, body: { status: 404, code: 'post_not_found' } }
       : { status: 200, body: post };
+  }
+
+  /** `PATCH /api/posts/{id}`: the new date and caption replace what the post has (plan §5). */
+  #changePost(
+    postId: string,
+    body: Record<string, string> | undefined,
+  ): FakeAnswer {
+    const post = this.posts.find(({ id }) => id === postId);
+    if (post === undefined) {
+      return refusal(404, 'post_not_found');
+    }
+    if (post.canEdit === false) {
+      return { status: 403 };
+    }
+
+    const date = body?.date;
+    const caption = body?.caption || null;
+    if (date === undefined) {
+      return { status: 400 };
+    }
+    if ((caption ?? '').length > 2000) {
+      return refusal(400, 'caption_too_long');
+    }
+    if (date > vietnamDay(new Date())) {
+      return refusal(400, 'date_in_future');
+    }
+
+    const isEdited =
+      post.isEdited || post.date !== date || post.caption !== caption;
+    const changed = { ...post, date, caption, isEdited };
+    this.posts = this.posts.map((each) =>
+      each.id === postId ? changed : each,
+    );
+    return { status: 200, body: changed };
+  }
+
+  /** `DELETE /api/posts/{id}`: the photos are kept, or deleted too for a revoked person (plan §5). */
+  #deletePost(postId: string, query: URLSearchParams): FakeAnswer {
+    const post = this.posts.find(({ id }) => id === postId);
+    if (post === undefined) {
+      return refusal(404, 'post_not_found');
+    }
+    if (post.canDelete === false) {
+      return { status: 403 };
+    }
+
+    const withPhotos = query.get('photos') === 'delete';
+    if (withPhotos && post.isAuthorRevoked !== true) {
+      return refusal(409, 'author_has_access');
+    }
+
+    const ids = new Set(post.photos.map(({ id }) => id));
+    this.posts = this.posts.filter(({ id }) => id !== postId);
+    this.photos = withPhotos
+      ? this.photos.filter(({ id }) => ids.has(id) === false)
+      : this.photos.map((photo) =>
+          ids.has(photo.id) ? { ...photo, postId: null } : photo,
+        );
+    return { status: 204 };
+  }
+
+  /** `DELETE /api/photos/{id}`: refused when the warning the page showed is out of date (plan §5). */
+  #deletePhoto(photoId: string, query: URLSearchParams): FakeAnswer {
+    const own = this.photos.find(({ id }) => id === photoId);
+    const post = this.posts.find(({ photos }) =>
+      photos.some(({ id }) => id === photoId),
+    );
+    if (own === undefined && post === undefined) {
+      return { status: 404 };
+    }
+
+    const postId = post?.id ?? own?.postId ?? null;
+    const count =
+      post?.photos.length ??
+      this.photos.filter((photo) => photo.postId === postId).length;
+    const posted = count === 1 ? 'last' : 'posted';
+    const truth = postId === null ? 'unposted' : posted;
+    if ((query.get('expected') ?? 'unposted') !== truth) {
+      return refusal(409, 'photo_changed');
+    }
+
+    this.photos = this.photos.filter(({ id }) => id !== photoId);
+    this.posts = this.posts
+      .map((each) => ({
+        ...each,
+        photos: each.photos.filter(({ id }) => id !== photoId),
+      }))
+      .filter((each) => each.photos.length > 0);
+    return { status: 204 };
   }
 
   #answerPeopleRoute(
