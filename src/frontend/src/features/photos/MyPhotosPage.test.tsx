@@ -263,6 +263,115 @@ describe('the gallery', () => {
   });
 });
 
+describe('posted photos', () => {
+  const POSTED =
+    'Ảnh này đang nằm trong một bài đăng. Xóa hẳn thì ảnh cũng biến mất khỏi bài đăng, và không lấy lại được.';
+  const LAST =
+    'Đây là ảnh cuối cùng của bài đăng. Xóa hẳn thì bài đăng, bình luận và cảm xúc cũng bị xóa, và không lấy lại được.';
+  const UNPOSTED = 'Ảnh gốc và các bản dùng để xem sẽ bị xóa.';
+  const ready = { state: 'Ready', width: 800, height: 600 } as const;
+
+  function open() {
+    const api = new FakeApi();
+    api.photos = [
+      { id: 'free', ...ready },
+      { id: 'pair-1', ...ready, postId: 'pair' },
+      { id: 'pair-2', ...ready, postId: 'pair' },
+      { id: 'alone', ...ready, postId: 'single' },
+    ];
+    return openPage(api);
+  }
+
+  async function findPhoto(position: number) {
+    return screen.findByRole('listitem', { name: `Ảnh ${position}` });
+  }
+
+  function deletions(api: FakeApi) {
+    return api
+      .changes()
+      .filter(({ method }) => method === 'DELETE')
+      .map(({ path, query }) => `${path}${query ?? ''}`);
+  }
+
+  it('says "Đã đăng" on posted photos only', async () => {
+    open();
+    expect(
+      within(await findPhoto(1)).queryByText('Đã đăng'),
+    ).not.toBeInTheDocument();
+    expect(within(await findPhoto(2)).getByText('Đã đăng')).toBeInTheDocument();
+    expect(within(await findPhoto(4)).getByText('Đã đăng')).toBeInTheDocument();
+  });
+
+  it.each([
+    { position: 1, id: 'free', warning: UNPOSTED, expected: 'unposted' },
+    { position: 2, id: 'pair-1', warning: POSTED, expected: 'posted' },
+    { position: 4, id: 'alone', warning: LAST, expected: 'last' },
+  ])(
+    'warns for a photo that is $expected, and says so to the API',
+    async ({ position, id, warning, expected }) => {
+      const { api, user } = open();
+      await user.click(
+        within(await findPhoto(position)).getByRole('button', { name: 'Xóa' }),
+      );
+      const dialog = screen.getByRole('alertdialog');
+      expect(within(dialog).getByText(warning)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+      );
+      expect(deletions(api)).toEqual([
+        `/api/photos/${id}?expected=${expected}`,
+      ]);
+    },
+  );
+
+  it('asks again with the right warning when the photo was posted meanwhile', async () => {
+    const { api, user } = open();
+    await user.click(
+      within(await findPhoto(1)).getByRole('button', { name: 'Xóa' }),
+    );
+    const dialog = screen.getByRole('alertdialog');
+    api.photos = api.photos.map((photo) =>
+      photo.id === 'free' ? { ...photo, postId: 'new' } : photo,
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Ảnh vừa thay đổi. Hãy đọc lại cảnh báo rồi xóa lại.',
+    );
+    expect(await within(dialog).findByText(LAST)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    );
+    expect(deletions(api)).toEqual([
+      '/api/photos/free?expected=unposted',
+      '/api/photos/free?expected=last',
+    ]);
+  });
+
+  it('deletes a photo from the viewer', async () => {
+    const { api, user } = open();
+    await user.click(await screen.findByRole('button', { name: 'Mở Ảnh 2' }));
+    const viewer = await screen.findByRole('dialog', {
+      name: 'Trình xem ảnh',
+    });
+    await user.click(
+      within(viewer).getByRole('button', { name: 'Xóa ảnh này' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(POSTED)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Trình xem ảnh' }),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
+
+    await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(3));
+    expect(deletions(api)).toEqual(['/api/photos/pair-1?expected=posted']);
+  });
+});
+
 describe('Admin photo storage', () => {
   const STORAGE = 'GET /api/admin/storage';
 

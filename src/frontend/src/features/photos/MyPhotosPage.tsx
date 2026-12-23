@@ -2,20 +2,20 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  deletePhoto,
-  type Photo,
-  renditionUrl,
-  retryPhoto,
-} from '@/api/photos';
+import { type MyPhoto, renditionUrl, retryPhoto } from '@/api/photos';
 import { useApiAction } from '@/api/use-api-action';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 
+import { DeletePhotoDialog } from './DeletePhotoDialog';
 import { PhotoViewer } from './LazyPhotoViewer';
+import { getPhotoWarning } from './photo-warning';
 import { UploadPhotos } from './UploadPhotos';
-import { MY_PHOTOS_KEY as PHOTOS_KEY, useMyPhotos } from './use-my-photos';
+import {
+  MY_PHOTOS_KEY as PHOTOS_KEY,
+  refreshMyPhotos,
+  useMyPhotos,
+} from './use-my-photos';
 import type { ViewerPhoto } from './viewer-photo';
 
 export function MyPhotosPage() {
@@ -27,19 +27,18 @@ export function MyPhotosPage() {
   const trigger = useRef<HTMLElement | null>(null);
   const [dialog, setDialog] = useState<{
     kind: 'view' | 'delete';
-    photo: Photo;
+    photo: MyPhoto;
     label: string;
   } | null>(null);
   const isReturningFocus = useRef(false);
 
   function refresh() {
-    void queryClient.invalidateQueries({ queryKey: PHOTOS_KEY });
-    void queryClient.invalidateQueries({ queryKey: ['photos', 'storage'] });
+    refreshMyPhotos(queryClient);
   }
 
   function ask(
     kind: 'view' | 'delete',
-    photo: Photo,
+    photo: MyPhoto,
     label: string,
     element: HTMLElement,
   ) {
@@ -75,6 +74,25 @@ export function MyPhotosPage() {
       ? [{ ...photo, label: t('photos.photoLabel', { position: index + 1 }) }]
       : [],
   );
+
+  function forget(photo: MyPhoto) {
+    queryClient.setQueryData<MyPhoto[]>(PHOTOS_KEY, (before) =>
+      before?.filter(({ id }) => id !== photo.id),
+    );
+    trigger.current = heading.current;
+    setDialog(null);
+    refresh();
+    if (photo.postId !== null) {
+      // Home must not show it either. The posts are not this folder's, so their key is named here
+      void queryClient.invalidateQueries({ queryKey: ['posts'] });
+    }
+  }
+
+  // The warning follows the newest copy of the photo
+  const current =
+    dialog === null
+      ? undefined
+      : (photos.data?.find(({ id }) => id === dialog.photo.id) ?? dialog.photo);
 
   return (
     <div className="space-y-6">
@@ -141,7 +159,12 @@ export function MyPhotosPage() {
                       : t('photos.failed')}
                   </p>
                 )}
-                <div className="flex flex-wrap justify-end gap-2 p-3">
+                <div className="flex flex-wrap items-center justify-end gap-2 p-3">
+                  {photo.postId !== null && (
+                    <p className="mr-auto rounded-control bg-muted px-2 py-1 text-sm font-medium">
+                      {t('photos.posted')}
+                    </p>
+                  )}
                   {photo.state === 'Failed' && (
                     <Button
                       type="button"
@@ -172,23 +195,12 @@ export function MyPhotosPage() {
           })}
         </ul>
       )}
-      {dialog?.kind === 'delete' && (
-        <ConfirmDialog
-          question={t('photos.deleteTitle')}
-          warning={t('photos.deleteWarning')}
-          confirmLabel={t('photos.delete')}
-          action={() => deletePhoto(dialog.photo.id)}
-          onDone={() => {
-            const id = dialog.photo.id;
-            queryClient.setQueryData<Photo[]>(PHOTOS_KEY, (before) =>
-              before?.filter((photo) => photo.id !== id),
-            );
-            trigger.current = heading.current;
-            setDialog(null);
-            refresh();
-          }}
+      {dialog?.kind === 'delete' && current !== undefined && (
+        <DeletePhotoDialog
+          photoId={current.id}
+          warning={getPhotoWarning(current)}
+          onDeleted={() => forget(current)}
           onFailure={refresh}
-          errorMessage={t('photos.actionFailed')}
           onClose={() => setDialog(null)}
           onCloseAutoFocus={restoreFocus}
         />
@@ -201,6 +213,12 @@ export function MyPhotosPage() {
             viewable.findIndex(({ id }) => id === dialog.photo.id),
           )}
           onClose={closeViewer}
+          onDelete={({ id, label }) => {
+            const photo = photos.data?.find((each) => each.id === id);
+            if (photo !== undefined && trigger.current !== null) {
+              ask('delete', photo, label, trigger.current);
+            }
+          }}
         />
       )}
     </div>

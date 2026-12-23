@@ -83,8 +83,26 @@ export async function retryPhoto(id: string) {
   await httpSend('POST', `/api/photos/${encodeURIComponent(id)}/retry`);
 }
 
-export async function deletePhoto(id: string) {
-  await httpSend('DELETE', `/api/photos/${encodeURIComponent(id)}`);
+/** What the warning before a deletion said: not in a post, in a post, or the last photo of one (plan §5). */
+export type PhotoWarning = 'unposted' | 'posted' | 'last';
+
+/** Deletes a photo for good. One that is already gone counts as deleted (plan §5). */
+export async function deletePhoto(id: string, expected: PhotoWarning) {
+  try {
+    await httpSend(
+      'DELETE',
+      `/api/photos/${encodeURIComponent(id)}?expected=${expected}`,
+    );
+  } catch (error) {
+    if (error instanceof HttpError === false || error.status !== 404) {
+      throw error;
+    }
+  }
+}
+
+/** The warning was out of date, and nothing was deleted. */
+export function isPhotoChanged(error: unknown): boolean {
+  return error instanceof HttpError && error.code === 'photo_changed';
 }
 
 export async function getPhotoStorage(signal: AbortSignal) {

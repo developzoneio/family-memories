@@ -92,6 +92,52 @@ export function getPostProblem(error: unknown): PostProblem {
   return 'connection';
 }
 
+/** Gives a post a new caption and date; both replace what it has (FR-707). */
+export async function changePost(
+  id: string,
+  { date, caption }: { date: string; caption: string | null },
+): Promise<Post> {
+  const body = { date, caption };
+  return readJson(
+    await httpSend('PATCH', `/api/posts/${encodeURIComponent(id)}`, body),
+    post,
+  );
+}
+
+/** Deletes a post. One that is already gone counts as deleted (plan §5). */
+export async function deletePost(id: string, photos: 'keep' | 'delete') {
+  try {
+    await httpSend(
+      'DELETE',
+      `/api/posts/${encodeURIComponent(id)}?photos=${photos}`,
+    );
+  } catch (error) {
+    if (isPostGone(error) === false) {
+      throw error;
+    }
+  }
+}
+
+const changeRefusalCodes = z.enum([
+  'caption_too_long',
+  'date_in_future',
+  'author_has_access',
+]);
+
+export type ChangeProblem = z.infer<typeof changeRefusalCodes> | 'connection';
+
+/** What to tell the person about a post that was not changed or deleted. */
+export function getChangeProblem(error: unknown): ChangeProblem {
+  if (error instanceof HttpError) {
+    const result = changeRefusalCodes.safeParse(error.code);
+    if (result.success) {
+      return result.data;
+    }
+  }
+
+  return 'connection';
+}
+
 /** The API refused the request, so nothing was saved and repeating it would not help. */
 export function isDefiniteRefusal(error: unknown): boolean {
   return error instanceof HttpError && error.status < 500;

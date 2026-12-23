@@ -39,7 +39,28 @@
     "morePhotos": "+{{count}}",
     "postTitle": "Bài đăng",
     "gone": "Bài đăng này không còn nữa.",
-    "backHome": "Về Trang chủ"
+    "backHome": "Về Trang chủ",
+    "menu": "Tùy chọn bài đăng",
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "edited": "Đã chỉnh sửa",
+    "editTitle": "Sửa bài đăng",
+    "save": "Lưu",
+    "saving": "Đang lưu…",
+    "changeProblems": {
+      "caption_too_long": "Chú thích dài quá 2.000 ký tự.",
+      "date_in_future": "Ngày của bài đăng không được sau hôm nay.",
+      "author_has_access": "Người đăng đã được vào lại trang.",
+      "connection": "Chưa lưu được. Vui lòng kiểm tra mạng rồi thử lại."
+    },
+    "deleteTitle": "Xóa bài đăng này?",
+    "deleteWarning": "Cả nhà sẽ không còn thấy bài đăng. Ảnh trở về \"Ảnh của tôi\" của người đăng. Bình luận và cảm xúc bị xóa hẳn.",
+    "photosChoice": "Ảnh của bài đăng",
+    "keepPhotos": "Giữ lại ảnh",
+    "deletePhotos": "Xóa hẳn cả ảnh",
+    "deleteFailed": "Chưa xóa được bài đăng. Vui lòng kiểm tra mạng rồi thử lại.",
+    "authorHasAccess": "Người đăng đã được vào lại trang, nên chưa xóa gì. Hãy xem lại rồi xóa.",
+    "deleted": "Đã xóa bài đăng."
   },
   "composer": {
     "title": "Đăng bài mới",
@@ -193,7 +214,13 @@
     "retry": "Thử lại",
     "delete": "Xóa",
     "deleteTitle": "Xóa ảnh này?",
-    "deleteWarning": "Ảnh gốc và các bản dùng để xem sẽ bị xóa."
+    "deleteWarning": "Ảnh gốc và các bản dùng để xem sẽ bị xóa.",
+    "posted": "Đã đăng",
+    "deletePhoto": "Xóa ảnh này",
+    "deletePhotoLabel": "Xóa ({{photo}})",
+    "deletePostedWarning": "Ảnh này đang nằm trong một bài đăng. Xóa hẳn thì ảnh cũng biến mất khỏi bài đăng, và không lấy lại được.",
+    "deleteLastWarning": "Đây là ảnh cuối cùng của bài đăng. Xóa hẳn thì bài đăng, bình luận và cảm xúc cũng bị xóa, và không lấy lại được.",
+    "photoChanged": "Ảnh vừa thay đổi. Hãy đọc lại cảnh báo rồi xóa lại."
   },
   "storage": {
     "title": "Dung lượng ảnh",
