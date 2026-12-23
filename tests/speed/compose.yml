@@ -1,0 +1,54 @@
+# The environment of the speed tests (SPEC-007 plan §9). Use it through run.sh, which sets the variables.
+# It holds invented data only, and its password protects nothing: the database has no published port.
+name: fm-speed
+
+services:
+  db:
+    image: ${FM_POSTGRES:?Run run.sh}
+    environment:
+      POSTGRES_DB: family_memories
+      POSTGRES_USER: family_memories
+      POSTGRES_PASSWORD: speed-test-only
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server that initializes the database listens on a socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "family_memories", "-d", "family_memories"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: family-memories:speed
+    # The limits of the home server (infra/home-server/compose.yml)
+    mem_limit: ${FM_MEMORY:?Run run.sh}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      ConnectionStrings__Database: Host=db;Database=family_memories;Username=family_memories;Password=speed-test-only
+      Photos__Folder: /data/photos
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    ports:
+      - "127.0.0.1:${FM_SPEED_PORT:?Run run.sh}:8080"
+    volumes:
+      - photos:/data/photos
+
+  migrate:
+    image: family-memories:speed
+    profiles: [tools]
+    entrypoint: ["/migrate/migrate"]
+    environment:
+      ConnectionStrings__Database: Host=db;Database=family_memories;Username=family_memories;Password=speed-test-only
+
+  # Works in the photo folder as the user of the application; Perl comes with the PostgreSQL image
+  files:
+    image: ${FM_POSTGRES:?Run run.sh}
+    profiles: [tools]
+    user: ${FM_APP_UID:-1654}
+    network_mode: none
+    volumes:
+      - photos:/data/photos
+
+volumes:
+  db-data:
+  photos:

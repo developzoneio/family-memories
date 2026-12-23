@@ -1,0 +1,69 @@
+# Speed tests
+
+How fast the app is with three years of photos (SPEC-007 NFR-701, AT-720; plan §9). Run by hand on the development
+computer, not in CI. T7-303 (timeline) and T7-404 (comments and reactions) use the same data.
+
+## Needs
+
+- Docker, Git Bash, Node 24, the frontend's packages (`npm ci` in `src/frontend`) and its Chromium
+  (`npx playwright install chromium`).
+- At least 5 GB of free disk, which the script checks.
+
+## Run
+
+```sh
+tests/speed/run.sh up                       # the production image of the current commit, with invented data
+tests/speed/run.sh measure check            # sampled photos open; the network limit is what it says
+tests/speed/run.sh measure open             # five openings of Home, about half a minute
+tests/speed/run.sh measure scroll           # five times 500 posts, several minutes
+tests/speed/run.sh down                     # removes its containers, volumes and image, and nothing else
+```
+
+The first `up` can take a quarter of an hour, mostly to build the image.
+
+**Before a result that counts:** commit the app, plug the computer in, close heavy programs and stop every other
+container. Otherwise the measurement says `NOT A FINAL RESULT` and why.
+
+For a quick trial while changing the scripts: `measure open --runs 1`, `measure scroll --runs 1 --posts 50`.
+
+## The data
+
+50 people (two without access), 5,000 posts over three years and 30,000 photos, all invented. `make-photos.mjs` draws
+24 pictures and uploads them, so the app renders them itself; `data.sql` and `link-photos.pl` then give 30,000 photos
+those files. The newest post has 3 photos.
+
+A large rendition is about 500 kB. That is an assumption, not a measurement of real photos: `check-photo` in the image
+prints the size for a photo of yours. Keep real photos out of this folder.
+
+## Conditions
+
+A phone of 360 × 740 px at scale 3, an empty cache, 10 Mbit/s and a processor four times slower. The app has the memory
+limit of the home server.
+
+## Numbers
+
+| Name | Meaning | Limit |
+|---|---|---|
+| first paint | Something is on the screen | |
+| script, posts | The JavaScript, and the list of posts, have arrived | |
+| first card | The first post is on the page, its photos maybe not | |
+| **its photos** | The whole first post, with its photos decoded | **2,000 ms** |
+| **longest gap** | The longest time between two frames while scrolling through 500 posts | **200 ms** |
+| waited at the end | The finger was at the end of the list, before the next posts came | |
+
+The slowest of five runs counts. The first post's photos start just below a phone's first screen, because the composer
+fills it; waiting only for what is visible would not wait for any photo.
+
+## Is the measurement right?
+
+- `measure check` times a download against 10 Mbit/s.
+- `measure open --delay-photos 1000` must be about a second slower.
+- `measure scroll --block 300` must report a gap of at least 300 ms.
+
+## What it does not show
+
+- The home server has another computer, and Cloudflare is in front of it: compression, HTTP/2 and distance are missing.
+  Here the browser loads over HTTP/1.1, so the next posts wait behind photos.
+- `--latency 40` adds the delay of a mobile network, for information only.
+- The photos share 72 files, which the computer keeps in memory.
+- Scrolling is done by a wheel, because a touch gesture does not move a headless page.
