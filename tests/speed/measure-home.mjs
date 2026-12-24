@@ -362,8 +362,8 @@ async function check(browser) {
   print(`${sample.length} photos open in both sizes`);
 
   const phone = await openPhone(browser, true);
-  await openHome(phone.page);
-  await phone.page.waitForLoadState('networkidle');
+  // Not Home: its other photos start late and would share the network with this
+  await phone.page.goto(`${base}/version.json`);
   // A photo: scripts are sent compressed, so their size is not what crosses the network
   const photo = `${base}/api/photos/${sample[0]}/large`;
   for (const count of [1, 2]) {
