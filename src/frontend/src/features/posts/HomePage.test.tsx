@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -131,25 +131,6 @@ describe('Home', () => {
       '/api/photos/one-photo-1/small 400w, /api/photos/one-photo-1/large 2048w',
     );
     expect(photo).toHaveAttribute('sizes');
-  });
-
-  it('asks for the photos of the first post before those of the others', async () => {
-    const api = new FakeApi();
-    api.posts = [
-      fakePost({ id: 'a', author: 'Cô Thử', photos: readyPhotos('a', 3) }),
-      fakePost({ id: 'b', author: 'Chú Thử', photos: readyPhotos('b', 3) }),
-    ];
-    openHome(api);
-
-    for (const photo of within(await findPost('Cô Thử')).getAllByRole('img')) {
-      expect(photo).toHaveAttribute('loading', 'eager');
-      expect(photo).toHaveAttribute('fetchpriority', 'high');
-    }
-
-    for (const photo of within(await findPost('Chú Thử')).getAllByRole('img')) {
-      expect(photo).toHaveAttribute('loading', 'lazy');
-      expect(photo).toHaveAttribute('fetchpriority', 'low');
-    }
   });
 
   it('uses the small rendition for smaller tiles', async () => {
@@ -380,6 +361,85 @@ describe('Home', () => {
     expect(within(viewer).getByText('2 / 2')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(open).toHaveFocus());
+  });
+});
+
+describe('the photos of the first post come first', () => {
+  function openTwoPosts(first = readyPhotos('a', 3)) {
+    const api = new FakeApi();
+    api.posts = [
+      fakePost({ id: 'a', author: 'Cô Thử', photos: first }),
+      fakePost({ id: 'b', author: 'Chú Thử', photos: readyPhotos('b', 2) }),
+    ];
+    return openHome(api);
+  }
+
+  async function findPhotos() {
+    const first = within(await findPost('Cô Thử'));
+    const other = within(await findPost('Chú Thử'));
+    return { first: first.getAllByRole('img'), other };
+  }
+
+  it.each(['load', 'error'] as const)(
+    'holds the others back until each has had its "%s"',
+    async (event) => {
+      openTwoPosts();
+      const { first, other } = await findPhotos();
+
+      for (const photo of first) {
+        expect(photo).toHaveAttribute('loading', 'eager');
+        expect(other.queryAllByRole('img')).toHaveLength(0);
+        // The tile is there already, with its size and its button
+        expect(
+          other.getByRole('button', { name: 'Mở Ảnh 1' }),
+        ).toBeInTheDocument();
+        fireEvent[event](photo);
+      }
+
+      const released = other.getAllByRole('img');
+      expect(released).toHaveLength(2);
+      for (const photo of released) {
+        expect(photo).toHaveAttribute('loading', 'lazy');
+      }
+    },
+  );
+
+  it('waits for 3 seconds at most', async () => {
+    openTwoPosts();
+    const { other } = await findPhotos();
+
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    expect(other.queryAllByRole('img')).toHaveLength(0);
+    await waitFor(() => expect(other.getAllByRole('img')).toHaveLength(2), {
+      timeout: 2000,
+    });
+  }, 8_000);
+
+  it('holds nothing back when the first post has no ready photo', async () => {
+    openTwoPosts([
+      { id: 'busy', state: 'Processing', width: null, height: null },
+    ]);
+
+    const other = within(await findPost('Chú Thử'));
+    expect(await other.findAllByRole('img')).toHaveLength(2);
+  });
+
+  it('holds nothing back when the person returns to the loaded posts', async () => {
+    const { user } = openTwoPosts();
+    const { first } = await findPhotos();
+    for (const photo of first) {
+      fireEvent.load(photo);
+    }
+
+    await user.click(
+      within(await findPost('Chú Thử')).getByRole('link', { name: /lúc/ }),
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Bài đăng' });
+    window.history.back();
+
+    await screen.findByRole('heading', { level: 1, name: HEADING });
+    const other = within(await findPost('Chú Thử'));
+    expect(other.getAllByRole('img')).toHaveLength(2);
   });
 });
 
