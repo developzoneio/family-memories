@@ -22,6 +22,10 @@ type PostCardProps = {
   post: Post;
   /** The first post of the page, whose photos load before those of the others (DEC-711). */
   isFirst: boolean;
+  /** The photos wait for those of the first post. */
+  arePhotosHeld?: boolean;
+  /** Each photo on the card has loaded, or cannot. Must stay the same function too. */
+  onPhotosSettled?: () => void;
   /** Called before the post is taken off the page. */
   onRemoved: (reason: PostRemoval) => void;
 };
@@ -33,6 +37,8 @@ type PostCardProps = {
 export const PostCard = memo(function PostCard({
   post,
   isFirst,
+  arePhotosHeld = false,
+  onPhotosSettled,
   onRemoved,
 }: PostCardProps) {
   const { t } = useTranslation();
@@ -95,6 +101,8 @@ export const PostCard = memo(function PostCard({
       <PostPhotos
         post={post}
         isFirst={isFirst}
+        isHeld={arePhotosHeld}
+        onSettled={onPhotosSettled}
         onEmptied={() => remove('deleted')}
       />
       {dialog === 'edit' && (

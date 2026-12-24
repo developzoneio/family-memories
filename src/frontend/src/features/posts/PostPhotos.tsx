@@ -44,12 +44,22 @@ type PostPhotosProps = {
   post: Post;
   /** The first post of the page, whose photos load before those of the others (DEC-711). */
   isFirst: boolean;
+  /** Shows the tiles without their photos, which wait for those of the first post. */
+  isHeld: boolean;
+  /** Each photo on the card has loaded, or cannot. */
+  onSettled?: () => void;
   /** The last photo was deleted, and the post with it. */
   onEmptied: () => void;
 };
 
 /** Up to five photos of a post, with "+15" on the last; each opens the viewer among the photos of the post. */
-export function PostPhotos({ post, isFirst, onEmptied }: PostPhotosProps) {
+export function PostPhotos({
+  post,
+  isFirst,
+  isHeld,
+  onSettled,
+  onEmptied,
+}: PostPhotosProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { run, isRunning, error } = useApiAction();
@@ -58,6 +68,7 @@ export function PostPhotos({ post, isFirst, onEmptied }: PostPhotosProps) {
   const list = useRef<HTMLUListElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const isReturningFocus = useRef(false);
+  const settledIds = useRef(new Set<string>());
 
   useEffect(() => {
     if (openId === null && isReturningFocus.current) {
@@ -74,6 +85,17 @@ export function PostPhotos({ post, isFirst, onEmptied }: PostPhotosProps) {
   const viewable: ViewerPhoto[] = post.photos.flatMap((photo, index) =>
     photo.state === 'Ready' ? [{ ...photo, label: labelOf(index) }] : [],
   );
+
+  function settle(photoId: string) {
+    settledIds.current.add(photoId);
+    const isWaiting = tiles.some(
+      ({ id, state }) =>
+        state === 'Ready' && settledIds.current.has(id) === false,
+    );
+    if (isWaiting === false) {
+      onSettled?.();
+    }
+  }
 
   function retry(photo: Photo) {
     void run(() => retryPhoto(photo.id), {
@@ -149,12 +171,15 @@ export function PostPhotos({ post, isFirst, onEmptied }: PostPhotosProps) {
                     setOpenId(photo.id);
                   }}
                 >
-                  <PhotoImage
-                    photo={photo}
-                    label={label}
-                    isWide={span === 'col-span-6'}
-                    isFirst={isFirst}
-                  />
+                  {isHeld === false && (
+                    <PhotoImage
+                      photo={photo}
+                      label={label}
+                      isWide={span === 'col-span-6'}
+                      loading={isFirst ? 'eager' : 'lazy'}
+                      onSettled={() => settle(photo.id)}
+                    />
+                  )}
                 </button>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-1 py-2 text-center text-sm text-muted-foreground">
@@ -247,15 +272,15 @@ function PhotoImage({
   photo,
   label,
   isWide,
-  isFirst,
+  loading,
+  onSettled,
 }: {
   photo: Photo;
   label: string;
   isWide: boolean;
-  isFirst: boolean;
+  loading: 'eager' | 'lazy';
+  onSettled: () => void;
 }) {
-  const loading = isFirst ? 'eager' : 'lazy';
-  const fetchPriority = isFirst ? 'high' : 'low';
   const className = cn(
     'h-full w-full',
     isWide ? 'object-contain' : 'object-cover',
@@ -266,7 +291,8 @@ function PhotoImage({
         src={renditionUrl(photo.id, 'small')}
         alt={label}
         loading={loading}
-        fetchPriority={fetchPriority}
+        onLoad={onSettled}
+        onError={onSettled}
         className={className}
       />
     );
@@ -283,7 +309,8 @@ function PhotoImage({
       height={large.height}
       alt={label}
       loading={loading}
-      fetchPriority={fetchPriority}
+      onLoad={onSettled}
+      onError={onSettled}
       className={className}
     />
   );
