@@ -55,6 +55,14 @@ public sealed class RenditionStorageTests : IDisposable
         incoming.Create();
         await storage.SaveRenditionsAsync(photo, replacement, token);
         await AssertFilesAsync(replacement);
+        Assert.True(storage.HasRenditions(photo));
+        foreach (var file in Directory.GetFiles(FullPath(Path.Combine(PhotoPaths.RENDITIONS_FOLDER, "2030", "01"))))
+        {
+            File.Move(file, $"{file}.away");
+            Assert.False(storage.HasRenditions(photo), file);
+            File.Move($"{file}.away", file);
+        }
+
         Assert.Empty(incoming.GetFiles());
         Assert.Equal(original, await File.ReadAllBytesAsync(originalPath, token));
 
