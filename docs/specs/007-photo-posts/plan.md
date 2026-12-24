@@ -2,9 +2,9 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-20 (stated in session)  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-20
+> **Status:** **Approved v1.1.0** — project maintainer, 2026-12-24 (stated in session)  
+> **Version:** 1.1.0  
+> **Last updated:** 2026-12-24
 
 ## 1. How it works
 
@@ -38,6 +38,7 @@ Proposed in the draft, and decided by the maintainer with the approval on 2026-1
 | DEC-708 | **Vietnam time is a fixed UTC+7** in the code. | Vietnam has no summer time. It needs no time zone data in the image. |
 | DEC-709 | **Photo viewer: yet-another-react-lightbox 3. Long timeline: TanStack Virtual 3** (Frontend Design FTC-20, FTC-21). The viewer also replaces the plain dialog of "Ảnh của tôi" (SPEC-005 DEC-510). | Chosen in November for this milestone. One viewer for the whole site. |
 | DEC-710 | **The API says what the person may do** with each post and comment (`canEdit`, `canDelete`). | The rules stay in one place, the server, which checks them again with every request. |
+| DEC-711 | **Home shows its first post first.** The photos of the other posts wait until those of the first have loaded, for 3 seconds at most. Scripts and styles are sent compressed. A card is rendered again only when its post changes. | Measured in T7-206: 24 photos shared the connection, and each new part of the list rendered every card again. Answers under `/api` are never compressed, because their size could give away what is in them. |
 
 ## 3. Data
 
@@ -175,6 +176,9 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
   "Sửa" and "Xóa" if the API allows them. A long caption is cut after six lines with "Xem thêm".
 - **Which rendition:** a photo that fills the width of the card offers both, with their real widths, and the browser
   chooses. Smaller tiles use the small one. Photos below the screen load when they come near.
+- **Which photos first:** when Home is opened, only the first post loads its photos. The others show grey tiles that
+  can be opened already, until those photos have loaded or failed, or 3 seconds have passed (DEC-711). Going back to
+  loaded posts holds nothing back.
 - **Loading more:** when the end comes near, and with a button "Xem thêm" for the keyboard and after an error. Home
   starts with the newest posts when it is opened from the menu. Going back from a post keeps the loaded posts and the
   place. A person's own new post appears at the top at once; posts of others appear when Home is opened again.
@@ -266,7 +270,7 @@ photos, names and texts are invented.
 | FR-717 | §3 | AT-717 |
 | FR-718 | §8 | AT-718 |
 | FR-719 | §7 | AT-719 |
-| NFR-701 | DEC-704, DEC-706, DEC-709, §7 | AT-720 |
+| NFR-701 | DEC-704, DEC-706, DEC-709, DEC-711, §7 | AT-720 |
 | NFR-702 | §4, §7 | AT-721 |
 | NFR-703 | DEC-705, §5 | AT-722 |
 | NFR-704, NFR-705 | §5, §9 | AT-723 |
@@ -295,3 +299,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 |---|---|---|
 | 2026-12-20 | 0.1.0 | First draft. |
 | 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the decisions. |
+| 2026-12-24 | 1.1.0 | **Approved** by the project maintainer (T7-206, #149): DEC-711, because Home missed NFR-701. |
