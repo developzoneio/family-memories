@@ -21,10 +21,11 @@ public interface IPhotoStorage
 
     string GetOriginalPath(Photo photo);
 
+    /// <returns>Whether every rendition is there.</returns>
     bool HasRenditions(Photo photo);
 
     /// <summary>
-    /// Stages both WebPs in the incoming folder, then moves them to their final paths with replacement.
+    /// Stages all WebPs in the incoming folder, then moves them to their final paths with replacement.
     /// </summary>
     Task SaveRenditionsAsync(Photo photo, RenderedPhoto rendered, CancellationToken cancellationToken);
 

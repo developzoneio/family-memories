@@ -123,7 +123,8 @@ public sealed class PhotoRenditionQueue(
         var (rendered, failure) = await RenderAsync(claim, cancellationToken);
         if (rendered is not null)
         {
-            var bytes = (long)rendered.Large.Content.Length + rendered.Small.Content.Length;
+            var bytes = (long)rendered.Large.Content.Length + rendered.Medium.Content.Length
+                + rendered.Small.Content.Length;
             await row.ExecuteUpdateAsync(update => update
                 .SetProperty(photo => photo.State, PhotoState.Ready)
                 .SetProperty(photo => photo.Width, (int?)rendered.OriginalWidth)

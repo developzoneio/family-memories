@@ -8,6 +8,11 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
 {
     private const uint LARGE_EDGE = 2048;
     private const uint LARGE_QUALITY = 82;
+
+    // For a photo as wide as a phone: 390 px at scale 3 are 1170 (SPEC-005 plan DEC-513)
+    private const uint MEDIUM_EDGE = 1280;
+    private const uint MEDIUM_QUALITY = 80;
+
     private const uint SMALL_EDGE = 400;
     private const uint SMALL_QUALITY = 75;
 
@@ -81,9 +86,12 @@ public sealed class MagickPhotoRenderer : IPhotoRenderer
             image.Strip();
             var large = WriteWebP(image, LARGE_QUALITY);
 
+            image.Resize(new MagickGeometry(MEDIUM_EDGE, MEDIUM_EDGE) { Greater = true });
+            var medium = WriteWebP(image, MEDIUM_QUALITY);
+
             image.Resize(new MagickGeometry(SMALL_EDGE, SMALL_EDGE) { Greater = true });
             var small = WriteWebP(image, SMALL_QUALITY);
-            return new RenderedPhoto(width, height, large, small);
+            return new RenderedPhoto(width, height, large, medium, small);
         }
         catch (MagickException exception)
         {

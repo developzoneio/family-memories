@@ -64,7 +64,7 @@ public sealed class Photo
     public int? Height { get; private set; }
 
     /// <summary>
-    /// The size of both renditions together.
+    /// The size of all renditions together.
     /// </summary>
     public long? RenditionsBytes { get; private set; }
 
