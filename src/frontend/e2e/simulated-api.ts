@@ -11,9 +11,9 @@ export const PNG = Buffer.from(
   'base64',
 );
 
-/** Answers both renditions of every photo. */
+/** Answers the renditions of every photo. */
 export async function serveRenditions(page: Page) {
-  await page.route(/\/api\/photos\/[^/]+\/(small|large)$/, (route) =>
+  await page.route(/\/api\/photos\/[^/]+\/(small|medium|large)$/, (route) =>
     route.fulfill({ contentType: 'image/png', body: PNG }),
   );
 }

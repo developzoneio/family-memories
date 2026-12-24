@@ -343,3 +343,26 @@ test('keeps the menu on the first line of a full header', async ({ page }) => {
   expect(menu.beyond).toBeLessThanOrEqual(1);
   await expectFits(page, page.getByRole('main'));
 });
+
+test.describe('on a phone with a sharp screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+
+  for (const { shape, width, height } of [
+    { shape: 'wide', width: 4032, height: 3024 },
+    { shape: 'tall', width: 3024, height: 4032 },
+  ]) {
+    // The large rendition is more than twice as heavy, and made Home slow (NFR-701)
+    test(`a ${shape} photo that fills the card is the middle rendition`, async ({
+      page,
+    }) => {
+      const photo: FakePhoto = { id: 'photo-1', state: 'Ready', width, height };
+      await openHome(page, [ownPost({ photos: [photo] })]);
+
+      const image = findCard(page).getByRole('img', { name: 'Ảnh 1' });
+      await expect(image).toHaveJSProperty('complete', true);
+      expect(
+        await image.evaluate((each: HTMLImageElement) => each.currentSrc),
+      ).toMatch(/\/api\/photos\/photo-1\/medium$/);
+    });
+  }
+});

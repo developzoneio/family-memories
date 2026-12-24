@@ -118,7 +118,7 @@ describe('Home', () => {
     }
   });
 
-  it('offers both renditions for a photo that fills the card', async () => {
+  it('offers every rendition for a photo that fills the card', async () => {
     const api = new FakeApi();
     api.posts = [fakePost({ id: 'one', photos: readyPhotos('one', 1) })];
     openHome(api);
@@ -128,7 +128,7 @@ describe('Home', () => {
     });
     expect(photo).toHaveAttribute('src', '/api/photos/one-photo-1/large');
     expect(photo.getAttribute('srcset')).toBe(
-      '/api/photos/one-photo-1/small 400w, /api/photos/one-photo-1/large 2048w',
+      '/api/photos/one-photo-1/small 400w, /api/photos/one-photo-1/medium 1280w, /api/photos/one-photo-1/large 2048w',
     );
     expect(photo).toHaveAttribute('sizes');
   });
