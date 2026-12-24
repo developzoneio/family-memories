@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Net;
+using System.Text;
 using FamilyMemories.IntegrationTests.Infrastructure;
 
 namespace FamilyMemories.IntegrationTests.Frontend;
@@ -55,6 +57,46 @@ public sealed class FrontendTests : IDisposable
     }
 
     [Theory]
+    [InlineData("br")]
+    [InlineData("gzip")]
+    public async Task Get_AssetForBrowserThatAcceptsCompression_ReturnsItCompressed(string encoding)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var factory = new ApiFactory(CONNECTION_STRING) { WebRoot = _webRoot.FolderPath };
+        using var client = factory.CreateClient();
+
+        using var response = await GetAsync(client, "/assets/app-1a2b.js", encoding, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(encoding, Assert.Single(response.Content.Headers.ContentEncoding));
+        Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+        Assert.Equal(CACHED_FOR_LONG, Assert.Single(response.Headers.GetValues("Cache-Control")));
+        await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using Stream content = encoding == "br"
+            ? new BrotliStream(body, CompressionMode.Decompress)
+            : new GZipStream(body, CompressionMode.Decompress);
+        using var reader = new StreamReader(content, Encoding.UTF8);
+        Assert.Equal(SCRIPT, await reader.ReadToEndAsync(cancellationToken));
+    }
+
+    // A compressed answer can give away private content by its size, so nothing outside the assets is compressed
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/version.json")]
+    [InlineData("/api/health/live")]
+    [InlineData("/api/me")]
+    public async Task Get_AnythingElse_IsNeverCompressed(string path)
+    {
+        using var factory = new ApiFactory(CONNECTION_STRING) { WebRoot = _webRoot.FolderPath };
+        using var client = factory.CreateClient();
+
+        using var response = await GetAsync(client, path, "br, gzip", TestContext.Current.CancellationToken);
+
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+    }
+
+    [Theory]
     [InlineData("/api")]
     [InlineData("/api/unknown")]
     [InlineData("/api/health/unknown")]
@@ -88,5 +130,13 @@ public sealed class FrontendTests : IDisposable
         using var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(
+        HttpClient client, string path, string acceptEncoding, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Accept-Encoding", acceptEncoding);
+        return await client.SendAsync(request, cancellationToken);
     }
 }
