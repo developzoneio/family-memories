@@ -131,7 +131,25 @@ describe('Home', () => {
       '/api/photos/one-photo-1/small 400w, /api/photos/one-photo-1/large 2048w',
     );
     expect(photo).toHaveAttribute('sizes');
-    expect(photo).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('asks for the photos of the first post before those of the others', async () => {
+    const api = new FakeApi();
+    api.posts = [
+      fakePost({ id: 'a', author: 'Cô Thử', photos: readyPhotos('a', 3) }),
+      fakePost({ id: 'b', author: 'Chú Thử', photos: readyPhotos('b', 3) }),
+    ];
+    openHome(api);
+
+    for (const photo of within(await findPost('Cô Thử')).getAllByRole('img')) {
+      expect(photo).toHaveAttribute('loading', 'eager');
+      expect(photo).toHaveAttribute('fetchpriority', 'high');
+    }
+
+    for (const photo of within(await findPost('Chú Thử')).getAllByRole('img')) {
+      expect(photo).toHaveAttribute('loading', 'lazy');
+      expect(photo).toHaveAttribute('fetchpriority', 'low');
+    }
   });
 
   it('uses the small rendition for smaller tiles', async () => {
