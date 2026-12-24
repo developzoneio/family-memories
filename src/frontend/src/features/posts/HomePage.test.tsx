@@ -10,6 +10,11 @@ import {
 } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
 
+import { describePostTime } from './format-post-time';
+
+// The real functions; a card calls this one each time it is rendered
+vi.mock(import('./format-post-time'), { spy: true });
+
 const LIST = 'GET /api/posts';
 const HEADING = 'Bài đăng của cả nhà';
 const EMPTY = 'Chưa có bài đăng nào.';
@@ -285,6 +290,22 @@ describe('Home', () => {
     expect(
       screen.queryByRole('button', { name: 'Xem thêm bài đăng' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('does not render the loaded posts again when older ones arrive', async () => {
+    const api = new FakeApi();
+    api.posts = manyPosts(12);
+    const { user } = openHome(api);
+    await findPost('Người Thử 10');
+    vi.mocked(describePostTime).mockClear();
+
+    await user.click(screen.getByRole('button', { name: 'Xem thêm bài đăng' }));
+    await findPost('Người Thử 12');
+
+    const rendered = vi.mocked(describePostTime).mock.calls.map(([at]) => at);
+    expect(new Set(rendered)).toEqual(
+      new Set(api.posts.slice(10).map(({ createdAt }) => createdAt)),
+    );
   });
 
   it('keeps the loaded posts when the next part fails, and tries again', async () => {
