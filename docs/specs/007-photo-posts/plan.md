@@ -174,8 +174,8 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 - **Post card:** author, time ("Hôm qua lúc 20:14"), the post's date if it is another day, caption, up to five photos
   with "+15" on the last, reactions, and "Bình luận (4)", which opens the comments under the post. The menu "…" has
   "Sửa" and "Xóa" if the API allows them. A long caption is cut after six lines with "Xem thêm".
-- **Which rendition:** a photo that fills the width of the card offers all three, with their real widths, and the browser
-  chooses: on a phone the middle one (SPEC-005 DEC-513). Smaller tiles use the small one, and the viewer the large one.
+- **Which rendition:** a photo that fills the width of the card offers all three, with their real widths and the width at
+  which it is shown, and the browser chooses: on a phone the middle one (SPEC-005 DEC-513). Smaller tiles use the small one, and the viewer the large one.
   Photos below the screen load when they come near.
 - **Which photos first:** when Home is opened, only the first post loads its photos. The others show grey tiles that
   can be opened already, until those photos have loaded or failed, or 3 seconds have passed (DEC-711). Going back to
