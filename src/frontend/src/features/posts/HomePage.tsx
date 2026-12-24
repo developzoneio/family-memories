@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
@@ -87,10 +87,11 @@ export function HomePage() {
     setRound((before) => before + 1);
   }
 
-  function removed(reason: PostRemoval) {
+  // The same function every time, or every card would be rendered again
+  const removed = useCallback((reason: PostRemoval) => {
     mustFocusHeading.current = true;
     setNotice(reason);
-  }
+  }, []);
 
   return (
     <div className="space-y-6">

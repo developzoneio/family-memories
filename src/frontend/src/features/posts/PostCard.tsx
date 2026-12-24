@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -24,8 +24,14 @@ type PostCardProps = {
   onRemoved: (reason: PostRemoval) => void;
 };
 
-/** A post: author, time, its date if it is another day, caption and photos (plan §7). */
-export function PostCard({ post, onRemoved }: PostCardProps) {
+/**
+ * A post: author, time, its date if it is another day, caption and photos (plan §7). Home may hold hundreds of them, so
+ * a card is rendered again only when its own post changes (DEC-711). `onRemoved` must therefore stay the same function.
+ */
+export const PostCard = memo(function PostCard({
+  post,
+  onRemoved,
+}: PostCardProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
@@ -102,4 +108,4 @@ export function PostCard({ post, onRemoved }: PostCardProps) {
       )}
     </article>
   );
-}
+});
