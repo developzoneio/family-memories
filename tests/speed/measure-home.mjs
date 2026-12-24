@@ -364,23 +364,25 @@ async function check(browser) {
   const phone = await openPhone(browser, true);
   await openHome(phone.page);
   await phone.page.waitForLoadState('networkidle');
+  // A photo: scripts are sent compressed, so their size is not what crosses the network
+  const photo = `${base}/api/photos/${sample[0]}/large`;
   for (const count of [1, 2]) {
-    const { ms, bytes } = await phone.page.evaluate(async (copies) => {
-      const script = performance
-        .getEntriesByType('resource')
-        .find(({ name }) => name.endsWith('.js')).name;
-      const start = performance.now();
-      const bodies = await Promise.all(
-        Array.from({ length: copies }, async () => {
-          const answer = await fetch(script, { cache: 'no-store' });
-          return answer.arrayBuffer();
-        }),
-      );
-      return {
-        ms: performance.now() - start,
-        bytes: bodies.reduce((sum, body) => sum + body.byteLength, 0),
-      };
-    }, count);
+    const { ms, bytes } = await phone.page.evaluate(
+      async ({ address, copies }) => {
+        const start = performance.now();
+        const bodies = await Promise.all(
+          Array.from({ length: copies }, async () => {
+            const answer = await fetch(address, { cache: 'no-store' });
+            return answer.arrayBuffer();
+          }),
+        );
+        return {
+          ms: performance.now() - start,
+          bytes: bodies.reduce((sum, body) => sum + body.byteLength, 0),
+        };
+      },
+      { address: photo, copies: count },
+    );
     const expected = (bytes / BYTES_PER_SECOND) * 1000;
     print(
       `${count} download(s), ${bytes} bytes: ${Math.round(ms)} ms; ` +
@@ -466,6 +468,8 @@ if (mode === 'check') {
   await browser.close();
 } else {
   const reasons = await reasonsNotFinal();
+  // Of the image, which can be older than the files here
+  const { commit } = await (await fetch(`${base}/version.json`)).json();
   // The real server always runs, so its first request after a start is not measured
   const warmUp = await openPhone(browser, false);
   await openHome(warmUp.page);
@@ -514,7 +518,7 @@ if (mode === 'check') {
   const limit = mode === 'open' ? FIRST_POSTS_LIMIT_MS : PAUSE_LIMIT_MS;
   const what = mode === 'open' ? 'first post with its photos' : 'longest gap';
   print(
-    `\nSlowest of ${runs}: ${what} ${slowest} ms, limit ${limit} ms: ` +
+    `\nCommit ${commit.slice(0, 7)}, slowest of ${runs}: ${what} ${slowest} ms, limit ${limit} ms: ` +
       `${slowest <= limit ? 'MET' : 'MISSED'}`,
   );
   if (reasons.length > 0) {
@@ -527,9 +531,7 @@ if (mode === 'check') {
   const report = {
     mode,
     at: new Date().toISOString(),
-    commit: execFileSync('git', ['rev-parse', 'HEAD'], {
-      encoding: 'utf8',
-    }).trim(),
+    commit,
     computer: `${os.cpus()[0].model.trim()}, ${os.cpus().length} threads`,
     browser: version,
     graphics,

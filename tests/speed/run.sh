@@ -2,6 +2,7 @@
 # The speed tests (SPEC-007 T7-206). See README.md. Needs Docker, Node and the frontend's packages.
 #
 #   tests/speed/run.sh up                          build the image and fill it with invented data
+#   tests/speed/run.sh app [image]                 the same data with the current commit, or with another image
 #   tests/speed/run.sh measure <mode> [options]    mode: check, open or scroll
 #   tests/speed/run.sh down                        remove everything that "up" made
 set -euo pipefail
@@ -50,6 +51,24 @@ start_app() {
     fail "the application did not start"
 }
 
+build() {
+    echo "==> Image: build"
+    docker build --quiet --build-arg COMMIT="$(git rev-parse HEAD)" --tag "$IMAGE" . >/dev/null
+}
+
+# Only while the database stays the same: this does not migrate
+app() {
+    [[ -f "$STATE/token" ]] || fail "run 'tests/speed/run.sh up' first"
+    if [[ -n "${1:-}" ]]; then
+        docker tag "$1" "$IMAGE"
+    else
+        build
+    fi
+    start_app
+    printf 'Ready at %s: ' "$URL"
+    curl --silent --fail "$URL/version.json"
+}
+
 up() {
     local folder free member admin uid
     for folder in . "${SYSTEMDRIVE:+/c}"; do
@@ -60,8 +79,7 @@ up() {
     [[ -z "$(docker volume ls --quiet --filter label=com.docker.compose.project=fm-speed)" ]] ||
         fail "the environment exists already; run 'tests/speed/run.sh down' first"
 
-    echo "==> Image: build"
-    docker build --quiet --build-arg COMMIT="$(git rev-parse HEAD)" --tag "$IMAGE" . >/dev/null
+    build
     uid="$(MSYS_NO_PATHCONV=1 docker run --rm --entrypoint id "$IMAGE" -u)"
     export FM_APP_UID="$uid"
 
@@ -113,10 +131,14 @@ down() {
 
 case "${1:-}" in
     up) up ;;
+    app)
+        shift
+        app "$@"
+        ;;
     measure)
         shift
         measure "$@"
         ;;
     down) down ;;
-    *) fail "use: tests/speed/run.sh up | measure <check|open|scroll> | down" ;;
+    *) fail "use: tests/speed/run.sh up | app [image] | measure <check|open|scroll> | down" ;;
 esac

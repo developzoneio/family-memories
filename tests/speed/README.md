@@ -16,10 +16,15 @@ tests/speed/run.sh up                       # the production image of the curren
 tests/speed/run.sh measure check            # sampled photos open; the network limit is what it says
 tests/speed/run.sh measure open             # five openings of Home, about half a minute
 tests/speed/run.sh measure scroll           # five times 500 posts, several minutes
+tests/speed/run.sh app                      # the same data, with the image of the current commit
 tests/speed/run.sh down                     # removes its containers, volumes and image, and nothing else
 ```
 
 The first `up` can take a quarter of an hour, mostly to build the image.
+
+To compare two versions, tag the first image, for example `docker tag family-memories:speed family-memories:before`,
+and go back to it with `run.sh app family-memories:before`. Remove your own tag afterwards. `app` does not migrate the
+database.
 
 **Before a result that counts:** commit the app, plug the computer in, close heavy programs and stop every other
 container. Otherwise the measurement says `NOT A FINAL RESULT` and why.
@@ -56,13 +61,13 @@ fills it; waiting only for what is visible would not wait for any photo.
 
 ## Is the measurement right?
 
-- `measure check` times a download against 10 Mbit/s.
+- `measure check` times the download of a photo against 10 Mbit/s.
 - `measure open --delay-photos 1000` must be about a second slower.
 - `measure scroll --block 300` must report a gap of at least 300 ms.
 
 ## What it does not show
 
-- The home server has another computer, and Cloudflare is in front of it: compression, HTTP/2 and distance are missing.
+- The home server has another computer, and Cloudflare is in front of it: HTTP/2 and distance are missing.
   Here the browser loads over HTTP/1.1, so the next posts wait behind photos.
 - `--latency 40` adds the delay of a mobile network, for information only.
 - The photos share 72 files, which the computer keeps in memory.
