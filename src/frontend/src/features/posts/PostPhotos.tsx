@@ -42,12 +42,14 @@ const LAYOUTS: Record<number, { span: string; aspect: string }[]> = {
 
 type PostPhotosProps = {
   post: Post;
+  /** The first post of the page, whose photos load before those of the others (DEC-711). */
+  isFirst: boolean;
   /** The last photo was deleted, and the post with it. */
   onEmptied: () => void;
 };
 
 /** Up to five photos of a post, with "+15" on the last; each opens the viewer among the photos of the post. */
-export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
+export function PostPhotos({ post, isFirst, onEmptied }: PostPhotosProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { run, isRunning, error } = useApiAction();
@@ -151,6 +153,7 @@ export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
                     photo={photo}
                     label={label}
                     isWide={span === 'col-span-6'}
+                    isFirst={isFirst}
                   />
                 </button>
               ) : (
@@ -244,11 +247,15 @@ function PhotoImage({
   photo,
   label,
   isWide,
+  isFirst,
 }: {
   photo: Photo;
   label: string;
   isWide: boolean;
+  isFirst: boolean;
 }) {
+  const loading = isFirst ? 'eager' : 'lazy';
+  const fetchPriority = isFirst ? 'high' : 'low';
   const className = cn(
     'h-full w-full',
     isWide ? 'object-contain' : 'object-cover',
@@ -258,7 +265,8 @@ function PhotoImage({
       <img
         src={renditionUrl(photo.id, 'small')}
         alt={label}
-        loading="lazy"
+        loading={loading}
+        fetchPriority={fetchPriority}
         className={className}
       />
     );
@@ -274,7 +282,8 @@ function PhotoImage({
       width={large.width}
       height={large.height}
       alt={label}
-      loading="lazy"
+      loading={loading}
+      fetchPriority={fetchPriority}
       className={className}
     />
   );

@@ -128,9 +128,9 @@ export function HomePage() {
       )}
       {items.length > 0 && (
         <ul className="space-y-4">
-          {items.map((post) => (
+          {items.map((post, index) => (
             <li key={post.id}>
-              <PostCard post={post} onRemoved={removed} />
+              <PostCard post={post} isFirst={index === 0} onRemoved={removed} />
             </li>
           ))}
         </ul>

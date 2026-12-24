@@ -20,6 +20,8 @@ export type PostRemoval = 'deleted' | 'gone';
 
 type PostCardProps = {
   post: Post;
+  /** The first post of the page, whose photos load before those of the others (DEC-711). */
+  isFirst: boolean;
   /** Called before the post is taken off the page. */
   onRemoved: (reason: PostRemoval) => void;
 };
@@ -30,6 +32,7 @@ type PostCardProps = {
  */
 export const PostCard = memo(function PostCard({
   post,
+  isFirst,
   onRemoved,
 }: PostCardProps) {
   const { t } = useTranslation();
@@ -89,7 +92,11 @@ export const PostCard = memo(function PostCard({
         </div>
       </header>
       {post.caption !== null && <PostCaption text={post.caption} />}
-      <PostPhotos post={post} onEmptied={() => remove('deleted')} />
+      <PostPhotos
+        post={post}
+        isFirst={isFirst}
+        onEmptied={() => remove('deleted')}
+      />
       {dialog === 'edit' && (
         <EditPostDialog
           post={post}
