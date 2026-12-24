@@ -112,6 +112,8 @@ CROSS JOIN LATERAL (
             'originals/' || month.target || '/' || photo.id || '.jpg'),
         ('renditions/' || month.source || '/' || pool.id || '-s.webp',
             'renditions/' || month.target || '/' || photo.id || '-s.webp'),
+        ('renditions/' || month.source || '/' || pool.id || '-m.webp',
+            'renditions/' || month.target || '/' || photo.id || '-m.webp'),
         ('renditions/' || month.source || '/' || pool.id || '-l.webp',
             'renditions/' || month.target || '/' || photo.id || '-l.webp')
 ) AS file(source, target);

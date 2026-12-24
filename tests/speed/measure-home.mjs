@@ -343,11 +343,11 @@ async function measureScrolling(browser) {
   };
 }
 
-/** Every sampled photo opens in both sizes, and the limit of the network is what it says. */
+/** Every sampled photo opens in all sizes, and the limit of the network is what it says. */
 async function check(browser) {
   const sample = setting('FM_SPEED_SAMPLE').split(',');
   for (const id of sample) {
-    for (const size of ['small', 'large']) {
+    for (const size of ['small', 'medium', 'large']) {
       const answer = await fetch(`${base}/api/photos/${id}/${size}`, {
         headers: { Cookie: `${COOKIE}=${token}` },
       });
@@ -359,7 +359,7 @@ async function check(browser) {
     }
   }
 
-  print(`${sample.length} photos open in both sizes`);
+  print(`${sample.length} photos open in all sizes`);
 
   const phone = await openPhone(browser, true);
   // Not Home: its other photos start late and would share the network with this

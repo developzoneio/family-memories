@@ -70,5 +70,5 @@ fills it; waiting only for what is visible would not wait for any photo.
 - The home server has another computer, and Cloudflare is in front of it: HTTP/2 and distance are missing.
   Here the browser loads over HTTP/1.1, so the next posts wait behind photos.
 - `--latency 40` adds the delay of a mobile network, for information only.
-- The photos share 72 files, which the computer keeps in memory.
+- The photos share 96 files, which the computer keeps in memory.
 - Scrolling is done by a wheel, because a touch gesture does not move a headless page.

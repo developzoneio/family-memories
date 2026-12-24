@@ -106,7 +106,7 @@ if (mine.some(({ state }) => state !== 'Ready') || mine.length !== COUNT) {
   throw new Error('Not every picture was rendered');
 }
 
-for (const size of ['large', 'small']) {
+for (const size of ['large', 'medium', 'small']) {
   const sizes = [];
   for (const { id } of mine) {
     const rendition = await read(`/api/photos/${id}/${size}`);
