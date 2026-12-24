@@ -34,6 +34,7 @@ public sealed class PhotoPathsTests
     public void GetRenditions()
     {
         Assert.Equal($"renditions/2030/03/{ID}-s.webp", _paths.GetSmallRendition(_id, _createdAt));
+        Assert.Equal($"renditions/2030/03/{ID}-m.webp", _paths.GetMediumRendition(_id, _createdAt));
         Assert.Equal($"renditions/2030/03/{ID}-l.webp", _paths.GetLargeRendition(_id, _createdAt));
     }
 

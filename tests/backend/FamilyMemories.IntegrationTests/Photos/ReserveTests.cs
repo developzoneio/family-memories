@@ -98,7 +98,7 @@ public sealed class ReserveTests(SharedDatabaseFixture shared) : IAsyncLifetime
 
         await uploads.AssertRefusedAsync(refused, HttpStatusCode.InsufficientStorage, STORAGE_FULL);
         Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
-        Assert.Equal(2, uploads.FindFiles("renditions").Length);
+        Assert.Equal(3, uploads.FindFiles("renditions").Length);
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         Assert.Equal(2, (await uploads.ReadAsync(list)).GetArrayLength());
         Assert.Equal(HttpStatusCode.OK, small.StatusCode);

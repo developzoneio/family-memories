@@ -11,6 +11,8 @@ public sealed class ReadyPhotos(ApiFactory factory, Uploads uploads, MigratedDat
 {
     public byte[] Small { get; } = [1, 2, 3];
 
+    public byte[] Medium { get; } = [8, 9];
+
     public byte[] Large { get; } = [4, 5, 6, 7];
 
     /// <remarks>The renditions are in the folder of January 2030, where the clock of the tests starts.</remarks>
@@ -21,6 +23,8 @@ public sealed class ReadyPhotos(ApiFactory factory, Uploads uploads, MigratedDat
         Directory.CreateDirectory(folder);
         await File.WriteAllBytesAsync(
             Path.Combine(folder, $"{id}-s.webp"), Small, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(
+            Path.Combine(folder, $"{id}-m.webp"), Medium, TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(
             Path.Combine(folder, $"{id}-l.webp"), Large, TestContext.Current.CancellationToken);
         await using var context = database.CreateContext();
