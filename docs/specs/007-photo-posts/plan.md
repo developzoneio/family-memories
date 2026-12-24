@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.1.0** — project maintainer, 2026-12-24 (stated in session)  
-> **Version:** 1.1.0  
+> **Status:** **Approved v1.2.0** — project maintainer, 2026-12-24 (stated in session)  
+> **Version:** 1.2.0  
 > **Last updated:** 2026-12-24
 
 ## 1. How it works
@@ -174,8 +174,9 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 - **Post card:** author, time ("Hôm qua lúc 20:14"), the post's date if it is another day, caption, up to five photos
   with "+15" on the last, reactions, and "Bình luận (4)", which opens the comments under the post. The menu "…" has
   "Sửa" and "Xóa" if the API allows them. A long caption is cut after six lines with "Xem thêm".
-- **Which rendition:** a photo that fills the width of the card offers both, with their real widths, and the browser
-  chooses. Smaller tiles use the small one. Photos below the screen load when they come near.
+- **Which rendition:** a photo that fills the width of the card offers all three, with their real widths, and the browser
+  chooses: on a phone the middle one (SPEC-005 DEC-513). Smaller tiles use the small one, and the viewer the large one.
+  Photos below the screen load when they come near.
 - **Which photos first:** when Home is opened, only the first post loads its photos. The others show grey tiles that
   can be opened already, until those photos have loaded or failed, or 3 seconds have passed (DEC-711). Going back to
   loaded posts holds nothing back.
@@ -282,7 +283,7 @@ photos, names and texts are invented.
 
 | ID | Risk | Response |
 |---|---|---|
-| R-701 | Home is slower than 2 seconds because the large rendition (2048 px) is heavy | Measured in the slice that builds Home, not only at the end. If it fails, a middle size is proposed as a change to SPEC-005 FR-506 |
+| R-701 | Home is slower than 2 seconds because the large rendition (2048 px) is heavy | Measured in the slice that builds Home, not only at the end. If it fails, a middle size is proposed as a change to SPEC-005 FR-506. It failed, and the middle size came with v1.2.0 |
 | R-702 | The weaker lock lets something through that `FOR UPDATE` stopped | The existing worker tests and the new ones of §9 run against real PostgreSQL |
 | R-703 | Someone who saw a photo keeps it in their browser after the post is deleted | Accepted in the specification (§6, DEC-707) |
 | R-704 | The answer to an upload is lost, and "Thử lại" stores the same photo twice | Accepted: the post uses one of them; the other stays in "Ảnh của tôi", not posted, and can be deleted |
@@ -300,3 +301,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 | 2026-12-20 | 0.1.0 | First draft. |
 | 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the decisions. |
 | 2026-12-24 | 1.1.0 | **Approved** by the project maintainer (T7-206, #149): DEC-711, because Home missed NFR-701. |
+| 2026-12-24 | 1.2.0 | **Approved** by the project maintainer (T7-206, #149): a photo that fills the card also offers the middle rendition (§7, R-701; SPEC-005 v1.2.0), because DEC-711 alone did not meet NFR-701 every time. |

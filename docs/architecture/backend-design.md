@@ -1,7 +1,7 @@
 # Family Memories — Backend Design
 
 > **Document ID:** DES-002  
-> **Version:** 1.8.0  
+> **Version:** 1.9.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#35](https://github.com/developzoneio/family-memories/pull/35)). v1.1.0 confirms the Milestone 1
 > proposals ratified with the SPEC-001 plan (issue #9)  
@@ -149,7 +149,7 @@ Browser ──> Cloudflare Tunnel ──────────────> Fa
 |---|---|---|---|
 | MED-01 | Photo files are stored **on the home server's disk, outside the database**. The manual backup copies new originals to the external drive; renditions are not backed up and are made again after a restore. Azure Blob Storage is not used. | Confirmed | SPEC-005 (M, 2026-12-14) §2, FR-515, FR-516 |
 | MED-02 | The browser sends **each photo to the API in its own request**, through Cloudflare Tunnel; there is no direct-to-storage upload. One photo per request stays under Cloudflare's 100 MB limit and the API's request limit. Photo files are served only through the API, to people with access. | Confirmed | SPEC-005 (M, 2026-12-14) §2, FR-504, FR-514 |
-| MED-03 | Originals are stored unchanged. Two renditions, about 400 px and about 2048 px on the long edge, in WebP, turned upright and without location or camera data, are created **asynchronously** after upload with **Magick.NET** (Q8, Apache-2.0), which reads HEIC on Linux with nothing installed in the image. | Confirmed | DES-001 CAP-02; SPEC-005 (M, 2026-12-14) FR-505 … FR-508; SPEC-005 plan DEC-501, DEC-509 |
+| MED-03 | Originals are stored unchanged. Three renditions, about 400 px, about 1280 px and about 2048 px on the long edge, in WebP, turned upright and without location or camera data, are created **asynchronously** after upload with **Magick.NET** (Q8, Apache-2.0), which reads HEIC on Linux with nothing installed in the image. | Confirmed | DES-001 CAP-02; SPEC-005 (M, 2026-12-14) FR-505 … FR-508; SPEC-005 plan DEC-501, DEC-509, DEC-513 |
 | MED-04 | Background work runs **inside the API process** as a hosted background service. For renditions, the state lives in each photo's row (claimed with `FOR UPDATE SKIP LOCKED`, 3 tries), with no separate job table. No message broker. A general job table can come with notifications, if they need one. | Confirmed (renditions) / Proposal (notifications) | SPEC-005 plan DEC-505; DRV-03, DRV-07 |
 | MED-05 | Notifications are stored in PostgreSQL and shown in-app. Whether they are pushed in real time (for example SignalR) or fetched by polling is decided in the notifications specification. | Confirmed (in-app) / Open (delivery) | DES-001 CAP-13; OQ-B08 |
 | MED-06 | Search and filter (by date, album or uploader) are plain PostgreSQL queries; no separate search engine. | Proposal | DES-001 CAP-14; DRV-03 |
@@ -212,7 +212,7 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 |---|---|---|
 | OQ-B01 | **Resolved 2026-12-11:** personal links for members, username and password for the Admin (SPEC-004). | — |
 | OQ-B02 | **Resolved 2026-12-11:** a custom header and a `SameSite=Strict` cookie (SPEC-004 plan DEC-403). | — |
-| OQ-B03 | **Resolved 2026-12-14:** Magick.NET; two WebP renditions at quality 75 and 82 (MED-03; SPEC-005 plan DEC-501, DEC-509). | — |
+| OQ-B03 | **Resolved 2026-12-14:** Magick.NET; two WebP renditions at quality 75 and 82 (MED-03; SPEC-005 plan DEC-501, DEC-509); a third at quality 80 since 2026-12-24 (DEC-513). | — |
 | OQ-B04 | **Resolved 2026-12-14:** a Windows folder mounted into the container, served through the API (MED-01, MED-02; SPEC-005 plan DEC-502, §4). | — |
 | OQ-B05 | **Resolved 2026-12-14** for renditions: state on the photo row, 3 tries (MED-04; SPEC-005 plan DEC-505). | — |
 | OQ-B06 | **Resolved 2026-12-10:** password from a protected secret file (SPEC-003 plan §4; formerly Key Vault), with a database role separate from the administrator (SPEC-002 plan, #25). Original question: how the API authenticates to PostgreSQL in Azure: password from Key Vault or Microsoft Entra managed identity. | SPEC-002 |
@@ -234,3 +234,4 @@ The maintainer's coding standards are project rules for all C# code. Summary:
 | 2026-12-11 | 1.6.0 | SPEC-004 plan approved: AUT-01 (no ASP.NET Core Identity), AUT-02, AUT-03, AUT-06 and DAT-02 Confirmed; OQ-B02 resolved. |
 | 2026-12-14 | 1.7.0 | SPEC-005 approved: MED-01 and MED-02 Confirmed on the home server instead of Azure Blob Storage; MED-03 Confirmed except the library; OQ-B03 and OQ-B04 partly resolved; OQ-B03 … OQ-B05 move to the SPEC-005 plan. |
 | 2026-12-14 | 1.8.0 | SPEC-005 plan approved: MED-03 (Magick.NET) and MED-04 (state on the photo row) Confirmed; OQ-B03 … OQ-B05 resolved. |
+| 2026-12-24 | 1.9.0 | SPEC-005 v1.2.0 and its plan v1.6.0 approved: MED-03 has a third rendition of about 1280 px. |
