@@ -21,14 +21,21 @@ import { reloadPost, replacePost } from './post-cache';
 
 const MAX_TILES = 5;
 // The card is at most as wide as the main column (`max-w-3xl`)
-const WIDE_SIZES = '(min-width: 48rem) 48rem, 100vw';
+const CARD_REM = 48;
+
+type Tile = {
+  span: string;
+  aspect: string;
+  /** Width by height of a tile that fills the card. */
+  wideRatio?: number;
+};
 
 /** Where each tile goes, by the number of tiles: the first number is its share of a row of six. */
-const LAYOUTS: Record<number, { span: string; aspect: string }[]> = {
-  1: [{ span: 'col-span-6', aspect: 'aspect-4/3' }],
+const LAYOUTS: Record<number, Tile[]> = {
+  1: [{ span: 'col-span-6', aspect: 'aspect-4/3', wideRatio: 4 / 3 }],
   2: Array(2).fill({ span: 'col-span-3', aspect: 'aspect-square' }),
   3: [
-    { span: 'col-span-6', aspect: 'aspect-video' },
+    { span: 'col-span-6', aspect: 'aspect-video', wideRatio: 16 / 9 },
     { span: 'col-span-3', aspect: 'aspect-square' },
     { span: 'col-span-3', aspect: 'aspect-square' },
   ],
@@ -143,7 +150,7 @@ export function PostPhotos({
         {tiles.map((photo, index) => {
           const label = labelOf(index);
           const isLast = index === tiles.length - 1 && rest > 0;
-          const { span, aspect } = layout[index] ?? layout[0]!;
+          const { span, aspect, wideRatio } = layout[index] ?? layout[0]!;
           return (
             <li
               key={photo.id}
@@ -175,7 +182,7 @@ export function PostPhotos({
                     <PhotoImage
                       photo={photo}
                       label={label}
-                      isWide={span === 'col-span-6'}
+                      wideRatio={wideRatio}
                       loading={isFirst ? 'eager' : 'lazy'}
                       onSettled={() => settle(photo.id)}
                     />
@@ -271,21 +278,25 @@ export function PostPhotos({
 function PhotoImage({
   photo,
   label,
-  isWide,
+  wideRatio,
   loading,
   onSettled,
 }: {
   photo: Photo;
   label: string;
-  isWide: boolean;
+  wideRatio: number | undefined;
   loading: 'eager' | 'lazy';
   onSettled: () => void;
 }) {
   const className = cn(
     'h-full w-full',
-    isWide ? 'object-contain' : 'object-cover',
+    wideRatio === undefined ? 'object-cover' : 'object-contain',
   );
-  if (isWide === false || photo.width === null || photo.height === null) {
+  if (
+    wideRatio === undefined ||
+    photo.width === null ||
+    photo.height === null
+  ) {
     return (
       <img
         src={renditionUrl(photo.id, 'small')}
@@ -305,7 +316,7 @@ function PhotoImage({
       srcSet={(['small', 'medium', 'large'] as const)
         .map((size) => `${renditionUrl(photo.id, size)} ${sizes[size].width}w`)
         .join(', ')}
-      sizes={WIDE_SIZES}
+      sizes={describeShownWidth(photo.width / photo.height / wideRatio)}
       width={sizes.large.width}
       height={sizes.large.height}
       alt={label}
@@ -315,4 +326,12 @@ function PhotoImage({
       className={className}
     />
   );
+}
+
+/** The whole photo is shown, so one that is taller than its tile is narrower than the card. */
+function describeShownWidth(shareOfCard: number) {
+  const share = Math.min(1, shareOfCard);
+  const rem = Number((CARD_REM * share).toFixed(2));
+  const percent = Number((100 * share).toFixed(2));
+  return `(min-width: ${CARD_REM}rem) ${rem}rem, ${percent}vw`;
 }
