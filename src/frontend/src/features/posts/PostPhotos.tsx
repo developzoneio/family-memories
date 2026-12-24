@@ -267,7 +267,7 @@ export function PostPhotos({
   );
 }
 
-/** A photo that fills the card offers both renditions, and the browser chooses; smaller tiles use the small one. */
+/** A photo that fills the card offers every rendition, and the browser chooses; smaller tiles use the small one. */
 function PhotoImage({
   photo,
   label,
@@ -298,15 +298,16 @@ function PhotoImage({
     );
   }
 
-  const { small, large } = getRenditionSizes(photo.width, photo.height);
-  const largeUrl = renditionUrl(photo.id, 'large');
+  const sizes = getRenditionSizes(photo.width, photo.height);
   return (
     <img
-      src={largeUrl}
-      srcSet={`${renditionUrl(photo.id, 'small')} ${small.width}w, ${largeUrl} ${large.width}w`}
+      src={renditionUrl(photo.id, 'large')}
+      srcSet={(['small', 'medium', 'large'] as const)
+        .map((size) => `${renditionUrl(photo.id, size)} ${sizes[size].width}w`)
+        .join(', ')}
       sizes={WIDE_SIZES}
-      width={large.width}
-      height={large.height}
+      width={sizes.large.width}
+      height={sizes.large.height}
       alt={label}
       loading={loading}
       onLoad={onSettled}
