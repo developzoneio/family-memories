@@ -133,6 +133,32 @@ describe('Home', () => {
     expect(photo).toHaveAttribute('sizes');
   });
 
+  it.each([
+    // In a tile of 4:3 when it is alone, and of 16:9 above two others
+    [1, 4032, 3024, '(min-width: 48rem) 48rem, 100vw'],
+    [1, 3024, 4032, '(min-width: 48rem) 27rem, 56.25vw'],
+    [3, 4032, 3024, '(min-width: 48rem) 36rem, 75vw'],
+    [3, 6000, 2000, '(min-width: 48rem) 48rem, 100vw'],
+  ])(
+    'tells the browser how wide the first of %i photos is shown when it has %i x %i px',
+    async (count, width, height, sizes) => {
+      const api = new FakeApi();
+      const photos = readyPhotos('shape', count).map((photo) => ({
+        ...photo,
+        width,
+        height,
+      }));
+      api.posts = [fakePost({ id: 'shape', photos })];
+      openHome(api);
+
+      const post = await findPost('Cô Thử');
+      expect(within(post).getByRole('img', { name: 'Ảnh 1' })).toHaveAttribute(
+        'sizes',
+        sizes,
+      );
+    },
+  );
+
   it('uses the small rendition for smaller tiles', async () => {
     const api = new FakeApi();
     api.posts = [fakePost({ id: 'two', photos: readyPhotos('two', 2) })];
