@@ -85,7 +85,7 @@ public sealed class FrontendTests : IDisposable
     [InlineData("/")]
     [InlineData("/version.json")]
     [InlineData("/api/health/live")]
-    [InlineData("/api/me")]
+    [InlineData("/api/access/me")]
     public async Task Get_AnythingElse_IsNeverCompressed(string path)
     {
         using var factory = new ApiFactory(CONNECTION_STRING) { WebRoot = _webRoot.FolderPath };

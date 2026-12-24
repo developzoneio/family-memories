@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
 
 namespace FamilyMemories.Api.Frontend;
@@ -18,6 +20,15 @@ public static class FrontendExtensions
     // The build puts a hash of the content in the name of every asset, so a name never changes its content
     private const string CACHED_FOR_LONG = "public, max-age=31536000, immutable";
 
+    public static IServiceCollection AddFrontend(this IServiceCollection services)
+    {
+        // Used for the assets only, which hold no data, so their size may be seen over HTTPS (SPEC-007 DEC-711)
+        services.AddResponseCompression(options => options.EnableForHttps = true);
+        services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+        services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+        return services;
+    }
+
     public static WebApplication UseFrontend(this WebApplication app)
     {
         // In development the Vite server serves the frontend and there are no built files
@@ -26,6 +37,10 @@ public static class FrontendExtensions
             return app;
         }
 
+        // Never for /api: the size of a compressed answer can give away what is in it (BREACH)
+        app.UseWhen(
+            context => context.Request.Path.StartsWithSegments(ASSETS_PATH),
+            assets => assets.UseResponseCompression());
         app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = SetFileCachePolicy });
 
         // The address of a page inside the app returns the app, which then shows that page. An unknown address under

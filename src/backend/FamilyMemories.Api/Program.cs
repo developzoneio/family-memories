@@ -31,6 +31,7 @@ builder.Services.AddHealthEndpoints();
 builder.Services.AddAccess();
 builder.Services.AddPhotos();
 builder.Services.AddPosts();
+builder.Services.AddFrontend();
 
 // Errors are RFC 9457 Problem Details; unknown exceptions become HTTP 500 without details (API-05, ERR-02)
 builder.Services.AddProblemDetails();
