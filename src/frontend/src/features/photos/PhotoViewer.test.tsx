@@ -52,6 +52,14 @@ describe('the photo viewer', () => {
     },
   );
 
+  it('does not offer "Xem bài đăng" in "Ảnh của tôi"', async () => {
+    const { user } = openPage();
+    const { viewer } = await openSecond(user);
+    expect(
+      within(viewer).queryByRole('button', { name: 'Xem bài đăng' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('moves between photos by arrow keys and stops at the ends', async () => {
     const { user } = openPage();
     const { viewer } = await openSecond(user);

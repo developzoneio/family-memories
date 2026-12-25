@@ -38,6 +38,7 @@ export default function PhotoViewer({
   index,
   onClose,
   onDelete,
+  onOpenPost,
 }: PhotoViewerProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -47,18 +48,24 @@ export default function PhotoViewer({
   const hasAsked = useRef(false);
   const entryKey = useRef<string | null>(null);
   const isClosing = useRef(false);
-  const toDelete = useRef<ViewerPhoto | null>(null);
+  // What the person asked for with a button, which is done once the viewer has closed
+  const then = useRef<{
+    kind: 'delete' | 'post';
+    photo: ViewerPhoto;
+  } | null>(null);
   const leave = useRef<() => void>(onClose);
 
   useEffect(() => {
     leave.current = () => {
-      if (toDelete.current !== null) {
-        onDelete?.(toDelete.current);
+      if (then.current?.kind === 'delete') {
+        onDelete?.(then.current.photo);
+      } else if (then.current?.kind === 'post') {
+        onOpenPost?.(then.current.photo);
       } else {
         onClose();
       }
     };
-  }, [onClose, onDelete]);
+  }, [onClose, onDelete, onOpenPost]);
 
   useEffect(() => {
     if (hasAsked.current === false) {
@@ -100,7 +107,12 @@ export default function PhotoViewer({
   }
 
   function askToDelete(photo: ViewerPhoto) {
-    toDelete.current = photo;
+    then.current = { kind: 'delete', photo };
+    closeViewer();
+  }
+
+  function goToPost(photo: ViewerPhoto) {
+    then.current = { kind: 'post', photo };
     closeViewer();
   }
 
@@ -114,17 +126,15 @@ export default function PhotoViewer({
       slides={photos.map(toSlide)}
       plugins={PLUGINS}
       toolbar={{
-        buttons:
-          onDelete === undefined
-            ? ['close']
-            : [
-                <DeleteButton
-                  key="delete"
-                  photos={photos}
-                  onClick={askToDelete}
-                />,
-                'close',
-              ],
+        buttons: [
+          onOpenPost === undefined ? null : (
+            <PostButton key="post" photos={photos} onClick={goToPost} />
+          ),
+          onDelete === undefined ? null : (
+            <DeleteButton key="delete" photos={photos} onClick={askToDelete} />
+          ),
+          'close',
+        ],
       }}
       carousel={{ finite: true, preload: 1 }}
       controller={{ closeOnBackdropClick: true }}
@@ -169,6 +179,33 @@ function DeleteButton({
         }
       }}
     />
+  );
+}
+
+/** In the toolbar of the viewer, as words: the way from a photo to its post. */
+function PostButton({
+  photos,
+  onClick,
+}: {
+  photos: ViewerPhoto[];
+  onClick: (photo: ViewerPhoto) => void;
+}) {
+  const { t } = useTranslation();
+  const { currentIndex } = useLightboxState();
+
+  return (
+    <button
+      type="button"
+      className="inline-flex min-h-11 items-center rounded-control px-3 text-base font-semibold text-white outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white"
+      onClick={() => {
+        const photo = photos[currentIndex];
+        if (photo !== undefined) {
+          onClick(photo);
+        }
+      }}
+    >
+      {t('viewer.openPost')}
+    </button>
   );
 }
 

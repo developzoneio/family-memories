@@ -9,8 +9,8 @@ using FamilyMemories.Domain.Posts;
 namespace FamilyMemories.Api.Posts;
 
 /// <summary>
-/// Making, reading, changing and deleting posts (SPEC-007 plan §5). A static class only because C# requires one for
-/// extension methods (Backend Design CON-05).
+/// Making, reading, changing and deleting posts, and the timeline (SPEC-007 plan §5). A static class only because C#
+/// requires one for extension methods (Backend Design CON-05).
 /// </summary>
 public static class PostEndpointExtensions
 {
@@ -22,6 +22,10 @@ public static class PostEndpointExtensions
         group.MapGet("/{id}", GetAsync);
         group.MapPatch("/{id}", ChangeAsync);
         group.MapDelete("/{id}", DeleteAsync);
+
+        var timeline = endpoints.MapGroup("/api/timeline");
+        timeline.MapGet("/", TimelineAsync);
+        timeline.MapGet("/months", MonthsAsync);
         return endpoints;
     }
 
@@ -42,6 +46,25 @@ public static class PostEndpointExtensions
         var page = await posts.ListAsync(after, member.Id, cancellationToken);
         return new PostPageResponse(
             page.Posts.Select(post => CreateResponse(post, member)), page.Next?.ToString());
+    }
+
+    /// <param name="month">Where the list starts, like <c>2025-02</c>, or nothing for the newest posts.</param>
+    /// <param name="after">The <c>next</c> of the part before, or nothing for the start.</param>
+    private static async Task<PostPageResponse> TimelineAsync(
+        TimelineMonth? month, TimelineCursor? after, ClaimsPrincipal user, PostService posts,
+        CancellationToken cancellationToken)
+    {
+        var member = user.GetMember();
+        var page = await posts.ListTimelineAsync(month, after, member.Id, cancellationToken);
+        return new PostPageResponse(
+            page.Posts.Select(post => CreateResponse(post, member)), page.Next?.ToString());
+    }
+
+    private static async Task<TimelineMonthsResponse> MonthsAsync(
+        PostService posts, CancellationToken cancellationToken)
+    {
+        var months = await posts.ListMonthsAsync(cancellationToken);
+        return new TimelineMonthsResponse(months.Select(month => month.ToString()));
     }
 
     private static async Task<PostResponse> GetAsync(
