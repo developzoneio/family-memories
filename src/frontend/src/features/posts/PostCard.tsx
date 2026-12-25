@@ -26,6 +26,8 @@ type PostCardProps = {
   arePhotosHeld?: boolean;
   /** Each photo on the card has loaded, or cannot. Must stay the same function too. */
   onPhotosSettled?: () => void;
+  /** Receives each photo that leaves the page. Must stay the same function too. */
+  onPhotoLeft?: (photoId: string, image: HTMLImageElement) => void;
   /** Called before the post is taken off the page. */
   onRemoved: (reason: PostRemoval) => void;
 };
@@ -39,6 +41,7 @@ export const PostCard = memo(function PostCard({
   isFirst,
   arePhotosHeld = false,
   onPhotosSettled,
+  onPhotoLeft,
   onRemoved,
 }: PostCardProps) {
   const { t } = useTranslation();
@@ -103,6 +106,7 @@ export const PostCard = memo(function PostCard({
         isFirst={isFirst}
         isHeld={arePhotosHeld}
         onSettled={onPhotosSettled}
+        onPhotoLeft={onPhotoLeft}
         onEmptied={() => remove('deleted')}
       />
       {dialog === 'edit' && (

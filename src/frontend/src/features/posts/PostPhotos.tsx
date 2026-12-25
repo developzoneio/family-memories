@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type Photo, renditionUrl, retryPhoto } from '@/api/photos';
@@ -55,6 +55,8 @@ type PostPhotosProps = {
   isHeld: boolean;
   /** Each photo on the card has loaded, or cannot. */
   onSettled?: () => void;
+  /** Receives each photo that leaves the page. */
+  onPhotoLeft?: (photoId: string, image: HTMLImageElement) => void;
   /** The last photo was deleted, and the post with it. */
   onEmptied: () => void;
 };
@@ -65,6 +67,7 @@ export function PostPhotos({
   isFirst,
   isHeld,
   onSettled,
+  onPhotoLeft,
   onEmptied,
 }: PostPhotosProps) {
   const { t } = useTranslation();
@@ -185,6 +188,7 @@ export function PostPhotos({
                       wideRatio={wideRatio}
                       loading={isFirst ? 'eager' : 'lazy'}
                       onSettled={() => settle(photo.id)}
+                      onLeft={onPhotoLeft}
                     />
                   )}
                 </button>
@@ -281,13 +285,19 @@ function PhotoImage({
   wideRatio,
   loading,
   onSettled,
+  onLeft,
 }: {
   photo: Photo;
   label: string;
   wideRatio: number | undefined;
   loading: 'eager' | 'lazy';
   onSettled: () => void;
+  onLeft: ((photoId: string, image: HTMLImageElement) => void) | undefined;
 }) {
+  const image = useCallback(
+    (element: HTMLImageElement) => () => onLeft?.(photo.id, element),
+    [onLeft, photo.id],
+  );
   const className = cn(
     'h-full w-full',
     wideRatio === undefined ? 'object-cover' : 'object-contain',
@@ -299,6 +309,7 @@ function PhotoImage({
   ) {
     return (
       <img
+        ref={image}
         src={renditionUrl(photo.id, 'small')}
         alt={label}
         loading={loading}
@@ -312,6 +323,7 @@ function PhotoImage({
   const sizes = getRenditionSizes(photo.width, photo.height);
   return (
     <img
+      ref={image}
       src={renditionUrl(photo.id, 'large')}
       srcSet={(['small', 'medium', 'large'] as const)
         .map((size) => `${renditionUrl(photo.id, size)} ${sizes[size].width}w`)

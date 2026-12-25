@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 
 import { Composer } from './Composer';
 import { addPost, POSTS_KEY } from './post-cache';
-import { PostCard, type PostRemoval } from './PostCard';
+import type { PostRemoval } from './PostCard';
+import { PostSlot } from './PostSlot';
 import type { ComposerResult } from './use-composer';
 import { useHeldPhotos } from './use-held-photos';
+import { useKeptPhotos } from './use-kept-photos';
 import { usePosts } from './use-posts';
 
 /** Home: the posts of the whole family, newest first; older ones load near the end (FR-705). */
@@ -40,6 +42,7 @@ export function HomePage() {
   const loaded = data?.pages.flatMap((page) => page.posts);
   const items = loaded ?? [];
   const { isHeld, release } = useHeldPhotos(loaded);
+  const keepPhoto = useKeptPhotos();
   const pageCount = data?.pages.length ?? 0;
 
   // Once a deleted post has left the list, together with whatever had the focus in it
@@ -132,15 +135,16 @@ export function HomePage() {
       {items.length > 0 && (
         <ul className="space-y-4">
           {items.map((post, index) => (
-            <li key={post.id}>
-              <PostCard
-                post={post}
-                isFirst={index === 0}
-                arePhotosHeld={isHeld && index > 0}
-                onPhotosSettled={release}
-                onRemoved={removed}
-              />
-            </li>
+            <PostSlot
+              key={post.id}
+              index={index}
+              post={post}
+              isFirst={index === 0}
+              arePhotosHeld={isHeld && index > 0}
+              onPhotosSettled={release}
+              onPhotoLeft={keepPhoto}
+              onRemoved={removed}
+            />
           ))}
         </ul>
       )}
