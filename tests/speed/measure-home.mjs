@@ -88,7 +88,10 @@ function watchFirstPost() {
   requestAnimationFrame(look);
 }
 
-/** Runs in the page: records the time between frames, which is long when the page is busy. */
+/**
+ * Runs in the page: records the time between frames, which is long when the page is busy, and looks for empty places on
+ * the screen. Every loaded post has a place in the list, but its content is there only near the screen (DEC-712).
+ */
 function recordFrames() {
   const record = (window.speedFrames = {
     frames: 0,
@@ -97,26 +100,39 @@ function recordFrames() {
     slow: [],
     longTasks: [],
     worstByHundred: [],
+    looks: 0,
+    emptyLooks: 0,
   });
-  const articles = document.getElementsByTagName('article');
+  const places = document.querySelector('ul:has(> li > article)').children;
+  window.speedPlaces = places;
   let last = performance.now();
+  setInterval(() => {
+    const isEmpty = [...places].some((place) => {
+      const { top, bottom } = place.getBoundingClientRect();
+      return (
+        place.firstElementChild === null && bottom > 0 && top < innerHeight
+      );
+    });
+    record.looks += 1;
+    record.emptyLooks += isEmpty ? 1 : 0;
+  }, 100);
   const frame = () => {
     const now = performance.now();
     const gap = now - last;
     last = now;
     record.frames += 1;
-    const hundred = Math.floor(articles.length / 100);
+    const hundred = Math.floor(places.length / 100);
     record.worstByHundred[hundred] = Math.max(
       record.worstByHundred[hundred] ?? 0,
       Math.round(gap),
     );
     if (gap > record.worst) {
       record.worst = gap;
-      record.worstAt = articles.length;
+      record.worstAt = places.length;
     }
 
     if (gap > 100) {
-      record.slow.push([Math.round(gap), articles.length]);
+      record.slow.push([Math.round(gap), places.length]);
     }
 
     requestAnimationFrame(frame);
@@ -124,7 +140,7 @@ function recordFrames() {
   requestAnimationFrame(frame);
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
-      record.longTasks.push([Math.round(entry.duration), articles.length]);
+      record.longTasks.push([Math.round(entry.duration), places.length]);
     }
   }).observe({ type: 'longtask' });
 }
@@ -270,10 +286,10 @@ async function measureScrolling(browser) {
   for (;;) {
     const before = place;
     place = await page.evaluate((wanted) => {
-      const articles = document.getElementsByTagName('article');
-      const lastWanted = articles[wanted - 1];
+      const places = window.speedPlaces;
+      const lastWanted = places[wanted - 1];
       return {
-        count: articles.length,
+        count: places.length,
         y: Math.round(scrollY),
         isPassed:
           lastWanted !== undefined &&
@@ -290,7 +306,7 @@ async function measureScrolling(browser) {
     if (place.isAtEnd) {
       const waitFrom = Date.now();
       await page.waitForFunction(
-        (count) => document.getElementsByTagName('article').length > count,
+        (count) => window.speedPlaces.length > count,
         place.count,
         { timeout: 120_000, polling: 100 },
       );
@@ -327,6 +343,13 @@ async function measureScrolling(browser) {
   const record = await page.evaluate(() => window.speedFrames);
   expectNoProblems(phone.problems);
   await phone.context.close();
+  // A page that shows nothing would look fast
+  if (record.emptyLooks > 0) {
+    throw new Error(
+      `An empty place was on the screen in ${record.emptyLooks} of ${record.looks} looks`,
+    );
+  }
+
   return {
     posts: place.count,
     seconds: Math.round((Date.now() - startedAt) / 1000),
@@ -338,6 +361,7 @@ async function measureScrolling(browser) {
     longestTask: Math.max(0, ...record.longTasks.map(([ms]) => ms)),
     worstByHundred: record.worstByHundred,
     frames: record.frames,
+    looks: record.looks,
     photoRequests: phone.counts.photoRequests,
     slow: record.slow,
   };

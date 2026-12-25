@@ -376,7 +376,10 @@ test.describe('with many posts', () => {
         id: `many-${index + 1}`,
         author: `Người Thử ${index + 1}`,
         createdAt: new Date(Date.now() - index * 60_000).toISOString(),
-        caption: 'Bài bịa để thử, dài ngắn khác nhau. '.repeat(1 + (index % 9)),
+        // From one line to more than six, also on a wide screen
+        caption: 'Bài bịa để thử, dài ngắn khác nhau. '.repeat(
+          index % 9 === 8 ? 30 : 1 + (index % 9),
+        ),
         photos: Array.from({ length: 1 + (index % 6) }, (__, photo) => ({
           id: `many-${index + 1}-${photo + 1}`,
           state: 'Ready' as const,
@@ -575,7 +578,6 @@ test.describe('with many posts', () => {
     await place.scrollIntoViewIfNeeded();
     const less = place.getByRole('button', { name: 'Thu gọn' });
     const more = place.getByRole('button', { name: 'Xem thêm' });
-    test.skip((await more.count()) === 0, 'The caption fits at this width');
     await more.click();
     await expect(less).toBeVisible();
 

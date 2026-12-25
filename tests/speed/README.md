@@ -56,6 +56,9 @@ limit of the home server.
 | **longest gap** | The longest time between two frames while scrolling through 500 posts | **200 ms** |
 | waited at the end | The finger was at the end of the list, before the next posts came | |
 
+Only the posts near the screen are in the page (DEC-712), so `measure scroll` counts the places of the posts. It fails if
+an empty place is seen on the screen: a page that shows nothing would look fast.
+
 The slowest of five runs counts. The first post's photos start just below a phone's first screen, because the composer
 fills it; waiting only for what is visible would not wait for any photo.
 
