@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { parseMonth, weekdayOf } from './timeline-dates';
 
@@ -13,6 +13,28 @@ describe('the weekday of a day', () => {
     ['2026-12-25', 5],
   ])('is the same everywhere for %s: %i', (day, weekday) => {
     expect(weekdayOf(day)).toBe(weekday);
+  });
+});
+
+describe('the weekday of a day on a device in any time zone', () => {
+  const zone = process.env.TZ;
+
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+
+  it.each([
+    ['Etc/GMT-14', -840],
+    ['Etc/GMT+12', 720],
+    ['America/Los_Angeles', 480],
+    ['Asia/Ho_Chi_Minh', -420],
+  ])('does not move the day in %s', (name, offset) => {
+    process.env.TZ = name;
+    // The device really is in that zone, whose midnight a wrong calculation would move to another day
+    expect(new Date(2025, 1, 10).getTimezoneOffset()).toBe(offset);
+    expect(weekdayOf('2025-02-10')).toBe(1);
+    expect(weekdayOf('2025-02-09')).toBe(0);
+    expect(weekdayOf('2025-02-15')).toBe(6);
   });
 });
 
