@@ -33,6 +33,21 @@ public interface IPostStore
         PostCursor? after, int count, Guid viewerId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Posts with photos, newest date first, and for one date the last made first (DEC-706). A post made or deleted
+    /// meanwhile does not move the others (DEC-704). Reads the same number of queries for any number of posts.
+    /// </summary>
+    /// <param name="month">The list starts at the last day of this month, or <c>null</c> for the newest posts.</param>
+    /// <param name="after">Where the list continues, or <c>null</c> at its start. Both limits apply.</param>
+    /// <param name="viewerId">The person who sees the posts, for their own reactions.</param>
+    Task<IReadOnlyList<PostView>> ListByDateAsync(
+        TimelineMonth? month, TimelineCursor? after, int count, Guid viewerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The months of the posts that have photos, newest first, each once. Counted in the database.
+    /// </summary>
+    Task<IReadOnlyList<TimelineMonth>> ListMonthsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Changes the post while nobody else can change or delete it, and saves the change unless it throws.
     /// </summary>
     /// <returns>Whether the post exists and has photos.</returns>
