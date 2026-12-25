@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
@@ -8,8 +8,11 @@ import { Button } from '@/components/ui/button';
 
 import { Composer } from './Composer';
 import { addPost, POSTS_KEY } from './post-cache';
-import { PostCard, type PostRemoval } from './PostCard';
+import type { PostRemoval } from './PostCard';
+import { PostSlot } from './PostSlot';
 import type { ComposerResult } from './use-composer';
+import { useHeldPhotos } from './use-held-photos';
+import { useKeptPhotos } from './use-kept-photos';
 import { usePosts } from './use-posts';
 
 /** Home: the posts of the whole family, newest first; older ones load near the end (FR-705). */
@@ -36,7 +39,10 @@ export function HomePage() {
     isFetchNextPageError,
     fetchNextPage,
   } = posts;
-  const items = data?.pages.flatMap((page) => page.posts) ?? [];
+  const loaded = data?.pages.flatMap((page) => page.posts);
+  const items = loaded ?? [];
+  const { isHeld, release } = useHeldPhotos(loaded);
+  const keepPhoto = useKeptPhotos();
   const pageCount = data?.pages.length ?? 0;
 
   // Once a deleted post has left the list, together with whatever had the focus in it
@@ -87,10 +93,11 @@ export function HomePage() {
     setRound((before) => before + 1);
   }
 
-  function removed(reason: PostRemoval) {
+  // The same function every time, or every card would be rendered again
+  const removed = useCallback((reason: PostRemoval) => {
     mustFocusHeading.current = true;
     setNotice(reason);
-  }
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -127,10 +134,17 @@ export function HomePage() {
       )}
       {items.length > 0 && (
         <ul className="space-y-4">
-          {items.map((post) => (
-            <li key={post.id}>
-              <PostCard post={post} onRemoved={removed} />
-            </li>
+          {items.map((post, index) => (
+            <PostSlot
+              key={post.id}
+              index={index}
+              post={post}
+              isFirst={index === 0}
+              arePhotosHeld={isHeld && index > 0}
+              onPhotosSettled={release}
+              onPhotoLeft={keepPhoto}
+              onRemoved={removed}
+            />
           ))}
         </ul>
       )}

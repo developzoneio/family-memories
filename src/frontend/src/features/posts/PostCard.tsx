@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -20,12 +20,30 @@ export type PostRemoval = 'deleted' | 'gone';
 
 type PostCardProps = {
   post: Post;
+  /** The first post of the page, whose photos load before those of the others (DEC-711). */
+  isFirst: boolean;
+  /** The photos wait for those of the first post. */
+  arePhotosHeld?: boolean;
+  /** Each photo on the card has loaded, or cannot. Must stay the same function too. */
+  onPhotosSettled?: () => void;
+  /** Receives each photo that leaves the page. Must stay the same function too. */
+  onPhotoLeft?: (photoId: string, image: HTMLImageElement) => void;
   /** Called before the post is taken off the page. */
   onRemoved: (reason: PostRemoval) => void;
 };
 
-/** A post: author, time, its date if it is another day, caption and photos (plan §7). */
-export function PostCard({ post, onRemoved }: PostCardProps) {
+/**
+ * A post: author, time, its date if it is another day, caption and photos (plan §7). Home may hold hundreds of them, so
+ * a card is rendered again only when its own post changes (DEC-711). `onRemoved` must therefore stay the same function.
+ */
+export const PostCard = memo(function PostCard({
+  post,
+  isFirst,
+  arePhotosHeld = false,
+  onPhotosSettled,
+  onPhotoLeft,
+  onRemoved,
+}: PostCardProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
@@ -83,7 +101,14 @@ export function PostCard({ post, onRemoved }: PostCardProps) {
         </div>
       </header>
       {post.caption !== null && <PostCaption text={post.caption} />}
-      <PostPhotos post={post} onEmptied={() => remove('deleted')} />
+      <PostPhotos
+        post={post}
+        isFirst={isFirst}
+        isHeld={arePhotosHeld}
+        onSettled={onPhotosSettled}
+        onPhotoLeft={onPhotoLeft}
+        onEmptied={() => remove('deleted')}
+      />
       {dialog === 'edit' && (
         <EditPostDialog
           post={post}
@@ -102,4 +127,4 @@ export function PostCard({ post, onRemoved }: PostCardProps) {
       )}
     </article>
   );
-}
+});

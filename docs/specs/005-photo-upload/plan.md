@@ -7,9 +7,10 @@
 > **v1.3.0 and v1.3.1 approved 2026-12-16** (stated in session; issue #103);
 > **v1.4.0 approved 2026-12-17** (stated in session; issue #116);
 > **v1.5.0 approved 2026-12-19** (stated in session; issue #138);
-> v1.5.1 and v1.5.2 follow the approval of SPEC-007 and its plan, 2026-12-20 (issue #144)<br>
-> **Version:** 1.5.2<br>
-> **Last updated:** 2026-12-20
+> v1.5.1 and v1.5.2 follow the approval of SPEC-007 and its plan, 2026-12-20 (issue #144);
+> **v1.6.0 approved 2026-12-24** (stated in session; issue #149)<br>
+> **Version:** 1.6.0<br>
+> **Last updated:** 2026-12-24
 
 ## 1. How it works
 
@@ -17,12 +18,13 @@
 Browser ("Ảnh của tôi")                       API container                          Photo folder (server disk)
   choose up to 20 photos                         │                                      originals/yyyy/MM/<id>.<ext>
   checks type, size, count                       │                                      renditions/yyyy/MM/<id>-s.webp
-        │ one POST per photo, 2 at a time        │                                      renditions/yyyy/MM/<id>-l.webp
+        │ one POST per photo, 2 at a time        │                                      renditions/yyyy/MM/<id>-m.webp
+                                                 │                                      renditions/yyyy/MM/<id>-l.webp
         └──────────────> POST /api/photos ───> check, store original ───────────────>   incoming/ (temporary)
                                                  │ row "Processing" in PostgreSQL
   asks every 3 s while                           v
   a photo is processing <── GET /api/photos/mine   background worker (2 at a time, 3 tries)
-                                                   makes the two renditions ────────>
+                                                   makes the three renditions ──────>
 Manual backup (backup.ps1) ── database dump + new originals ──> external drive
 ```
 
@@ -43,10 +45,11 @@ on 2026-12-15. DEC-503 and DEC-505 were revised in v1.3.0, and DEC-503 again in 
 | DEC-506 | **The page asks for news every 3 seconds** while one of its photos is processing, and stops otherwise. | Enough for FR-508. Pushed updates (SignalR) belong to the notifications decision (OQ-B08). |
 | DEC-507 | **The original file name is not kept.** | Names often hold people's names or places (NFR-504). Milestone 7 names downloads from the date. Resolves OQ-513. |
 | DEC-508 | **The HEIC test photo is generated,** laid out as phones store one: portrait, stored sideways with a rotation, in tiles. `tests/fixtures/photos/README.md` says how. **A real iPhone photo is checked with `check-photo` before T5-403**, outside the repository, and is never committed. JPEG and PNG test photos are made by the tests, including fake GPS data. | Magick.NET cannot write HEIC, so the tests cannot make one, and the maintainer has no iPhone at hand (2026-12-15). A generated file has no licence and no personal data (NFR-505), but does not prove that Apple's own files decode; the later check does (R-502). |
-| DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
+| DEC-509 | **Limits and quality:** 25 MB is 26,214,400 bytes; at most 100 megapixels and 20,000 px per side; WebP quality 75 for the small rendition, 80 for the middle one (DEC-513), 82 for the large. Renditions are converted to sRGB before their metadata is removed. | An iPhone's 48-megapixel photo passes, and so does a wide panorama, which the earlier limit of 12,000 px refused. Converting first keeps iPhone colours (Display P3) right once the colour profile is gone. Resolves the rest of OQ-514. |
 | DEC-510 | **Full screen in this milestone is a plain dialog** showing the large rendition. | The photo viewer chosen for later (Frontend Design FTC-20, yet-another-react-lightbox) arrives with the timeline in Milestone 5, where swiping between photos matters. It then replaces this dialog too (SPEC-007 plan DEC-709). |
 | DEC-511 | **A `check-photo <photo> [<new WebP file>]` command in the API**, started like `set-admin`, uses the rendition renderer on one HEIC photo. It reports the upright size and the large WebP, and writes that WebP only to the file named. It needs no database, and no page or route reaches it. | T-1 must prove the renderer that is really released. |
 | DEC-512 | **Uploads stop while the photo disk has less than 10 GiB free** (10,737,418,240 bytes). Below 50 GiB, the Admin page gives an early warning. Both values are fixed in the code. | R-511. 10 GiB holds about 400 of the largest photos, so uploads already on their way and renditions still fit, and Windows, Docker and the database keep room when they share the disk. 50 GiB is about one year of photos (QLT-01a). A setting was not chosen: nobody needs to change it, and a wrong value would remove the protection. An email was not chosen: the site sends none. |
+| DEC-513 | **A middle rendition of 1280 px,** for photos as wide as a phone. Photos that are stored already get it at the next start, like any missing rendition (DEC-505). | Measured in SPEC-007 T7-206: a phone loaded the large rendition of about 500 kB, although it shows about 1080 px. Common phones need up to 1170 px (390 px at scale 3), so 1080 would not be enough. The one start at which all photos are processed again is acceptable while there are no real photos (NFR-506). |
 
 ## 3. Data
 
@@ -60,7 +63,7 @@ on 2026-12-15. DEC-503 and DEC-505 were revised in v1.3.0, and DEC-503 again in 
 | `original_format` | `jpeg`, `png` or `heic`, from the file's content |
 | `original_bytes`, `original_sha256` | Checked by AT-504. The backup compares the checksum of each new copy and of any copy it offers for copying back, and the size of every copy (§8) |
 | `width`, `height` | Of the photo turned upright, filled in with the renditions |
-| `renditions_bytes` | Both renditions together, for the Admin's space display |
+| `renditions_bytes` | All renditions together, for the Admin's space display |
 | `state` | `Processing`, `Ready` or `Failed` |
 | `attempts`, `next_attempt_at`, `locked_until` | Background work (§6); `attempts` counts the tries started |
 | `failure` | A short code: `undecodable`, `storage` or `interrupted`; never image data or a file name |
@@ -74,7 +77,8 @@ Deleting a photo deletes its row and its files (§5).
   clear message, which names the folder, if the setting is missing or not a full path, or if the folder does not exist
   or cannot be written (Backend Design CFG-02). It never creates the folder itself. `set-admin`, `check-photo` and the
   migrations do not need it.
-- `originals/yyyy/MM/<id>.<jpg|png|heic>`, `renditions/yyyy/MM/<id>-s.webp` and `<id>-l.webp`, by `created_at` in UTC.
+- `originals/yyyy/MM/<id>.<jpg|png|heic>`, `renditions/yyyy/MM/<id>-s.webp`, `<id>-m.webp` and `<id>-l.webp`, by
+  `created_at` in UTC.
 - Files are written under `incoming/` and then renamed into place, so a half-written file is never served or backed up.
   Leftovers in `incoming/` older than one day are deleted at startup; one that cannot be deleted is a warning in the
   log and does not stop the API.
@@ -89,7 +93,7 @@ that lists every route therefore covers these too (FR-514).
 |---|---|---|
 | `POST /api/photos` | Signed in | Stores one photo (`multipart/form-data`, field `photo`); answers 201 with its ID and state |
 | `GET /api/photos/mine` | Signed in | The person's photos, newest first: ID, state, width, height |
-| `GET /api/photos/{id}/small`, `/large` | Signed in | The rendition, `image/webp`; 404 while it does not exist |
+| `GET /api/photos/{id}/small`, `/medium`, `/large` | Signed in | The rendition, `image/webp`; 404 while it does not exist |
 | `POST /api/photos/{id}/retry` | Uploader | A `Failed` photo goes back to `Processing` with its tries reset |
 | `DELETE /api/photos/{id}` | Uploader or Admin | Deletes the row, then the files |
 | `GET /api/admin/storage` | Admin | Bytes used by originals and renditions, bytes free on the photo disk, and the `level` of that space: `Enough`, `Low` or `Stopped` (DEC-512) |
@@ -151,17 +155,19 @@ that lists every route therefore covers these too (FR-514).
   side, 100 megapixels, 1 GiB of memory, no temporary disk files). The library refuses a photo that equals its area limit,
   so that setting is 100,000,001. The limits hold for the whole process: both photos share the 1 GiB. Then
   shrink to 2048 px on the long edge, never enlarging; turn it upright; convert to sRGB; remove every profile and
-  metadata; write WebP 82; shrink those pixels to 400 px, never enlarging, and write WebP 75 (FR-506, FR-507, DEC-509).
+  metadata; write WebP 82; shrink those pixels to 1280 px and write WebP 80; shrink again to 400 px and write WebP 75,
+  never enlarging (FR-506, FR-507, DEC-509, DEC-513).
   Shrinking first lets two rotated 100-megapixel photos render together within the shared pixel-cache limit.
 - When the decoder can recover a cut-off JPEG or HEIC, use those pixels. Missing areas may be blank or grey. JPEG can
   report a warning and HEIC can decode without one. A cut-off PNG that cannot be decoded fails. Keep the original
   in every case.
-- Write both WebPs to separate temporary files in `incoming/` before moving them to their final paths in
-  `renditions/`. Each move replaces the old file. Only mark the photo `Ready` after both moves succeed.
+- Write the three WebPs to separate temporary files in `incoming/` before moving them to their final paths in
+  `renditions/`. Each move replaces the old file. Only mark the photo `Ready` after all moves succeed.
 - Success sets `Ready`, the dimensions and `renditions_bytes`. A failure plans the next try; after the third it sets
   `Failed` with a short `failure` code (FR-509). Logs name the photo ID and the code only (NFR-504).
 - At startup, every `Ready` photo whose rendition files are missing goes back to `Processing` with its tries reset
-  (DEC-505). At 10,000 photos a year this checks a few tens of thousands of files, in seconds.
+  (DEC-505). At 10,000 photos a year this checks a few tens of thousands of files, in seconds. This also gives the photos
+  from before v1.6.0 their middle rendition: they show "Đang xử lý" once, after that release.
 
 ## 7. Frontend
 
@@ -374,7 +380,7 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | FR-502, FR-503, NFR-503 | DEC-509, §5, §7 | AT-502, AT-514 |
 | FR-504, NFR-501 | DEC-504, §7 | AT-503, AT-513 |
 | FR-505 | §4, §5 | AT-504 |
-| FR-506, FR-507 | DEC-501, DEC-509, §6 | AT-505 |
+| FR-506, FR-507 | DEC-501, DEC-509, DEC-513, §6 | AT-505 |
 | FR-508, FR-509 | DEC-505, DEC-506, §6, §7 | AT-506 |
 | FR-510 | §5, §7, DEC-510 | AT-507 |
 | FR-511, FR-512 | §5 | AT-508 |
@@ -420,3 +426,4 @@ scheduled tasks. Script tests run on a copy of the scripts whose drive, folder a
 | 2026-12-19 | 1.5.0 | Findings of the independent review of issue #118 (issue #138): the `app` limit is 4 GB; HEIC colour properties are bounded (§6, §8); a copy that is still needed is checked before it is erased; a large deletion needs `-AllPhotosDeleted`; the runbook stops when it cannot compute a checksum; the restore renames a damaged original (§8, §9, R-512). **Approved** by the project maintainer. |
 | 2026-12-20 | 1.5.1 | §5 names SPEC-007 FR-715, which changes who may fetch a rendition in Milestone 5. Nothing changes in Milestone 4. |
 | 2026-12-20 | 1.5.2 | Follows the approved SPEC-007 plan: the photo viewer (DEC-510), deleting posted photos (§5) and the lock while rendering (§6) change in Milestone 5. Nothing changes in Milestone 4. |
+| 2026-12-24 | 1.6.0 | **Approved** by the project maintainer (SPEC-007 T7-206, issue #149): a middle rendition of 1280 px (DEC-513, DEC-509, §1, §3 to §6). |

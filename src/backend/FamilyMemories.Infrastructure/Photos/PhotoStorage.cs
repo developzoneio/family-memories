@@ -46,38 +46,36 @@ public sealed class PhotoStorage(
 
     public bool HasRenditions(Photo photo)
     {
-        return File.Exists(GetFullPath(paths.GetSmallRendition(photo.Id, photo.CreatedAt)))
-            && File.Exists(GetFullPath(paths.GetLargeRendition(photo.Id, photo.CreatedAt)));
+        return Enum.GetValues<RenditionSize>().All(size => File.Exists(GetRenditionPath(photo, size)));
     }
 
     public async Task SaveRenditionsAsync(Photo photo, RenderedPhoto rendered, CancellationToken cancellationToken)
     {
         using var large = new IncomingPhoto(photo.Id, GetFullPath(paths.GetIncoming(Guid.NewGuid())), logger);
+        using var medium = new IncomingPhoto(photo.Id, GetFullPath(paths.GetIncoming(Guid.NewGuid())), logger);
         using var small = new IncomingPhoto(photo.Id, GetFullPath(paths.GetIncoming(Guid.NewGuid())), logger);
         await File.WriteAllBytesAsync(large.FilePath, rendered.Large.Content, cancellationToken);
+        await File.WriteAllBytesAsync(medium.FilePath, rendered.Medium.Content, cancellationToken);
         await File.WriteAllBytesAsync(small.FilePath, rendered.Small.Content, cancellationToken);
 
-        var largePath = GetFullPath(paths.GetLargeRendition(photo.Id, photo.CreatedAt));
-        var smallPath = GetFullPath(paths.GetSmallRendition(photo.Id, photo.CreatedAt));
+        var largePath = GetRenditionPath(photo, RenditionSize.Large);
         Directory.CreateDirectory(Path.GetDirectoryName(largePath)!);
         lock (_renditionMoves)
         {
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(large.FilePath, largePath, overwrite: true);
-            File.Move(small.FilePath, smallPath, overwrite: true);
+            File.Move(medium.FilePath, GetRenditionPath(photo, RenditionSize.Medium), overwrite: true);
+            File.Move(small.FilePath, GetRenditionPath(photo, RenditionSize.Small), overwrite: true);
         }
     }
 
     public Stream? OpenRendition(Photo photo, RenditionSize size)
     {
-        var path = size == RenditionSize.Small
-            ? paths.GetSmallRendition(photo.Id, photo.CreatedAt)
-            : paths.GetLargeRendition(photo.Id, photo.CreatedAt);
         try
         {
             // The photo can be deleted while it is being sent
             return new FileStream(
-                GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+                GetRenditionPath(photo, size), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
                 BUFFER_LENGTH, useAsync: true);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
@@ -91,8 +89,7 @@ public sealed class PhotoStorage(
         string[] files =
         [
             GetOriginalPath(photo),
-            GetFullPath(paths.GetSmallRendition(photo.Id, photo.CreatedAt)),
-            GetFullPath(paths.GetLargeRendition(photo.Id, photo.CreatedAt)),
+            .. Enum.GetValues<RenditionSize>().Select(size => GetRenditionPath(photo, size)),
         ];
         foreach (var file in files)
         {
@@ -158,6 +155,17 @@ public sealed class PhotoStorage(
             // Not logged: an upload that breaks off is nothing unusual
             throw new PhotoMissingException();
         }
+    }
+
+    private string GetRenditionPath(Photo photo, RenditionSize size)
+    {
+        return GetFullPath(size switch
+        {
+            RenditionSize.Small => paths.GetSmallRendition(photo.Id, photo.CreatedAt),
+            RenditionSize.Medium => paths.GetMediumRendition(photo.Id, photo.CreatedAt),
+            RenditionSize.Large => paths.GetLargeRendition(photo.Id, photo.CreatedAt),
+            _ => throw new ArgumentOutOfRangeException(nameof(size), size, message: null),
+        });
     }
 
     private string GetFullPath(string path)

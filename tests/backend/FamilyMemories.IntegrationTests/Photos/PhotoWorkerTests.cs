@@ -47,13 +47,15 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
             Assert.Equal((64, 48), (ready.Width, ready.Height));
             original = Assert.Single(uploads.FindFiles("originals"));
             var files = uploads.FindFiles("renditions");
-            Assert.Equal(2, files.Length);
+            Assert.Equal(3, files.Length);
             Assert.Equal(files.Sum(file => new FileInfo(file).Length), ready.RenditionsBytes);
             Assert.Equal(SHA256.HashData(jpeg), ready.OriginalSha256);
             using var delivery = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/large");
             Assert.Equal(HttpStatusCode.OK, delivery.StatusCode);
             Assert.Equal("image/webp", delivery.Content.Headers.ContentType?.MediaType);
-            File.Delete(Assert.Single(files, file => file.EndsWith("-s.webp", StringComparison.Ordinal)));
+
+            // Like a photo from before this size existed (SPEC-005 plan DEC-513)
+            File.Delete(Assert.Single(files, file => file.EndsWith("-m.webp", StringComparison.Ordinal)));
         }
 
         using var restarted = CreateFactory(folder);
@@ -65,7 +67,7 @@ public sealed class PhotoWorkerTests(SharedDatabaseFixture shared) : IAsyncLifet
         using var client = restarted.CreateClient();
         var restored = CreateUploads(restarted);
         await restored.WaitUntilAsync(
-            async () => (await FindAsync(id)).State == PhotoState.Ready && restored.FindFiles("renditions").Length == 2,
+            async () => (await FindAsync(id)).State == PhotoState.Ready && restored.FindFiles("renditions").Length == 3,
             "the missing rendition was rebuilt");
 
         // The tries started again from zero, and this one counts

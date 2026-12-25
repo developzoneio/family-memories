@@ -343,3 +343,245 @@ test('keeps the menu on the first line of a full header', async ({ page }) => {
   expect(menu.beyond).toBeLessThanOrEqual(1);
   await expectFits(page, page.getByRole('main'));
 });
+
+test.describe('on a phone with a sharp screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+
+  for (const { shape, width, height } of [
+    { shape: 'wide', width: 4032, height: 3024 },
+    { shape: 'tall', width: 3024, height: 4032 },
+  ]) {
+    // The large rendition is more than twice as heavy, and made Home slow (NFR-701)
+    test(`a ${shape} photo that fills the card is the middle rendition`, async ({
+      page,
+    }) => {
+      const photo: FakePhoto = { id: 'photo-1', state: 'Ready', width, height };
+      await openHome(page, [ownPost({ photos: [photo] })]);
+
+      const image = findCard(page).getByRole('img', { name: 'Ảnh 1' });
+      await expect(image).toHaveJSProperty('complete', true);
+      expect(
+        await image.evaluate((each: HTMLImageElement) => each.currentSrc),
+      ).toMatch(/\/api\/photos\/photo-1\/medium$/);
+    });
+  }
+});
+
+test.describe('with many posts', () => {
+  const COUNT = 60;
+
+  function manyPosts() {
+    return Array.from({ length: COUNT }, (_, index) =>
+      ownPost({
+        id: `many-${index + 1}`,
+        author: `Người Thử ${index + 1}`,
+        createdAt: new Date(Date.now() - index * 60_000).toISOString(),
+        // From one line to more than six, also on a wide screen
+        caption: 'Bài bịa để thử, dài ngắn khác nhau. '.repeat(
+          index % 9 === 8 ? 30 : 1 + (index % 9),
+        ),
+        photos: Array.from({ length: 1 + (index % 6) }, (__, photo) => ({
+          id: `many-${index + 1}-${photo + 1}`,
+          state: 'Ready' as const,
+          width: 4000,
+          height: 3000,
+        })),
+      }),
+    );
+  }
+
+  /** The places of the posts, which stay in the page also without their content. */
+  const LIST = 'main ul:has(> li > article)';
+
+  /** "Người Thử 1" is not "Người Thử 10". */
+  function findNumbered(page: Page, number: number) {
+    return page.getByRole('article', {
+      name: `Bài đăng của Người Thử ${number}`,
+      exact: true,
+    });
+  }
+
+  /** What is on the screen: the first post, where it is, and whether a place is empty. */
+  function look(page: Page) {
+    return page.locator(LIST).evaluate((list) => {
+      const places = [...list.children].map((place, index) => ({
+        index,
+        ...(({ top, bottom }) => ({ top, bottom }))(
+          place.getBoundingClientRect(),
+        ),
+        isEmpty: place.firstElementChild === null,
+      }));
+      const visible = places.filter(
+        ({ top, bottom }) => bottom > 0 && top < innerHeight,
+      );
+      return {
+        first: visible[0]!.index,
+        top: Math.round(visible[0]!.top),
+        isAnyEmpty: visible.some(({ isEmpty }) => isEmpty),
+        places: places.length,
+        shown: places.filter(({ isEmpty }) => isEmpty === false).length,
+      };
+    });
+  }
+
+  /** Scrolls as a person does, until this many posts are loaded and the last is on the screen. */
+  async function scrollThrough(page: Page) {
+    let emptyLooks = 0;
+    await expect(async () => {
+      for (let turn = 0; turn < 10; turn += 1) {
+        await page.mouse.wheel(0, 500);
+        await page.waitForTimeout(30);
+        emptyLooks += (await look(page)).isAnyEmpty ? 1 : 0;
+      }
+      expect((await look(page)).places).toBe(COUNT);
+      await expect(findNumbered(page, COUNT)).toBeInViewport({
+        timeout: 100,
+      });
+    }).toPass({ timeout: 25_000, intervals: [0] });
+    return emptyLooks;
+  }
+
+  /** Scrolls up. The post at the top must move exactly as far as the page is scrolled; other distances are returned. */
+  function findJumpsUp(page: Page) {
+    return page.locator(LIST).evaluate(async (list) => {
+      const found: number[] = [];
+      for (let turn = 0; turn < 60; turn += 1) {
+        const place = [...list.children].find(
+          (each) => each.getBoundingClientRect().bottom > 0,
+        )!;
+        const [top, from] = [place.getBoundingClientRect().top, scrollY];
+        scrollBy(0, -250);
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        const moved = place.getBoundingClientRect().top - top;
+        if (Math.abs(moved - Math.min(250, from)) > 2) {
+          found.push(moved);
+        }
+      }
+      return found;
+    });
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await openHome(page, manyPosts());
+    await expect(findNumbered(page, 1)).toBeVisible();
+    await page.mouse.move(150, 400);
+  });
+
+  test('has only the posts near the screen in the page, and shows no empty place', async ({
+    page,
+  }) => {
+    expect(await scrollThrough(page)).toBe(0);
+    expect((await look(page)).shown).toBeLessThan(20);
+
+    expect(await findJumpsUp(page)).toEqual([]);
+    expect((await look(page)).isAnyEmpty).toBe(false);
+  });
+
+  test('knows almost how high a post is before it is there', async ({
+    page,
+  }) => {
+    const estimated = await page
+      .locator(LIST)
+      .evaluate((list) =>
+        [...list.children].map((place) =>
+          place.firstElementChild === null
+            ? place.getBoundingClientRect().height
+            : null,
+        ),
+      );
+    expect(estimated.filter((height) => height !== null)).not.toHaveLength(0);
+
+    for (const [index, height] of estimated.entries()) {
+      if (height !== null) {
+        const place = page.locator(`${LIST} > li`).nth(index);
+        await place.scrollIntoViewIfNeeded();
+        await expect(place.getByRole('article')).toBeVisible();
+        const real = (await place.boundingBox())!.height;
+        expect(Math.abs(real - height)).toBeLessThan(60);
+      }
+    }
+  });
+
+  test('comes back to the same post at the same place', async ({ page }) => {
+    await scrollThrough(page);
+    await page.mouse.wheel(0, -3000);
+    await page.waitForTimeout(300);
+    const before = await look(page);
+
+    // Not Playwright's click, which could scroll first
+    await page.locator(LIST).evaluate((list) => {
+      const links = [...list.querySelectorAll<HTMLElement>('article a')];
+      links
+        .find((link) => link.getBoundingClientRect().top > innerHeight / 4)!
+        .click();
+    });
+    await expect(page).toHaveURL(/\/posts\/many-/);
+    await expect(
+      page.getByRole('heading', { name: 'Bài đăng', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('article')).toBeVisible();
+    await page.goBack();
+
+    await expect(page.locator(LIST)).toBeVisible();
+    await expect
+      .poll(async () => {
+        const { first, top, isAnyEmpty } = await look(page);
+        return { first, top, isAnyEmpty };
+      })
+      .toEqual({ first: before.first, top: before.top, isAnyEmpty: false });
+  });
+
+  test('does not jump either after the screen was turned', async ({ page }) => {
+    await scrollThrough(page);
+
+    await page.setViewportSize({ width: 700, height: 600 });
+    await expect.poll(async () => (await look(page)).isAnyEmpty).toBe(false);
+
+    expect(await findJumpsUp(page)).toEqual([]);
+    expect((await look(page)).isAnyEmpty).toBe(false);
+  });
+
+  test('goes from post to post by keyboard without skipping one', async ({
+    page,
+  }) => {
+    const seen: string[] = [];
+    const read = () =>
+      page.evaluate(
+        () =>
+          document.activeElement
+            ?.closest('article')
+            ?.getAttribute('aria-label') ?? '',
+      );
+    await tabTo(page, findNumbered(page, 1).getByRole('link'));
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let presses = 0; presses < 45; presses += 1) {
+        const label = await read();
+        if (label !== '' && label !== seen.at(-1)) {
+          seen.push(label);
+        }
+        await page.keyboard.press(key);
+        await page.waitForTimeout(20);
+      }
+    }
+
+    const numbers = seen.map((label) => Number(/\d+$/.exec(label)?.[0]));
+    expect(Math.max(...numbers)).toBeGreaterThanOrEqual(5);
+    for (const [index, number] of numbers.entries()) {
+      if (index > 0) {
+        expect(Math.abs(number - numbers[index - 1]!)).toBe(1);
+      }
+    }
+  });
+
+  test('keeps an opened caption open', async ({ page }) => {
+    const place = page.locator(`${LIST} > li`).nth(8);
+    await place.scrollIntoViewIfNeeded();
+    const less = place.getByRole('button', { name: 'Thu gọn' });
+    const more = place.getByRole('button', { name: 'Xem thêm' });
+    await more.click();
+    await expect(less).toBeVisible();
+
+    await scrollThrough(page);
+    await expect(less).toBeAttached();
+  });
+});

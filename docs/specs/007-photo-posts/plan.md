@@ -2,9 +2,9 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-20 (stated in session)  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-20
+> **Status:** **Approved v1.3.0** — project maintainer, 2026-12-25 (stated in session)  
+> **Version:** 1.3.0  
+> **Last updated:** 2026-12-25
 
 ## 1. How it works
 
@@ -38,6 +38,8 @@ Proposed in the draft, and decided by the maintainer with the approval on 2026-1
 | DEC-708 | **Vietnam time is a fixed UTC+7** in the code. | Vietnam has no summer time. It needs no time zone data in the image. |
 | DEC-709 | **Photo viewer: yet-another-react-lightbox 3. Long timeline: TanStack Virtual 3** (Frontend Design FTC-20, FTC-21). The viewer also replaces the plain dialog of "Ảnh của tôi" (SPEC-005 DEC-510). | Chosen in November for this milestone. One viewer for the whole site. |
 | DEC-710 | **The API says what the person may do** with each post and comment (`canEdit`, `canDelete`). | The rules stay in one place, the server, which checks them again with every request. |
+| DEC-711 | **Home shows its first post first.** The photos of the other posts wait until those of the first have loaded, for 3 seconds at most. Scripts and styles are sent compressed. A card is rendered again only when its post changes. | Measured in T7-206: 24 photos shared the connection, and each new part of the list rendered every card again. Answers under `/api` are never compressed, because their size could give away what is in them. |
+| DEC-712 | **Only the posts near the screen are in the page,** within two screens above and below. Every other loaded post keeps an empty place of the same height. A post that was tapped or focused stays, and so do the loaded photos, in memory, until Home is left. | Measured in T7-206: with 500 posts in the page, 4 of 10 runs still had a pause over 200 ms. X has described a similar list. The places stay in the normal list, so the browser's scrolling, the Back button and the keyboard work as before, and no library is needed. Throwing away hundreds of photos at once was itself a pause of 200 ms. |
 
 ## 3. Data
 
@@ -173,11 +175,17 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 - **Post card:** author, time ("Hôm qua lúc 20:14"), the post's date if it is another day, caption, up to five photos
   with "+15" on the last, reactions, and "Bình luận (4)", which opens the comments under the post. The menu "…" has
   "Sửa" and "Xóa" if the API allows them. A long caption is cut after six lines with "Xem thêm".
-- **Which rendition:** a photo that fills the width of the card offers both, with their real widths, and the browser
-  chooses. Smaller tiles use the small one. Photos below the screen load when they come near.
+- **Which rendition:** a photo that fills the width of the card offers all three, with their real widths and the width at
+  which it is shown, and the browser chooses: on a phone the middle one (SPEC-005 DEC-513). Smaller tiles use the small
+  one, and the viewer the large one. Photos below the screen load when they come near.
+- **Which photos first:** when Home is opened, only the first post loads its photos. The others show grey tiles that
+  can be opened already, until those photos have loaded or failed, or 3 seconds have passed (DEC-711). Going back to
+  loaded posts holds nothing back.
 - **Loading more:** when the end comes near, and with a button "Xem thêm" for the keyboard and after an error. Home
   starts with the newest posts when it is opened from the menu. Going back from a post keeps the loaded posts and the
   place. A person's own new post appears at the top at once; posts of others appear when Home is opened again.
+- **Many posts:** only those within two screens are in the page; the others keep their place, with the height they had or
+  an estimate from their photos and caption (DEC-712).
 - **Photos still being processed:** the page asks for those posts again every 3 seconds, not for the whole list.
 - **Timeline:** headings "Tháng 2, 2025" and "Thứ Hai, 10 tháng 2", and square tiles. "Đến tháng…" offers the years and
   months with photos; "Về mới nhất" goes back. Only the rows near the screen exist in the page (TanStack Virtual).
@@ -241,7 +249,8 @@ photos, names and texts are invented.
 - **Speed (AT-720):** the production image on the development computer, in a Compose project of its own, with 50 people,
   5,000 posts and 30,000 photos made by a test script that is not in the image. Chromium is limited to 10 Mbit/s and a
   four times slower processor. Measured from opening the address, with an empty cache, to the first posts with their
-  visible photos. Scrolling through 500 posts and through three years of the timeline is recorded: no pause over 200 ms.
+  visible photos. Scrolling through 500 posts and through three years of the timeline is recorded: no pause over 200 ms,
+  and no empty place on the screen (DEC-712).
 - **On a phone (AT-724):** after the release, the maintainer makes a post from an iPhone and an Android phone, with
   invented photos, and deletes it.
 
@@ -266,7 +275,7 @@ photos, names and texts are invented.
 | FR-717 | §3 | AT-717 |
 | FR-718 | §8 | AT-718 |
 | FR-719 | §7 | AT-719 |
-| NFR-701 | DEC-704, DEC-706, DEC-709, §7 | AT-720 |
+| NFR-701 | DEC-704, DEC-706, DEC-709, DEC-711, DEC-712, §7 | AT-720 |
 | NFR-702 | §4, §7 | AT-721 |
 | NFR-703 | DEC-705, §5 | AT-722 |
 | NFR-704, NFR-705 | §5, §9 | AT-723 |
@@ -278,13 +287,15 @@ photos, names and texts are invented.
 
 | ID | Risk | Response |
 |---|---|---|
-| R-701 | Home is slower than 2 seconds because the large rendition (2048 px) is heavy | Measured in the slice that builds Home, not only at the end. If it fails, a middle size is proposed as a change to SPEC-005 FR-506 |
+| R-701 | Home is slower than 2 seconds because the large rendition (2048 px) is heavy | Measured in the slice that builds Home, not only at the end. If it fails, a middle size is proposed as a change to SPEC-005 FR-506. It failed, and the middle size came with v1.2.0 |
 | R-702 | The weaker lock lets something through that `FOR UPDATE` stopped | The existing worker tests and the new ones of §9 run against real PostgreSQL |
 | R-703 | Someone who saw a photo keeps it in their browser after the post is deleted | Accepted in the specification (§6, DEC-707) |
 | R-704 | The answer to an upload is lost, and "Thử lại" stores the same photo twice | Accepted: the post uses one of them; the other stays in "Ảnh của tôi", not posted, and can be deleted |
 | R-705 | A post with hundreds of comments loads them all at once | Accepted for one family. `GET …/comments` can continue after a comment later, in the same way as DEC-704 |
 | R-706 | Changing the date of a post while someone scrolls the timeline shows it twice or not at all | The page shows each post once; a reload shows the right place |
 | R-707 | The Admin deletes many photos of a revoked person, and the next backup stops because so many copies would move (SPEC-005 §8) | Intended. The message of the backup says what to do |
+| R-708 | With DEC-712, "find in page" of the browser and a screen reader reach only the posts near the screen | Accepted: it comes with the method. The others come as the page moves, by keyboard too |
+| R-709 | Safari may not hold the place when a post above is higher than estimated | The height is known after the post was shown once, and the estimate is close otherwise (a browser test allows 60 px). The phone test of AT-724 includes scrolling up |
 
 ## 12. Change control
 
@@ -295,3 +306,6 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 |---|---|---|
 | 2026-12-20 | 0.1.0 | First draft. |
 | 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the decisions. |
+| 2026-12-24 | 1.1.0 | **Approved** by the project maintainer (T7-206, #149): DEC-711, because Home missed NFR-701. |
+| 2026-12-24 | 1.2.0 | **Approved** by the project maintainer (T7-206, #149): a photo that fills the card also offers the middle rendition (§7, R-701; SPEC-005 v1.2.0), because DEC-711 alone did not meet NFR-701 every time. |
+| 2026-12-25 | 1.3.0 | **Approved** by the project maintainer (T7-206, #149): DEC-712, R-708 and R-709, because scrolling Home missed NFR-701 in 4 of 10 runs. |

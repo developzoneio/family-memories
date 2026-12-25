@@ -94,6 +94,7 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
             .Select(route => route.Address.Replace("{id}", id.ToString(), StringComparison.Ordinal))
             .ToList();
 
+        Assert.Contains($"{Uploads.PATH}/{id}/medium", addresses);
         Assert.Contains($"{Uploads.PATH}/{id}/large", addresses);
         foreach (var address in addresses)
         {
@@ -107,6 +108,7 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
 
     [Theory]
     [InlineData("small")]
+    [InlineData("medium")]
     [InlineData("large")]
     public async Task Get_RenditionThatDoesNotExist_IsNotFoundAndNotCached(string size)
     {
@@ -301,9 +303,11 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
     private async Task AssertServedAsync(Device device, Guid id)
     {
         using var small = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/small");
+        using var medium = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/medium");
         using var large = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/large");
 
         await AssertRenditionAsync(small, _ready.Small);
+        await AssertRenditionAsync(medium, _ready.Medium);
         await AssertRenditionAsync(large, _ready.Large);
     }
 
@@ -312,7 +316,7 @@ public sealed class StoredPhotoTests : IClassFixture<MigratedDatabase>, IDisposa
     /// </summary>
     private async Task AssertHiddenAsync(Device device, Guid id)
     {
-        foreach (var size in new[] { "small", "large" })
+        foreach (var size in new[] { "small", "medium", "large" })
         {
             using var hidden = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/{size}");
             using var unknown = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{Guid.NewGuid()}/{size}");

@@ -20,18 +20,20 @@ public sealed class PhotoRenditionTests : IDisposable
     }
 
     [Theory]
-    [InlineData(2500, 1600, 2048, 1311, 400, 256)]
-    [InlineData(800, 600, 800, 600, 400, 300)]
-    [InlineData(240, 320, 240, 320, 240, 320)]
-    [InlineData(16000, 4000, 2048, 512, 400, 100)]
+    [InlineData(2500, 1600, 2048, 1311, 1280, 819, 400, 256)]
+    [InlineData(800, 600, 800, 600, 800, 600, 400, 300)]
+    [InlineData(240, 320, 240, 320, 240, 320, 240, 320)]
+    [InlineData(16000, 4000, 2048, 512, 1280, 320, 400, 100)]
     public void Render_LimitsEachLongEdgeWithoutEnlarging(
-        uint width, uint height, int largeWidth, int largeHeight, int smallWidth, int smallHeight)
+        uint width, uint height, int largeWidth, int largeHeight, int mediumWidth, int mediumHeight,
+        int smallWidth, int smallHeight)
     {
         using var image = new MagickImage(MagickColors.Orange, width, height);
         var result = Render(image.ToByteArray(MagickFormat.Jpeg), PhotoFormat.Jpeg);
 
         Assert.Equal(((int)width, (int)height), (result.OriginalWidth, result.OriginalHeight));
         AssertSize(result.Large, largeWidth, largeHeight);
+        AssertSize(result.Medium, mediumWidth, mediumHeight);
         AssertSize(result.Small, smallWidth, smallHeight);
     }
 
@@ -58,7 +60,7 @@ public sealed class PhotoRenditionTests : IDisposable
 
         var (width, height) = orientation >= 5 ? (64, 96) : (96, 64);
         Assert.Equal((width, height), (result.OriginalWidth, result.OriginalHeight));
-        foreach (var rendition in new[] { result.Large, result.Small })
+        foreach (var rendition in new[] { result.Large, result.Medium, result.Small })
         {
             AssertSize(rendition, width, height);
             using var webp = new MagickImage(rendition.Content.Span);
@@ -87,7 +89,7 @@ public sealed class PhotoRenditionTests : IDisposable
 
         var result = Render(jpeg, PhotoFormat.Jpeg);
 
-        foreach (var rendition in new[] { result.Large, result.Small })
+        foreach (var rendition in new[] { result.Large, result.Medium, result.Small })
         {
             using var webp = new MagickImage(rendition.Content.Span);
             Assert.Empty(webp.ProfileNames);
@@ -129,7 +131,7 @@ public sealed class PhotoRenditionTests : IDisposable
         var result = Render(
             image.ToByteArray(format == PhotoFormat.Jpeg ? MagickFormat.Jpeg : MagickFormat.Png), format);
 
-        foreach (var rendition in new[] { result.Large, result.Small })
+        foreach (var rendition in new[] { result.Large, result.Medium, result.Small })
         {
             using var webp = new MagickImage(rendition.Content.Span);
             AssertColor(webp, 100, 100, expected);
@@ -148,6 +150,7 @@ public sealed class PhotoRenditionTests : IDisposable
 
         Assert.Equal((3024, 4032), (result.OriginalWidth, result.OriginalHeight));
         AssertSize(result.Large, 1536, 2048);
+        AssertSize(result.Medium, 960, 1280);
         AssertSize(result.Small, 300, 400);
     }
 
@@ -165,6 +168,7 @@ public sealed class PhotoRenditionTests : IDisposable
         var result = Render(jpeg[..(jpeg.Length / 2)], PhotoFormat.Jpeg);
 
         AssertSize(result.Large, 512, 512);
+        AssertSize(result.Medium, 512, 512);
         AssertSize(result.Small, 400, 400);
         using var webp = new MagickImage(result.Large.Content.Span);
         AssertColor(webp, 64, 8, new MagickColor("#fb9f04"));

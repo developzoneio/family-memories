@@ -182,7 +182,7 @@ public sealed class DeletePostTests : IClassFixture<MigratedDatabase>, IDisposab
 
         Assert.True(await PhotoExistsAsync(kept));
         var files = _uploads.FindFiles("originals").Concat(_uploads.FindFiles("renditions")).ToList();
-        Assert.Equal(3, files.Count);
+        Assert.Equal(4, files.Count);
         Assert.All(files, file => Assert.Contains(kept.ToString(), file, StringComparison.Ordinal));
     }
 

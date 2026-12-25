@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type Photo, renditionUrl, retryPhoto } from '@/api/photos';
@@ -21,14 +21,21 @@ import { reloadPost, replacePost } from './post-cache';
 
 const MAX_TILES = 5;
 // The card is at most as wide as the main column (`max-w-3xl`)
-const WIDE_SIZES = '(min-width: 48rem) 48rem, 100vw';
+const CARD_REM = 48;
+
+type Tile = {
+  span: string;
+  aspect: string;
+  /** Width by height of a tile that fills the card. */
+  wideRatio?: number;
+};
 
 /** Where each tile goes, by the number of tiles: the first number is its share of a row of six. */
-const LAYOUTS: Record<number, { span: string; aspect: string }[]> = {
-  1: [{ span: 'col-span-6', aspect: 'aspect-4/3' }],
+const LAYOUTS: Record<number, Tile[]> = {
+  1: [{ span: 'col-span-6', aspect: 'aspect-4/3', wideRatio: 4 / 3 }],
   2: Array(2).fill({ span: 'col-span-3', aspect: 'aspect-square' }),
   3: [
-    { span: 'col-span-6', aspect: 'aspect-video' },
+    { span: 'col-span-6', aspect: 'aspect-video', wideRatio: 16 / 9 },
     { span: 'col-span-3', aspect: 'aspect-square' },
     { span: 'col-span-3', aspect: 'aspect-square' },
   ],
@@ -42,12 +49,27 @@ const LAYOUTS: Record<number, { span: string; aspect: string }[]> = {
 
 type PostPhotosProps = {
   post: Post;
+  /** The first post of the page, whose photos load before those of the others (DEC-711). */
+  isFirst: boolean;
+  /** Shows the tiles without their photos, which wait for those of the first post. */
+  isHeld: boolean;
+  /** Each photo on the card has loaded, or cannot. */
+  onSettled?: () => void;
+  /** Receives each photo that leaves the page. */
+  onPhotoLeft?: (photoId: string, image: HTMLImageElement) => void;
   /** The last photo was deleted, and the post with it. */
   onEmptied: () => void;
 };
 
 /** Up to five photos of a post, with "+15" on the last; each opens the viewer among the photos of the post. */
-export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
+export function PostPhotos({
+  post,
+  isFirst,
+  isHeld,
+  onSettled,
+  onPhotoLeft,
+  onEmptied,
+}: PostPhotosProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { run, isRunning, error } = useApiAction();
@@ -56,6 +78,7 @@ export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
   const list = useRef<HTMLUListElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const isReturningFocus = useRef(false);
+  const settledIds = useRef(new Set<string>());
 
   useEffect(() => {
     if (openId === null && isReturningFocus.current) {
@@ -72,6 +95,17 @@ export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
   const viewable: ViewerPhoto[] = post.photos.flatMap((photo, index) =>
     photo.state === 'Ready' ? [{ ...photo, label: labelOf(index) }] : [],
   );
+
+  function settle(photoId: string) {
+    settledIds.current.add(photoId);
+    const isWaiting = tiles.some(
+      ({ id, state }) =>
+        state === 'Ready' && settledIds.current.has(id) === false,
+    );
+    if (isWaiting === false) {
+      onSettled?.();
+    }
+  }
 
   function retry(photo: Photo) {
     void run(() => retryPhoto(photo.id), {
@@ -119,7 +153,7 @@ export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
         {tiles.map((photo, index) => {
           const label = labelOf(index);
           const isLast = index === tiles.length - 1 && rest > 0;
-          const { span, aspect } = layout[index] ?? layout[0]!;
+          const { span, aspect, wideRatio } = layout[index] ?? layout[0]!;
           return (
             <li
               key={photo.id}
@@ -147,11 +181,16 @@ export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
                     setOpenId(photo.id);
                   }}
                 >
-                  <PhotoImage
-                    photo={photo}
-                    label={label}
-                    isWide={span === 'col-span-6'}
-                  />
+                  {isHeld === false && (
+                    <PhotoImage
+                      photo={photo}
+                      label={label}
+                      wideRatio={wideRatio}
+                      loading={isFirst ? 'eager' : 'lazy'}
+                      onSettled={() => settle(photo.id)}
+                      onLeft={onPhotoLeft}
+                    />
+                  )}
                 </button>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-1 py-2 text-center text-sm text-muted-foreground">
@@ -239,43 +278,72 @@ export function PostPhotos({ post, onEmptied }: PostPhotosProps) {
   );
 }
 
-/** A photo that fills the card offers both renditions, and the browser chooses; smaller tiles use the small one. */
+/** A photo that fills the card offers every rendition, and the browser chooses; smaller tiles use the small one. */
 function PhotoImage({
   photo,
   label,
-  isWide,
+  wideRatio,
+  loading,
+  onSettled,
+  onLeft,
 }: {
   photo: Photo;
   label: string;
-  isWide: boolean;
+  wideRatio: number | undefined;
+  loading: 'eager' | 'lazy';
+  onSettled: () => void;
+  onLeft: ((photoId: string, image: HTMLImageElement) => void) | undefined;
 }) {
+  const image = useCallback(
+    (element: HTMLImageElement) => () => onLeft?.(photo.id, element),
+    [onLeft, photo.id],
+  );
   const className = cn(
     'h-full w-full',
-    isWide ? 'object-contain' : 'object-cover',
+    wideRatio === undefined ? 'object-cover' : 'object-contain',
   );
-  if (isWide === false || photo.width === null || photo.height === null) {
+  if (
+    wideRatio === undefined ||
+    photo.width === null ||
+    photo.height === null
+  ) {
     return (
       <img
+        ref={image}
         src={renditionUrl(photo.id, 'small')}
         alt={label}
-        loading="lazy"
+        loading={loading}
+        onLoad={onSettled}
+        onError={onSettled}
         className={className}
       />
     );
   }
 
-  const { small, large } = getRenditionSizes(photo.width, photo.height);
-  const largeUrl = renditionUrl(photo.id, 'large');
+  const sizes = getRenditionSizes(photo.width, photo.height);
   return (
     <img
-      src={largeUrl}
-      srcSet={`${renditionUrl(photo.id, 'small')} ${small.width}w, ${largeUrl} ${large.width}w`}
-      sizes={WIDE_SIZES}
-      width={large.width}
-      height={large.height}
+      ref={image}
+      src={renditionUrl(photo.id, 'large')}
+      srcSet={(['small', 'medium', 'large'] as const)
+        .map((size) => `${renditionUrl(photo.id, size)} ${sizes[size].width}w`)
+        .join(', ')}
+      sizes={describeShownWidth(photo.width / photo.height / wideRatio)}
+      width={sizes.large.width}
+      height={sizes.large.height}
       alt={label}
-      loading="lazy"
+      loading={loading}
+      onLoad={onSettled}
+      onError={onSettled}
       className={className}
     />
   );
+}
+
+/** The whole photo is shown, so one that is taller than its tile is narrower than the card. */
+function describeShownWidth(shareOfCard: number) {
+  const share = Math.min(1, shareOfCard);
+  const rem = Number((CARD_REM * share).toFixed(2));
+  const percent = Number((100 * share).toFixed(2));
+  return `(min-width: ${CARD_REM}rem) ${rem}rem, ${percent}vw`;
 }

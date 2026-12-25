@@ -2,8 +2,8 @@
 
 > **Project:** Family Memories  
 > **Milestone:** 4 — Photo upload and renditions  
-> **Status:** **Approved** — 2026-12-14, project maintainer (stated in session; issue #94); v1.1.0 approved with SPEC-006, 2026-12-17  
-> **Version:** 1.1.0  
+> **Status:** **Approved** — 2026-12-14, project maintainer (stated in session; issue #94); v1.1.0 approved with SPEC-006, 2026-12-17; v1.2.0 approved 2026-12-24 (issue #149)  
+> **Version:** 1.2.0  
 > **Created:** 2026-12-14  
 > **Specification owner:** Project maintainer  
 > **Decision basis:** maintainer decisions in session, 2026-12-14 (§2)
@@ -27,8 +27,9 @@ Decided by the maintainer on 2026-12-14:
 - **Every member and the Admin can upload.** A person deletes their own photos; the Admin can delete any photo.
   Deleting is permanent.
 - **Up to 20 photos** per selection, each sent and stored on its own, with its own progress and retry.
-- **Two renditions,** a small one (long edge about 400 px) for grids and a large one (long edge about 2048 px) for full
-  screen, in WebP, turned upright, without location or camera data. The original is not changed.
+- **Three renditions,** a small one (long edge about 400 px) for grids, a middle one (long edge about 1280 px) for photos
+  as wide as a phone (v1.2.0), and a large one (long edge about 2048 px) for full screen, in WebP, turned upright,
+  without location or camera data. The original is not changed.
 - **A revoked member's photos stay,** shown under their name. They can no longer delete them; the Admin can.
 - A photo shows **"Đang xử lý"** until its renditions exist. The server retries by itself; after that the photo shows
   **"Không xử lý được ảnh này"**, and the uploader can try again or delete it.
@@ -120,7 +121,7 @@ As the Admin, I want to see how much space the photos use, so I know when the di
 | FR-503 | A person MUST be able to send up to 20 photos at once. A larger selection MUST be refused with a message giving the limit. | US-501 |
 | FR-504 | Each photo MUST be sent and stored on its own, with its own progress and confirmation. A failed photo MUST NOT affect the others, and MUST be retryable alone. | US-501 |
 | FR-505 | The original MUST be stored exactly as uploaded, byte for byte, and never changed afterwards. | US-501, US-505 |
-| FR-506 | For each photo, the server MUST make a small rendition (long edge about 400 px) and a large rendition (long edge about 2048 px), never larger than the original, turned upright, that every supported browser can display, including for HEIC. | US-502 |
+| FR-506 | For each photo, the server MUST make a small rendition (long edge about 400 px), a middle rendition (long edge about 1280 px) and a large rendition (long edge about 2048 px), never larger than the original, turned upright, that every supported browser can display, including for HEIC. | US-502 |
 | FR-507 | Renditions MUST NOT contain location or camera data. | US-502 |
 | FR-508 | Storing a photo MUST NOT wait for its renditions. Until they exist, the photo MUST show "Đang xử lý", and MUST then show the photo without a reload. | US-502 |
 | FR-509 | When renditions cannot be made, the server MUST retry by itself. After the last try, the photo MUST show "Không xử lý được ảnh này", and the uploader MUST be able to try again or delete it. The original MUST be kept. | US-503 |
@@ -182,7 +183,7 @@ those photos are seen.
 | AT-502 | A file over 25 MB, a renamed non-image and an unsupported format are refused by the page and by the server, with a message; 21 photos are refused with the limit | FR-502, FR-503, NFR-503 |
 | AT-503 | Twenty photos are sent; one is interrupted, retried alone and stored; the others are stored once each | FR-504 |
 | AT-504 | The stored original has the same checksum as the uploaded file, also after its renditions are made again | FR-505, FR-516 |
-| AT-505 | Both renditions have the required long edge, are never larger than the original, are upright for each orientation, contain no location or camera data, and display in the supported browsers, including from HEIC | FR-506, FR-507 |
+| AT-505 | All three renditions have the required long edge, are never larger than the original, are upright for each orientation, contain no location or camera data, and display in the supported browsers, including from HEIC | FR-506, FR-507 |
 | AT-506 | A photo shows "Đang xử lý" and then the photo without a reload; a photo that cannot be processed is retried, then shows the failure, and "try again" and "delete" both work | FR-508, FR-509 |
 | AT-507 | "Ảnh của tôi" lists only the person's own photos, newest first, and opens the large rendition | FR-510 |
 | AT-508 | Deleting removes the original and renditions from the server, and their addresses are refused; the Admin can delete a member's photo through the API | FR-511, FR-512 |
@@ -203,7 +204,7 @@ those photos are seen.
 | OQ-501 | **Resolved 2026-12-14:** on the server's disk, outside the database; new originals copied to the external drive by the manual backup; renditions not backed up. Original question: where are originals and renditions stored, and how are they backed up? | Maintainer |
 | OQ-502 | **Resolved 2026-12-14:** every member and the Admin upload; a person deletes their own photos, the Admin any photo; deleting is permanent. Answers SPEC-004 OQ-404. Original question: who can upload and delete? | Maintainer |
 | OQ-503 | **Resolved 2026-12-14:** up to 20 per selection, each sent on its own (Product Requirements OQ-P12). Original question: how many photos per upload? | Maintainer |
-| OQ-504 | **Resolved 2026-12-14:** two renditions, about 400 px and 2048 px, WebP, upright, without location or camera data (OQ-P12, Backend Design OQ-B03). Original question: which sizes and format? | Maintainer |
+| OQ-504 | **Resolved 2026-12-14:** two renditions, about 400 px and 2048 px, WebP, upright, without location or camera data (OQ-P12, Backend Design OQ-B03). A middle one of about 1280 px was added in v1.2.0. Original question: which sizes and format? | Maintainer |
 | OQ-505 | **Resolved 2026-12-14:** a revoked member's photos stay under their name; only the Admin can delete them (FAM-07). | Maintainer |
 | OQ-506 | **Resolved 2026-12-14:** "Đang xử lý", retries by the server, then "Không xử lý được ảnh này" with try again or delete. Original question: what does the person see while processing, or when it fails? | Maintainer |
 | OQ-507 | **Resolved 2026-12-14:** a minimal page "Ảnh của tôi" in this milestone. Original question: does viewing wait for Milestone 5? | Maintainer |
@@ -234,3 +235,4 @@ new version and the maintainer's approval.
 | 2026-12-14 | 1.0.0 | **Approved,** with no change to the requirements. OQ-510 moves to before real use (AT-517), and OQ-511 to the plan. |
 | 2026-12-14 | 1.0.0 | Administrative: OQ-511 to OQ-514 marked resolved by the approved plan. No requirement or version change. |
 | 2026-12-17 | 1.1.0 | NFR-506, AT-517, §2, §6, OQ-508 and OQ-515 follow the approved SPEC-006: the backup outside the house is in Google Drive and not encrypted by Family Memories. Real family photos still wait for it, and now also for a restore test. |
+| 2026-12-24 | 1.2.0 | **Approved** by the project maintainer (SPEC-007 T7-206, issue #149): a middle rendition of about 1280 px (§2, FR-506, AT-505, OQ-504), because the large one is too heavy for Home on a phone (SPEC-007 NFR-701). |

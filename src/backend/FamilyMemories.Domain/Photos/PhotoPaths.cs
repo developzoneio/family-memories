@@ -30,6 +30,11 @@ public sealed class PhotoPaths
         return $"{RENDITIONS_FOLDER}/{GetMonth(createdAt)}/{id}-s.webp";
     }
 
+    public string GetMediumRendition(Guid id, DateTimeOffset createdAt)
+    {
+        return $"{RENDITIONS_FOLDER}/{GetMonth(createdAt)}/{id}-m.webp";
+    }
+
     public string GetLargeRendition(Guid id, DateTimeOffset createdAt)
     {
         return $"{RENDITIONS_FOLDER}/{GetMonth(createdAt)}/{id}-l.webp";

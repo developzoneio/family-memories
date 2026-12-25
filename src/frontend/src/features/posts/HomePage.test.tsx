@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,6 +9,11 @@ import {
   vietnamDay,
 } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
+
+import { describePostTime } from './format-post-time';
+
+// The real functions; a card calls this one each time it is rendered
+vi.mock(import('./format-post-time'), { spy: true });
 
 const LIST = 'GET /api/posts';
 const HEADING = 'Bài đăng của cả nhà';
@@ -113,7 +118,7 @@ describe('Home', () => {
     }
   });
 
-  it('offers both renditions for a photo that fills the card', async () => {
+  it('offers every rendition for a photo that fills the card', async () => {
     const api = new FakeApi();
     api.posts = [fakePost({ id: 'one', photos: readyPhotos('one', 1) })];
     openHome(api);
@@ -123,11 +128,36 @@ describe('Home', () => {
     });
     expect(photo).toHaveAttribute('src', '/api/photos/one-photo-1/large');
     expect(photo.getAttribute('srcset')).toBe(
-      '/api/photos/one-photo-1/small 400w, /api/photos/one-photo-1/large 2048w',
+      '/api/photos/one-photo-1/small 400w, /api/photos/one-photo-1/medium 1280w, /api/photos/one-photo-1/large 2048w',
     );
     expect(photo).toHaveAttribute('sizes');
-    expect(photo).toHaveAttribute('loading', 'lazy');
   });
+
+  it.each([
+    // In a tile of 4:3 when it is alone, and of 16:9 above two others
+    [1, 4032, 3024, '(min-width: 48rem) 48rem, 100vw'],
+    [1, 3024, 4032, '(min-width: 48rem) 27rem, 56.25vw'],
+    [3, 4032, 3024, '(min-width: 48rem) 36rem, 75vw'],
+    [3, 6000, 2000, '(min-width: 48rem) 48rem, 100vw'],
+  ])(
+    'tells the browser how wide the first of %i photos is shown when it has %i x %i px',
+    async (count, width, height, sizes) => {
+      const api = new FakeApi();
+      const photos = readyPhotos('shape', count).map((photo) => ({
+        ...photo,
+        width,
+        height,
+      }));
+      api.posts = [fakePost({ id: 'shape', photos })];
+      openHome(api);
+
+      const post = await findPost('Cô Thử');
+      expect(within(post).getByRole('img', { name: 'Ảnh 1' })).toHaveAttribute(
+        'sizes',
+        sizes,
+      );
+    },
+  );
 
   it('uses the small rendition for smaller tiles', async () => {
     const api = new FakeApi();
@@ -287,6 +317,22 @@ describe('Home', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('does not render the loaded posts again when older ones arrive', async () => {
+    const api = new FakeApi();
+    api.posts = manyPosts(12);
+    const { user } = openHome(api);
+    await findPost('Người Thử 10');
+    vi.mocked(describePostTime).mockClear();
+
+    await user.click(screen.getByRole('button', { name: 'Xem thêm bài đăng' }));
+    await findPost('Người Thử 12');
+
+    const rendered = vi.mocked(describePostTime).mock.calls.map(([at]) => at);
+    expect(new Set(rendered)).toEqual(
+      new Set(api.posts.slice(10).map(({ createdAt }) => createdAt)),
+    );
+  });
+
   it('keeps the loaded posts when the next part fails, and tries again', async () => {
     const api = new FakeApi();
     api.posts = manyPosts(12);
@@ -341,6 +387,85 @@ describe('Home', () => {
     expect(within(viewer).getByText('2 / 2')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(open).toHaveFocus());
+  });
+});
+
+describe('the photos of the first post come first', () => {
+  function openTwoPosts(first = readyPhotos('a', 3)) {
+    const api = new FakeApi();
+    api.posts = [
+      fakePost({ id: 'a', author: 'Cô Thử', photos: first }),
+      fakePost({ id: 'b', author: 'Chú Thử', photos: readyPhotos('b', 2) }),
+    ];
+    return openHome(api);
+  }
+
+  async function findPhotos() {
+    const first = within(await findPost('Cô Thử'));
+    const other = within(await findPost('Chú Thử'));
+    return { first: first.getAllByRole('img'), other };
+  }
+
+  it.each(['load', 'error'] as const)(
+    'holds the others back until each has had its "%s"',
+    async (event) => {
+      openTwoPosts();
+      const { first, other } = await findPhotos();
+
+      for (const photo of first) {
+        expect(photo).toHaveAttribute('loading', 'eager');
+        expect(other.queryAllByRole('img')).toHaveLength(0);
+        // The tile is there already, with its size and its button
+        expect(
+          other.getByRole('button', { name: 'Mở Ảnh 1' }),
+        ).toBeInTheDocument();
+        fireEvent[event](photo);
+      }
+
+      const released = other.getAllByRole('img');
+      expect(released).toHaveLength(2);
+      for (const photo of released) {
+        expect(photo).toHaveAttribute('loading', 'lazy');
+      }
+    },
+  );
+
+  it('waits for 3 seconds at most', async () => {
+    openTwoPosts();
+    const { other } = await findPhotos();
+
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    expect(other.queryAllByRole('img')).toHaveLength(0);
+    await waitFor(() => expect(other.getAllByRole('img')).toHaveLength(2), {
+      timeout: 2000,
+    });
+  }, 8_000);
+
+  it('holds nothing back when the first post has no ready photo', async () => {
+    openTwoPosts([
+      { id: 'busy', state: 'Processing', width: null, height: null },
+    ]);
+
+    const other = within(await findPost('Chú Thử'));
+    expect(await other.findAllByRole('img')).toHaveLength(2);
+  });
+
+  it('holds nothing back when the person returns to the loaded posts', async () => {
+    const { user } = openTwoPosts();
+    const { first } = await findPhotos();
+    for (const photo of first) {
+      fireEvent.load(photo);
+    }
+
+    await user.click(
+      within(await findPost('Chú Thử')).getByRole('link', { name: /lúc/ }),
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Bài đăng' });
+    window.history.back();
+
+    await screen.findByRole('heading', { level: 1, name: HEADING });
+    const other = within(await findPost('Chú Thử'));
+    expect(other.getAllByRole('img')).toHaveLength(2);
   });
 });
 

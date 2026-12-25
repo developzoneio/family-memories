@@ -1,4 +1,4 @@
-# Gives every photo of the speed tests its three files as hard links to the files of the 24 uploaded photos, and then
+# Gives every photo of the speed tests its four files as hard links to the files of the 24 uploaded photos, and then
 # removes their first names. 30,000 photos then take almost no space. Reads "source<tab>target" lines, with paths in
 # the photo folder.
 use strict;

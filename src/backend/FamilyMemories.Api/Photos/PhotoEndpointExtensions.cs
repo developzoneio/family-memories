@@ -24,6 +24,7 @@ public static class PhotoEndpointExtensions
         group.MapPost("/", UploadAsync).WithMetadata(new RequestSizeLimitAttribute(MAX_REQUEST_BYTES));
         group.MapGet("/mine", ListMineAsync);
         group.MapGet("/{id}/small", GetSmallAsync);
+        group.MapGet("/{id}/medium", GetMediumAsync);
         group.MapGet("/{id}/large", GetLargeAsync);
         group.MapPost("/{id}/retry", RetryAsync);
         group.MapDelete("/{id}", DeleteAsync);
@@ -71,6 +72,12 @@ public static class PhotoEndpointExtensions
         Guid id, ClaimsPrincipal user, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
     {
         return GetRenditionAsync(id, RenditionSize.Small, user, context, photos, cancellationToken);
+    }
+
+    private static Task<IResult> GetMediumAsync(
+        Guid id, ClaimsPrincipal user, HttpContext context, PhotoService photos, CancellationToken cancellationToken)
+    {
+        return GetRenditionAsync(id, RenditionSize.Medium, user, context, photos, cancellationToken);
     }
 
     private static Task<IResult> GetLargeAsync(

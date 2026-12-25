@@ -75,7 +75,7 @@ export async function listPhotos(signal: AbortSignal): Promise<MyPhoto[]> {
   return readJson(await httpGet('/api/photos/mine', signal), z.array(myPhoto));
 }
 
-export function renditionUrl(id: string, size: 'small' | 'large') {
+export function renditionUrl(id: string, size: 'small' | 'medium' | 'large') {
   return `/api/photos/${encodeURIComponent(id)}/${size}`;
 }
 

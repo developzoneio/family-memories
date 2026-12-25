@@ -19,7 +19,7 @@ public sealed class RenditionStorageTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveRenditions_WritesBothFilesAndCanReplaceThemOnRetry()
+    public async Task SaveRenditions_WritesAllFilesAndCanReplaceThemOnRetry()
     {
         var token = TestContext.Current.CancellationToken;
         var incoming = Directory.CreateDirectory(FullPath(PhotoPaths.INCOMING_FOLDER));
@@ -39,10 +39,10 @@ public sealed class RenditionStorageTests : IDisposable
         var renderer = new MagickPhotoRenderer();
         var result = renderer.Render(originalPath, photo.OriginalFormat);
         await storage.SaveRenditionsAsync(photo, result, token);
-        await AssertPairAsync(result);
+        await AssertFilesAsync(result);
         Assert.Empty(incoming.GetFiles());
 
-        // Block staging and verify the current pair survives. Restoring the folder lets the retry replace both.
+        // Block staging and verify the current files survive. Restoring the folder lets the retry replace all.
         incoming.Delete();
         var alternatePath = FullPath("other.jpg");
         using var alternate = new MagickImage(MagickColors.Blue, 800, 600);
@@ -50,24 +50,35 @@ public sealed class RenditionStorageTests : IDisposable
         var replacement = renderer.Render(alternatePath, PhotoFormat.Jpeg);
         await Assert.ThrowsAsync<DirectoryNotFoundException>(
             () => storage.SaveRenditionsAsync(photo, replacement, token));
-        await AssertPairAsync(result);
+        await AssertFilesAsync(result);
 
         incoming.Create();
         await storage.SaveRenditionsAsync(photo, replacement, token);
-        await AssertPairAsync(replacement);
+        await AssertFilesAsync(replacement);
+        Assert.True(storage.HasRenditions(photo));
+        foreach (var file in Directory.GetFiles(FullPath(Path.Combine(PhotoPaths.RENDITIONS_FOLDER, "2030", "01"))))
+        {
+            File.Move(file, $"{file}.away");
+            Assert.False(storage.HasRenditions(photo), file);
+            File.Move($"{file}.away", file);
+        }
+
         Assert.Empty(incoming.GetFiles());
         Assert.Equal(original, await File.ReadAllBytesAsync(originalPath, token));
 
-        async Task AssertPairAsync(RenderedPhoto expected)
+        async Task AssertFilesAsync(RenderedPhoto expected)
         {
             var folder = FullPath(Path.Combine(PhotoPaths.RENDITIONS_FOLDER, "2030", "01"));
             Assert.Equal(
                 expected.Large.Content.ToArray(),
                 await File.ReadAllBytesAsync(Path.Combine(folder, $"{photo.Id}-l.webp"), token));
             Assert.Equal(
+                expected.Medium.Content.ToArray(),
+                await File.ReadAllBytesAsync(Path.Combine(folder, $"{photo.Id}-m.webp"), token));
+            Assert.Equal(
                 expected.Small.Content.ToArray(),
                 await File.ReadAllBytesAsync(Path.Combine(folder, $"{photo.Id}-s.webp"), token));
-            Assert.Equal(2, Directory.GetFiles(folder).Length);
+            Assert.Equal(3, Directory.GetFiles(folder).Length);
         }
     }
 

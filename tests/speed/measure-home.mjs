@@ -88,7 +88,10 @@ function watchFirstPost() {
   requestAnimationFrame(look);
 }
 
-/** Runs in the page: records the time between frames, which is long when the page is busy. */
+/**
+ * Runs in the page: records the time between frames, which is long when the page is busy, and looks for empty places on
+ * the screen. Every loaded post has a place in the list, but its content is there only near the screen (DEC-712).
+ */
 function recordFrames() {
   const record = (window.speedFrames = {
     frames: 0,
@@ -97,26 +100,39 @@ function recordFrames() {
     slow: [],
     longTasks: [],
     worstByHundred: [],
+    looks: 0,
+    emptyLooks: 0,
   });
-  const articles = document.getElementsByTagName('article');
+  const places = document.querySelector('ul:has(> li > article)').children;
+  window.speedPlaces = places;
   let last = performance.now();
+  setInterval(() => {
+    const isEmpty = [...places].some((place) => {
+      const { top, bottom } = place.getBoundingClientRect();
+      return (
+        place.firstElementChild === null && bottom > 0 && top < innerHeight
+      );
+    });
+    record.looks += 1;
+    record.emptyLooks += isEmpty ? 1 : 0;
+  }, 100);
   const frame = () => {
     const now = performance.now();
     const gap = now - last;
     last = now;
     record.frames += 1;
-    const hundred = Math.floor(articles.length / 100);
+    const hundred = Math.floor(places.length / 100);
     record.worstByHundred[hundred] = Math.max(
       record.worstByHundred[hundred] ?? 0,
       Math.round(gap),
     );
     if (gap > record.worst) {
       record.worst = gap;
-      record.worstAt = articles.length;
+      record.worstAt = places.length;
     }
 
     if (gap > 100) {
-      record.slow.push([Math.round(gap), articles.length]);
+      record.slow.push([Math.round(gap), places.length]);
     }
 
     requestAnimationFrame(frame);
@@ -124,7 +140,7 @@ function recordFrames() {
   requestAnimationFrame(frame);
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
-      record.longTasks.push([Math.round(entry.duration), articles.length]);
+      record.longTasks.push([Math.round(entry.duration), places.length]);
     }
   }).observe({ type: 'longtask' });
 }
@@ -270,10 +286,10 @@ async function measureScrolling(browser) {
   for (;;) {
     const before = place;
     place = await page.evaluate((wanted) => {
-      const articles = document.getElementsByTagName('article');
-      const lastWanted = articles[wanted - 1];
+      const places = window.speedPlaces;
+      const lastWanted = places[wanted - 1];
       return {
-        count: articles.length,
+        count: places.length,
         y: Math.round(scrollY),
         isPassed:
           lastWanted !== undefined &&
@@ -290,7 +306,7 @@ async function measureScrolling(browser) {
     if (place.isAtEnd) {
       const waitFrom = Date.now();
       await page.waitForFunction(
-        (count) => document.getElementsByTagName('article').length > count,
+        (count) => window.speedPlaces.length > count,
         place.count,
         { timeout: 120_000, polling: 100 },
       );
@@ -327,6 +343,13 @@ async function measureScrolling(browser) {
   const record = await page.evaluate(() => window.speedFrames);
   expectNoProblems(phone.problems);
   await phone.context.close();
+  // A page that shows nothing would look fast
+  if (record.emptyLooks > 0) {
+    throw new Error(
+      `An empty place was on the screen in ${record.emptyLooks} of ${record.looks} looks`,
+    );
+  }
+
   return {
     posts: place.count,
     seconds: Math.round((Date.now() - startedAt) / 1000),
@@ -338,16 +361,17 @@ async function measureScrolling(browser) {
     longestTask: Math.max(0, ...record.longTasks.map(([ms]) => ms)),
     worstByHundred: record.worstByHundred,
     frames: record.frames,
+    looks: record.looks,
     photoRequests: phone.counts.photoRequests,
     slow: record.slow,
   };
 }
 
-/** Every sampled photo opens in both sizes, and the limit of the network is what it says. */
+/** Every sampled photo opens in all sizes, and the limit of the network is what it says. */
 async function check(browser) {
   const sample = setting('FM_SPEED_SAMPLE').split(',');
   for (const id of sample) {
-    for (const size of ['small', 'large']) {
+    for (const size of ['small', 'medium', 'large']) {
       const answer = await fetch(`${base}/api/photos/${id}/${size}`, {
         headers: { Cookie: `${COOKIE}=${token}` },
       });
@@ -359,28 +383,30 @@ async function check(browser) {
     }
   }
 
-  print(`${sample.length} photos open in both sizes`);
+  print(`${sample.length} photos open in all sizes`);
 
   const phone = await openPhone(browser, true);
-  await openHome(phone.page);
-  await phone.page.waitForLoadState('networkidle');
+  // Not Home: its other photos start late and would share the network with this
+  await phone.page.goto(`${base}/version.json`);
+  // A photo: scripts are sent compressed, so their size is not what crosses the network
+  const photo = `${base}/api/photos/${sample[0]}/large`;
   for (const count of [1, 2]) {
-    const { ms, bytes } = await phone.page.evaluate(async (copies) => {
-      const script = performance
-        .getEntriesByType('resource')
-        .find(({ name }) => name.endsWith('.js')).name;
-      const start = performance.now();
-      const bodies = await Promise.all(
-        Array.from({ length: copies }, async () => {
-          const answer = await fetch(script, { cache: 'no-store' });
-          return answer.arrayBuffer();
-        }),
-      );
-      return {
-        ms: performance.now() - start,
-        bytes: bodies.reduce((sum, body) => sum + body.byteLength, 0),
-      };
-    }, count);
+    const { ms, bytes } = await phone.page.evaluate(
+      async ({ address, copies }) => {
+        const start = performance.now();
+        const bodies = await Promise.all(
+          Array.from({ length: copies }, async () => {
+            const answer = await fetch(address, { cache: 'no-store' });
+            return answer.arrayBuffer();
+          }),
+        );
+        return {
+          ms: performance.now() - start,
+          bytes: bodies.reduce((sum, body) => sum + body.byteLength, 0),
+        };
+      },
+      { address: photo, copies: count },
+    );
     const expected = (bytes / BYTES_PER_SECOND) * 1000;
     print(
       `${count} download(s), ${bytes} bytes: ${Math.round(ms)} ms; ` +
@@ -466,6 +492,8 @@ if (mode === 'check') {
   await browser.close();
 } else {
   const reasons = await reasonsNotFinal();
+  // Of the image, which can be older than the files here
+  const { commit } = await (await fetch(`${base}/version.json`)).json();
   // The real server always runs, so its first request after a start is not measured
   const warmUp = await openPhone(browser, false);
   await openHome(warmUp.page);
@@ -514,7 +542,7 @@ if (mode === 'check') {
   const limit = mode === 'open' ? FIRST_POSTS_LIMIT_MS : PAUSE_LIMIT_MS;
   const what = mode === 'open' ? 'first post with its photos' : 'longest gap';
   print(
-    `\nSlowest of ${runs}: ${what} ${slowest} ms, limit ${limit} ms: ` +
+    `\nCommit ${commit.slice(0, 7)}, slowest of ${runs}: ${what} ${slowest} ms, limit ${limit} ms: ` +
       `${slowest <= limit ? 'MET' : 'MISSED'}`,
   );
   if (reasons.length > 0) {
@@ -527,9 +555,7 @@ if (mode === 'check') {
   const report = {
     mode,
     at: new Date().toISOString(),
-    commit: execFileSync('git', ['rev-parse', 'HEAD'], {
-      encoding: 'utf8',
-    }).trim(),
+    commit,
     computer: `${os.cpus()[0].model.trim()}, ${os.cpus().length} threads`,
     browser: version,
     graphics,

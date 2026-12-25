@@ -59,7 +59,7 @@ public sealed class PhotoLoadTests(SharedDatabaseFixture shared) : IAsyncLifetim
                 row => row.UploaderId == uploader && row.State == PhotoState.Ready, Cancellation);
             return ready == sending.Length;
         }, "all twenty renditions were published");
-        Assert.Equal(40, uploads.FindFiles("renditions").Length);
+        Assert.Equal(60, uploads.FindFiles("renditions").Length);
 
         async Task SendPausedAsync()
         {
@@ -91,14 +91,17 @@ public sealed class PhotoLoadTests(SharedDatabaseFixture shared) : IAsyncLifetim
         while (elapsed.Elapsed < TimeSpan.FromMinutes(1))
         {
             using var small = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/small");
+            using var medium = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/medium");
             using var large = await device.SendAsync(HttpMethod.Get, $"{Uploads.PATH}/{id}/large");
-            if (small.StatusCode == HttpStatusCode.OK && large.StatusCode == HttpStatusCode.OK)
+            if (small.StatusCode == HttpStatusCode.OK && medium.StatusCode == HttpStatusCode.OK
+                && large.StatusCode == HttpStatusCode.OK)
             {
                 elapsed.Stop();
                 TestContext.Current.TestOutputHelper?.WriteLine(
-                    $"Both 48 MP renditions were served after {elapsed.Elapsed.TotalSeconds:F2} s.");
+                    $"All 48 MP renditions were served after {elapsed.Elapsed.TotalSeconds:F2} s.");
                 Assert.True(elapsed.Elapsed < TimeSpan.FromMinutes(1));
                 Assert.Equal("image/webp", small.Content.Headers.ContentType?.MediaType);
+                Assert.Equal("image/webp", medium.Content.Headers.ContentType?.MediaType);
                 Assert.Equal("image/webp", large.Content.Headers.ContentType?.MediaType);
                 await using var context = _database.CreateContext();
                 var stored = await context.Photos.SingleAsync(row => row.Id == id, Cancellation);
@@ -110,7 +113,7 @@ public sealed class PhotoLoadTests(SharedDatabaseFixture shared) : IAsyncLifetim
             await Task.Delay(TimeSpan.FromMilliseconds(100), Cancellation);
         }
 
-        Assert.Fail("Both renditions should be served within one minute of the upload.");
+        Assert.Fail("All renditions should be served within one minute of the upload.");
     }
 
     private static async Task AssertHealthyAsync(HttpClient client)

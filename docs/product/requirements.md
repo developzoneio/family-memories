@@ -1,7 +1,7 @@
 # Family Memories — Product Requirements Baseline
 
 > **Document ID:** DES-001  
-> **Version:** 1.5.0  
+> **Version:** 1.6.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-27 (stated in session; confirmed by merging
 > PR [#34](https://github.com/developzoneio/family-memories/pull/34)). v1.0.1 correction (QLT-07) approved
 > 2026-11-27 (confirmed by merging PR #35)  
@@ -104,7 +104,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | ID | Capability | Label | Source | Details still Open |
 |---|---|---|---|---|
 | CAP-01 | **Manual photo upload** by family members and the Admin. Accepted formats: **JPEG, PNG and HEIC** (iPhone photos). Maximum **25 MB per photo**, and **up to 20 photos at a time**, each sent on its own and retryable alone. | Confirmed | P: "C. Upload: manual"; SPEC-001 §2; M (OQ-P12: "JPEG, PNG, HEIC; 25 MB"); SPEC-005 (M, 2026-12-14) | — |
-| CAP-02 | Each photo is kept as an **original**, exactly as uploaded (including HEIC), and as **two renditions** that browsers can display: about 400 px and about 2048 px on the long edge, in WebP, turned upright, without location or camera data. | Confirmed | P: "A. Chất lượng ảnh: both"; SPEC-001 §2; M (OQ-P12); SPEC-005 (M, 2026-12-14) | Compression settings (SPEC-005 plan). |
+| CAP-02 | Each photo is kept as an **original**, exactly as uploaded (including HEIC), and as **three renditions** that browsers can display: about 400 px, about 1280 px and about 2048 px on the long edge, in WebP, turned upright, without location or camera data. | Confirmed | P: "A. Chất lượng ảnh: both"; SPEC-001 §2; M (OQ-P12); SPEC-005 (M, 2026-12-14; v1.2.0, M, 2026-12-24) | Compression settings (SPEC-005 plan). |
 | CAP-03 | **Photo posts**: members and the Admin post photos day to day, like a social feed. A post has **1 to 20 photos** and an optional caption. Its author can change the caption and date; the author and the Admin can delete it, and its photos return to their uploader. | Confirmed | P: "Đăng ảnh hằng ngày giống Facebook."; SPEC-007 (M, 2026-12-20) | — |
 | CAP-04 | **Family activity timeline** ("Xem dòng thời gian hoạt động của gia đình" — view the family activity timeline): the photos of all posts by month and day, newest first, with a way to jump to a year and month. The date is the day of posting, unless the author chooses an earlier one. | Confirmed | P; SPEC-001 §2; SPEC-007 (M, 2026-12-20) | Filtering (CAP-14). |
 | CAP-05 | **Albums by event** ("Tạo album ảnh theo sự kiện (sinh nhật, tốt nghiệp, du lịch...)" — create albums by event: birthdays, graduations, travel). | Confirmed | P; SPEC-001 §2 ("albums/events") | Editing, deleting, ordering, cover photo; whether an event is separate from an album. |
@@ -182,7 +182,7 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | OQ-P09 | **Resolved 2026-11-27:** photos only in the first media specification; video possibly later (CAP-10). | CAP-10 |
 | OQ-P10 | **Resolved 2026-11-27:** comments and reactions are in scope (CAP-11, CAP-12); tagging people is out of scope for now (OUT-05). | CAP-11, CAP-12, OUT-05 |
 | OQ-P11 | **Partly resolved 2026-11-27:** notifications and search are in scope (CAP-13, CAP-14); photo date/location metadata and slideshows are out for now (OUT-06). Still open: face recognition, printing, duplicate detection, camera-roll sync. | CAP-13 … CAP-15, OUT-06 |
-| OQ-P12 | **Resolved 2026-12-14:** JPEG, PNG and HEIC, up to 25 MB per photo (2026-11-27); up to 20 photos at a time, and two WebP renditions of about 400 and 2048 px (SPEC-005). | CAP-01, CAP-02 |
+| OQ-P12 | **Resolved 2026-12-14:** JPEG, PNG and HEIC, up to 25 MB per photo (2026-11-27); up to 20 photos at a time, and two WebP renditions of about 400 and 2048 px (SPEC-005). A third of about 1280 px was added 2026-12-24 (SPEC-005 v1.2.0). | CAP-01, CAP-02 |
 | OQ-P13 | **Resolved 2026-11-27:** up to 50 members and about 10,000 photos a year (QLT-01). | QLT-01, QLT-01a |
 | OQ-P14 | **Partly resolved 2026-11-27:** Vietnamese UI at launch, ready for translation (QLT-08). Still open: which browsers and devices are supported, and what accessibility level is required? | QLT-08, QLT-09 |
 | OQ-P15 | **Partly resolved 2026-12-14** (SPEC-005): the data stays on the home server and its drive, administered by the maintainer, with a copy in the maintainer's Google Drive (SPEC-006, 2026-12-17); neither is encrypted by Family Memories; deleting photos, backing them up and the metadata of renditions are decided. Still open: retention, deleting accounts, and whether deleted photos leave the backup drive (SPEC-005 OQ-511). | PRV-04, PRV-07 |
@@ -210,3 +210,4 @@ them. The maintainer approved this baseline as v1.0.0 on 2026-11-27. Quotes belo
 | 2026-12-14 | 1.3.0 | SPEC-005 approved: CAP-01, CAP-02, QLT-06, PRV-04, PRV-07, FAM-08; OQ-P05 and OQ-P12 resolved, OQ-P15 partly resolved. |
 | 2026-12-17 | 1.4.0 | SPEC-006 approved: PRV-04 and OQ-P15 name the copy in Google Drive, not encrypted by Family Memories. |
 | 2026-12-20 | 1.5.0 | SPEC-007 approved: CAP-03, CAP-04, CAP-11 and CAP-12 decided; PRV-01 states who sees a photo that is not posted. |
+| 2026-12-24 | 1.6.0 | SPEC-005 v1.2.0 approved: CAP-02 and OQ-P12 name the middle rendition of about 1280 px. |
