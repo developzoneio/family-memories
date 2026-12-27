@@ -108,6 +108,31 @@ test('gives every interactive control a 44 px touch target on mobile', async ({
   }
 });
 
+test('opens the timeline from the navigation, and leaves "Album" as coming soon', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  const name =
+    testInfo.project.name === 'desktop-1280'
+      ? 'Điều hướng chính'
+      : 'Thanh điều hướng';
+  const navigation = page.getByRole('navigation', { name });
+
+  const album = navigation.getByRole('button', { name: /Album/ });
+  await expect(album).toBeDisabled();
+  await expect(album).toContainText('Sắp ra mắt');
+  await expect(
+    navigation.getByRole('button', { name: /Dòng thời gian/ }),
+  ).toHaveCount(0);
+
+  await navigation.getByRole('link', { name: 'Dòng thời gian' }).click();
+
+  await expect(page).toHaveURL('/timeline');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dòng thời gian' }),
+  ).toBeVisible();
+});
+
 test('sends an unknown address to the home page', async ({ page }) => {
   await page.goto('/albums');
 

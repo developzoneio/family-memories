@@ -385,6 +385,10 @@ describe('Home', () => {
 
     const viewer = await screen.findByRole('dialog', { name: 'Trình xem ảnh' });
     expect(within(viewer).getByText('2 / 2')).toBeInTheDocument();
+    // Only the timeline leads from a photo to its post
+    expect(
+      within(viewer).queryByRole('button', { name: 'Xem bài đăng' }),
+    ).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(open).toHaveFocus());
   });

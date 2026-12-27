@@ -59,6 +59,40 @@ public sealed class PostStore(FamilyMemoriesDbContext context) : IPostStore
         return ReadAsync(posts, count, viewerId, cancellationToken);
     }
 
+    public Task<IReadOnlyList<PostView>> ListByDateAsync(
+        TimelineMonth? month, TimelineCursor? after, int count, Guid viewerId, CancellationToken cancellationToken)
+    {
+        var posts = context.Posts.AsQueryable();
+        if (month is not null)
+        {
+            // The last day itself, so that nothing needs the first day of a month after December 9999
+            var lastDay = month.LastDay;
+            posts = posts.Where(post => post.Date <= lastDay);
+        }
+
+        if (after is not null)
+        {
+            // A row comparison, which the index on (post_date, id) answers directly
+            posts = posts.Where(post => EF.Functions.LessThan(
+                ValueTuple.Create(post.Date, post.Id), ValueTuple.Create(after.Date, after.Id)));
+        }
+
+        return ReadAsync(posts, count, viewerId, cancellationToken, isOrderedByDate: true);
+    }
+
+    public async Task<IReadOnlyList<TimelineMonth>> ListMonthsAsync(CancellationToken cancellationToken)
+    {
+        // Only the months, and not the posts, leave the database
+        var months = await context.Posts.AsNoTracking()
+            .Where(post => context.PostPhotos.Any(link => link.PostId == post.Id))
+            .Select(post => new { post.Date.Year, post.Date.Month })
+            .Distinct()
+            .OrderByDescending(row => row.Year)
+            .ThenByDescending(row => row.Month)
+            .ToListAsync(cancellationToken);
+        return months.Select(row => new TimelineMonth(row.Year, row.Month)).ToList();
+    }
+
     public async Task<bool> ChangeAsync(Guid id, Action<Post> change, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -134,11 +168,13 @@ public sealed class PostStore(FamilyMemoriesDbContext context) : IPostStore
     /// Reads the newest of these posts in three queries, whatever their number: the posts, their photos, and their
     /// reactions.
     /// </summary>
+    /// <param name="isOrderedByDate">Newest date first, and not newest posted first.</param>
     private async Task<IReadOnlyList<PostView>> ReadAsync(
-        IQueryable<Post> posts, int count, Guid viewerId, CancellationToken cancellationToken)
+        IQueryable<Post> posts, int count, Guid viewerId, CancellationToken cancellationToken,
+        bool isOrderedByDate = false)
     {
         // A post whose last photo was deleted is never shown
-        var rows = await posts.AsNoTracking()
+        var joined = posts.AsNoTracking()
             .Where(post => context.PostPhotos.Any(link => link.PostId == post.Id))
             .Join(
                 context.Members.AsNoTracking(),
@@ -154,11 +190,11 @@ public sealed class PostStore(FamilyMemoriesDbContext context) : IPostStore
                         .Where(reaction => reaction.PostId == post.Id && reaction.MemberId == viewerId)
                         .Select(reaction => (ReactionKind?)reaction.Kind)
                         .FirstOrDefault(),
-                })
-            .OrderByDescending(row => row.Post.CreatedAt)
-            .ThenByDescending(row => row.Post.Id)
-            .Take(count)
-            .ToListAsync(cancellationToken);
+                });
+        var ordered = isOrderedByDate == true
+            ? joined.OrderByDescending(row => row.Post.Date).ThenByDescending(row => row.Post.Id)
+            : joined.OrderByDescending(row => row.Post.CreatedAt).ThenByDescending(row => row.Post.Id);
+        var rows = await ordered.Take(count).ToListAsync(cancellationToken);
         if (rows.Count == 0)
         {
             return [];

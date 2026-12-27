@@ -50,6 +50,8 @@ public sealed class ClosedByDefaultTests : IDisposable
         Assert.Contains((HttpMethod.Get, "/api/posts/{id}"), routes);
         Assert.Contains((HttpMethod.Patch, "/api/posts/{id}"), routes);
         Assert.Contains((HttpMethod.Delete, "/api/posts/{id}"), routes);
+        Assert.Contains((HttpMethod.Get, "/api/timeline/"), routes);
+        Assert.Contains((HttpMethod.Get, "/api/timeline/months"), routes);
         Assert.Empty(_publicRoutes.Except(addresses));
         foreach (var (method, address) in routes.Where(route => _publicRoutes.Contains(route.Address) == false))
         {

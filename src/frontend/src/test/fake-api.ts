@@ -67,6 +67,7 @@ export const ADMIN: FakeSession = { name: 'quan-tri-thu', role: 'Admin' };
 export const GOOD_CODE = 'good-invented-code';
 export const GOOD_PASSWORD = 'invented words only';
 export const POSTS_PER_PAGE = 10;
+export const TIMELINE_PER_PAGE = 20;
 
 /** The day in Vietnam (UTC+7) of a moment, as the API writes a post's date. */
 export function vietnamDay(time: Date): string {
@@ -346,6 +347,10 @@ export class FakeApi {
       return { status: 204 };
     }
 
+    if (route.startsWith('GET /api/timeline')) {
+      return this.#answerTimelineRoute(route, query);
+    }
+
     if (route.startsWith('GET /api/posts')) {
       return this.#answerPostRoute(route, query);
     }
@@ -425,6 +430,65 @@ export class FakeApi {
     return post === undefined
       ? { status: 404, body: { status: 404, code: 'post_not_found' } }
       : { status: 200, body: post };
+  }
+
+  /**
+   * `GET /api/timeline` and `GET /api/timeline/months`, as the API answers them (plan §5): posts with photos by their
+   * date and then their ID, newest first, 20 at a time, from the last day of `month` and after the cursor `after`.
+   */
+  #answerTimelineRoute(route: string, query: URLSearchParams): FakeAnswer {
+    const posts = this.posts
+      .filter(({ photos }) => photos.length > 0)
+      .sort((a, b) =>
+        a.date === b.date
+          ? compareText(b.id, a.id)
+          : compareText(b.date, a.date),
+      );
+
+    if (route === 'GET /api/timeline/months') {
+      const months = new Set(posts.map(({ date }) => date.slice(0, 7)));
+      return { status: 200, body: { months: [...months] } };
+    }
+    if (route !== 'GET /api/timeline') {
+      return { status: 404 };
+    }
+
+    const month = query.get('month');
+    if (
+      month !== null &&
+      /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(month) === false
+    ) {
+      return { status: 400 };
+    }
+
+    // The real cursor is `2025-02-10_` and the ID of the post
+    const after = query.get('after');
+    const cursor =
+      after === null ? null : /^(\d{4}-\d{2}-\d{2})_(.+)$/.exec(after);
+    if (after !== null && cursor === null) {
+      return { status: 400 };
+    }
+
+    const lastDay = month === null ? null : `${month}-${lastDayOf(month)}`;
+    const rest = posts.filter(
+      ({ date, id }) =>
+        (lastDay === null || date <= lastDay) &&
+        (cursor === null ||
+          date < cursor[1]! ||
+          (date === cursor[1] && id < cursor[2]!)),
+    );
+    const page = rest.slice(0, TIMELINE_PER_PAGE);
+    const last = page.at(-1);
+    return {
+      status: 200,
+      body: {
+        posts: page,
+        next:
+          rest.length > TIMELINE_PER_PAGE && last !== undefined
+            ? `${last.date}_${last.id}`
+            : null,
+      },
+    };
   }
 
   /** `PATCH /api/posts/{id}`: the new date and caption replace what the post has (plan §5). */
@@ -572,6 +636,24 @@ export class FakeApi {
 
     return { status: 200, body: { id, code: this.lastCode() } };
   }
+}
+
+/** Plain code-unit order, as PostgreSQL orders the dates and the IDs. */
+function compareText(a: string, b: string) {
+  if (a === b) {
+    return 0;
+  }
+
+  return a < b ? -1 : 1;
+}
+
+/** The number of the last day of a month `yyyy-MM`, with two digits. */
+function lastDayOf(month: string) {
+  const [year, number] = month.split('-').map(Number);
+  return String(new Date(Date.UTC(year!, number!, 0)).getUTCDate()).padStart(
+    2,
+    '0',
+  );
 }
 
 function refusal(status: number, code: string): FakeAnswer {

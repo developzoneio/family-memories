@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './AppShell';
 
-const PLACEHOLDERS = ['Album', 'Dòng thời gian'];
+const PLACEHOLDERS = ['Album'];
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -118,7 +118,27 @@ describe('AppShell', () => {
     expect(document.body).not.toHaveTextContent('Thành viên');
   });
 
-  it('offers the home and photo pages without adding unfinished features', () => {
+  it('opens the timeline from the sidebar and the tab bar, and from the drawer', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    const links = screen.getAllByRole('link', { name: 'Dòng thời gian' });
+    expect(links).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+    links.push(
+      within(screen.getByRole('dialog')).getByRole('link', {
+        name: 'Dòng thời gian',
+      }),
+    );
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', '/timeline');
+    }
+    expect(
+      screen.queryByRole('button', { name: /Dòng thời gian/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers the home, photo and timeline pages without adding unfinished features', () => {
     const { container } = renderShell();
 
     const enabledButtons = screen
@@ -131,7 +151,9 @@ describe('AppShell', () => {
     const destinations = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
-    expect(new Set(destinations)).toEqual(new Set(['/', '/my-photos']));
+    expect(new Set(destinations)).toEqual(
+      new Set(['/', '/my-photos', '/timeline']),
+    );
     for (const link of screen.getAllByRole('link', { name: 'Ảnh của tôi' })) {
       expect(link).toHaveAttribute('href', '/my-photos');
     }

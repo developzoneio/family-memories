@@ -10,6 +10,7 @@ namespace FamilyMemories.Application.Posts;
 public sealed class PostService(IPhotoStorage storage, IPostStore store, TimeProvider clock)
 {
     public const int PAGE_SIZE = 10;
+    public const int TIMELINE_PAGE_SIZE = 20;
 
     /// <summary>
     /// Makes a post, once for each request ID of a person: a repeated request gets the post that exists (DEC-705).
@@ -57,6 +58,34 @@ public sealed class PostService(IPhotoStorage storage, IPostStore store, TimePro
         var shown = posts.Take(PAGE_SIZE).ToList();
         var last = shown[^1].Post;
         return new PostPage(shown, new PostCursor(last.CreatedAt, last.Id));
+    }
+
+    /// <summary>
+    /// The posts of the whole family, newest date first (FR-711; DEC-706).
+    /// </summary>
+    /// <param name="month">The list starts at the last day of this month, or <c>null</c> for the newest posts.</param>
+    /// <param name="after">Where the list continues, or <c>null</c> at its start. Both limits apply.</param>
+    public async Task<TimelinePage> ListTimelineAsync(
+        TimelineMonth? month, TimelineCursor? after, Guid viewerId, CancellationToken cancellationToken)
+    {
+        // One more than shown says whether more follow
+        var posts = await store.ListByDateAsync(month, after, TIMELINE_PAGE_SIZE + 1, viewerId, cancellationToken);
+        if (posts.Count <= TIMELINE_PAGE_SIZE)
+        {
+            return new TimelinePage(posts, Next: null);
+        }
+
+        var shown = posts.Take(TIMELINE_PAGE_SIZE).ToList();
+        var last = shown[^1].Post;
+        return new TimelinePage(shown, new TimelineCursor(last.Date, last.Id));
+    }
+
+    /// <summary>
+    /// The months that have photos, newest first (FR-711; DEC-706).
+    /// </summary>
+    public Task<IReadOnlyList<TimelineMonth>> ListMonthsAsync(CancellationToken cancellationToken)
+    {
+        return store.ListMonthsAsync(cancellationToken);
     }
 
     /// <summary>

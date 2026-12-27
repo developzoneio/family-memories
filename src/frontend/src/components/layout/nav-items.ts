@@ -44,7 +44,8 @@ export const navItems: readonly NavItem[] = [
     labelKey: 'nav.timeline',
     icon: ClockIcon,
     isForAdminOnly: false,
-    isPlaceholder: true,
+    isPlaceholder: false,
+    route: '/timeline',
   },
   // Members do not see it (SPEC-004 FR-414).
   {

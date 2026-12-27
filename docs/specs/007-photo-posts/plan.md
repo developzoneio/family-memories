@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.3.0** — project maintainer, 2026-12-25 (stated in session)  
-> **Version:** 1.3.0  
+> **Status:** **Approved v1.4.0** — project maintainer, 2026-12-25 (stated in session)  
+> **Version:** 1.4.0  
 > **Last updated:** 2026-12-25
 
 ## 1. How it works
@@ -189,6 +189,13 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 - **Photos still being processed:** the page asks for those posts again every 3 seconds, not for the whole list.
 - **Timeline:** headings "Tháng 2, 2025" and "Thứ Hai, 10 tháng 2", and square tiles. "Đến tháng…" offers the years and
   months with photos; "Về mới nhất" goes back. Only the rows near the screen exist in the page (TanStack Virtual).
+  - **The viewer** moves through all ready photos of the day that was opened, across its posts, and never into another
+    day. Closing it returns the focus to the photo that was opened.
+  - **"Đến tháng…"** opens a dialog with each year as a heading and its months, only those with photos, as large buttons.
+  - **"Đến tháng…" and "Về mới nhất"** sit in a bar that stays at the top while the page scrolls. On a phone and a
+    tablet, where the header also stays, the bar sits below it, and neither covers the control that has the focus.
+  - **A photo that failed** shows "Không xử lý được ảnh này" as a link to its post, for everyone. The tile has no "Thử
+    lại" or "Xóa"; those are on the post.
 - **Viewer:** swipe, arrow keys, zoom, "3 / 12", and the photo before and after are loaded ahead. In the timeline it has
   "Xem bài đăng". The Back button of the phone closes it. Focus returns to the photo. It is loaded when first needed.
 - **Reactions:** one tap on "Bày tỏ cảm xúc" opens the five, as buttons with names: "Yêu thích", "Thích", "Haha", "Ngạc
@@ -309,3 +316,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 | 2026-12-24 | 1.1.0 | **Approved** by the project maintainer (T7-206, #149): DEC-711, because Home missed NFR-701. |
 | 2026-12-24 | 1.2.0 | **Approved** by the project maintainer (T7-206, #149): a photo that fills the card also offers the middle rendition (§7, R-701; SPEC-005 v1.2.0), because DEC-711 alone did not meet NFR-701 every time. |
 | 2026-12-25 | 1.3.0 | **Approved** by the project maintainer (T7-206, #149): DEC-712, R-708 and R-709, because scrolling Home missed NFR-701 in 4 of 10 runs. |
+| 2026-12-25 | 1.4.0 | **Approved** by the project maintainer (T7-302, #150): four choices for the timeline page (§7): the viewer goes through the photos of one day, "Đến tháng…" is a dialog, the two buttons stay in a bar at the top, and a failed photo links to its post. |

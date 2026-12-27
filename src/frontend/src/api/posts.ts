@@ -19,13 +19,13 @@ const post = z.object({
   canEdit: z.boolean(),
   canDelete: z.boolean(),
 });
-const postPage = z.object({
+export const postPageSchema = z.object({
   posts: z.array(post),
   next: z.string().nullable(),
 });
 
 export type Post = z.infer<typeof post>;
-export type PostPage = z.infer<typeof postPage>;
+export type PostPage = z.infer<typeof postPageSchema>;
 
 /** Ten posts, newest first, after the post that `after` names, or the newest ones (DEC-704). */
 export async function listPosts(
@@ -33,7 +33,7 @@ export async function listPosts(
   signal: AbortSignal,
 ): Promise<PostPage> {
   const query = after === null ? '' : `?after=${encodeURIComponent(after)}`;
-  return readJson(await httpGet(`/api/posts${query}`, signal), postPage);
+  return readJson(await httpGet(`/api/posts${query}`, signal), postPageSchema);
 }
 
 export async function getPost(id: string, signal: AbortSignal): Promise<Post> {

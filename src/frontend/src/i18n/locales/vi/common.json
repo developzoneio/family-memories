@@ -62,6 +62,41 @@
     "authorHasAccess": "Người đăng đã được vào lại trang, nên chưa xóa gì. Hãy xem lại rồi xóa.",
     "deleted": "Đã xóa bài đăng."
   },
+  "timeline": {
+    "title": "Dòng thời gian",
+    "loading": "Đang tải dòng thời gian…",
+    "loadFailed": "Chưa tải được dòng thời gian. Vui lòng kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "empty": "Chưa có ảnh nào. Khi cả nhà đăng bài có ảnh, ảnh sẽ hiện ở đây theo từng ngày.",
+    "emptyFromMonth": "Từ {{month}} trở về trước chưa có ảnh nào.",
+    "loadMore": "Xem thêm",
+    "loadingMore": "Đang tải thêm…",
+    "goToMonth": "Đến tháng…",
+    "latest": "Về mới nhất",
+    "photosByDay": "Ảnh theo ngày",
+    "monthHeading": "Tháng {{month}}, {{year}}",
+    "monthInSentence": "tháng {{month}}, {{year}}",
+    "dayHeading": "{{weekday}}, {{day}} tháng {{month}}",
+    "dayPhotos": "Ảnh ngày {{day}}",
+    "photoLabel": "Ảnh {{position}}",
+    "weekdays": {
+      "sunday": "Chủ Nhật",
+      "monday": "Thứ Hai",
+      "tuesday": "Thứ Ba",
+      "wednesday": "Thứ Tư",
+      "thursday": "Thứ Năm",
+      "friday": "Thứ Sáu",
+      "saturday": "Thứ Bảy"
+    },
+    "monthsTitle": "Chọn tháng cần xem",
+    "monthsHint": "Chỉ có những tháng đã có ảnh.",
+    "monthsLoading": "Đang tải các tháng…",
+    "monthsFailed": "Chưa tải được danh sách tháng. Vui lòng thử lại.",
+    "monthsEmpty": "Chưa có tháng nào có ảnh.",
+    "monthOption": "Tháng {{month}}",
+    "monthOptionLabel": "Tháng {{month}}, {{year}}",
+    "close": "Đóng"
+  },
   "composer": {
     "title": "Đăng bài mới",
     "add": "Thêm ảnh",
@@ -248,6 +283,7 @@
     "next": "Ảnh sau",
     "close": "Đóng",
     "zoomIn": "Phóng to",
-    "zoomOut": "Thu nhỏ"
+    "zoomOut": "Thu nhỏ",
+    "openPost": "Xem bài đăng"
   }
 }

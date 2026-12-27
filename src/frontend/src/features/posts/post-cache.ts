@@ -2,6 +2,13 @@ import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 import { getPost, isPostGone, type Post, type PostPage } from '@/api/posts';
 
+import {
+  findInTimeline,
+  placeInTimeline,
+  removeFromTimeline,
+  TIMELINE_MONTHS_KEY,
+} from './timeline-cache';
+
 /** The posts of Home, part after part. */
 export const POSTS_KEY = ['posts', 'list'] as const;
 
@@ -9,20 +16,32 @@ export function postKey(id: string) {
   return ['posts', 'one', id] as const;
 }
 
-/** Puts a newer copy of a post wherever the page shows it, without loading the list again. */
+/**
+ * Puts a newer copy of a post wherever the page shows it, without loading the list again: on Home, on its own page and
+ * in the timeline, where a new date moves its photos to the right day.
+ */
 export function replacePost(queryClient: QueryClient, fresh: Post) {
-  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) =>
-    mapPages(before, (posts) =>
+  const before = findCachedPost(queryClient, fresh.id);
+  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (data) =>
+    mapPages(data, (posts) =>
       posts.map((post) => (post.id === fresh.id ? fresh : post)),
     ),
   );
-  queryClient.setQueryData<Post>(postKey(fresh.id), (before) =>
-    before === undefined ? undefined : fresh,
+  queryClient.setQueryData<Post>(postKey(fresh.id), (copy) =>
+    copy === undefined ? undefined : fresh,
   );
+  placeInTimeline(queryClient, fresh);
+  // A post that is asked for again because of its photos keeps its date, and so the months it is in
+  if (before?.date !== fresh.date) {
+    void queryClient.invalidateQueries({ queryKey: TIMELINE_MONTHS_KEY });
+  }
 }
 
-/** Puts the person's own new post at the top of the loaded list at once (plan §7). */
+/** Puts the person's own new post at the top of the loaded list at once, and in the timeline (plan §7). */
 export function addPost(queryClient: QueryClient, made: Post) {
+  placeInTimeline(queryClient, made);
+  void queryClient.invalidateQueries({ queryKey: TIMELINE_MONTHS_KEY });
+
   queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) => {
     if (before === undefined) {
       return undefined;
@@ -42,6 +61,8 @@ export function removePost(queryClient: QueryClient, id: string) {
   queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (before) =>
     mapPages(before, (posts) => posts.filter((post) => post.id !== id)),
   );
+  removeFromTimeline(queryClient, id);
+  void queryClient.invalidateQueries({ queryKey: TIMELINE_MONTHS_KEY });
   void queryClient.invalidateQueries({ queryKey: postKey(id) });
 }
 
@@ -55,6 +76,24 @@ export async function reloadPost(queryClient: QueryClient, id: string) {
       removePost(queryClient, id);
     }
   }
+}
+
+/** The copy of a post that the page already has, wherever it is. */
+function findCachedPost(queryClient: QueryClient, id: string) {
+  const own = queryClient.getQueryData<Post>(postKey(id));
+  if (own !== undefined) {
+    return own;
+  }
+
+  const home = queryClient.getQueryData<InfiniteData<PostPage>>(POSTS_KEY);
+  for (const page of home?.pages ?? []) {
+    const found = page.posts.find((post) => post.id === id);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+
+  return findInTimeline(queryClient, id);
 }
 
 function mapPages(
