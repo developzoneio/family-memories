@@ -1,8 +1,8 @@
 # Speed tests
 
 How fast the app is with three years of photos (SPEC-007 NFR-701, AT-720; plan §9). Run by hand on the development
-computer, not in CI. Home (T7-206) and the timeline (T7-303) are measured; T7-404 (comments and reactions) measures
-Home again.
+computer, not in CI. Home was measured in T7-206, and is measured again in T7-404 (comments and reactions). The timeline
+is measured after the first release (T7-601 … T7-603).
 
 ## Needs
 
@@ -88,6 +88,9 @@ fills it; waiting only for what is visible would not wait for any photo.
 
 - The home server has another computer, and Cloudflare is in front of it: HTTP/2 and distance are missing.
   Here the browser loads over HTTP/1.1, so the next posts wait behind photos.
-- `--latency 40` adds the delay of a mobile network, for information only.
+- `--latency 40` adds the delay of a mobile network, and `--mbit 100` a faster connection, for information only.
+- **The pauses are partly the tool's own.** Limiting the connection uses the part of DevTools that watches the network,
+  which makes it costly for the browser to clean up photos. In trials, the longest gap was about twice as long with it.
+  T7-601 changes that.
 - The photos share 96 files, which the computer keeps in memory.
 - Scrolling is done by a wheel, because a touch gesture does not move a headless page.

@@ -2,7 +2,9 @@
 import { COOKIE, setting } from './shared.mjs';
 
 // 10 Mbit/s and a four times slower processor (plan §9)
-export const BYTES_PER_SECOND = 1_250_000;
+export const MBIT_PER_SECOND = 10;
+const BYTES_PER_MBIT = 125_000;
+export const BYTES_PER_SECOND = MBIT_PER_SECOND * BYTES_PER_MBIT;
 const SLOWDOWN = 4;
 
 export const base = setting('FM_SPEED_URL');
@@ -11,12 +13,18 @@ export const token = setting('FM_SPEED_TOKEN');
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * A phone with an empty cache; limited unless this is the warm-up. `latency` and `photoDelay` are other conditions than
- * those of the plan. A photo that the page itself stops loading is a problem unless `mayCancelPhotos`.
+ * A phone with an empty cache; limited unless this is the warm-up. `mbit`, `latency` and `photoDelay` can be other
+ * conditions than those of the plan. A photo that the page itself stops loading is a problem unless `mayCancelPhotos`.
  */
 export async function openPhone(
   browser,
-  { isLimited = true, latency = 0, photoDelay = 0, mayCancelPhotos = false },
+  {
+    isLimited = true,
+    mbit = MBIT_PER_SECOND,
+    latency = 0,
+    photoDelay = 0,
+    mayCancelPhotos = false,
+  },
 ) {
   const context = await browser.newContext({
     viewport: { width: 360, height: 740 },
@@ -73,8 +81,8 @@ export async function openPhone(
     await cdp.send('Network.emulateNetworkConditions', {
       offline: false,
       latency,
-      downloadThroughput: BYTES_PER_SECOND,
-      uploadThroughput: BYTES_PER_SECOND,
+      downloadThroughput: mbit * BYTES_PER_MBIT,
+      uploadThroughput: mbit * BYTES_PER_MBIT,
     });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
   }

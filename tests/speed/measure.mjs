@@ -7,7 +7,14 @@ import process from 'node:process';
 import { parseArgs } from 'node:util';
 
 import * as home from './home.mjs';
-import { base, BYTES_PER_SECOND, openPhone, sleep, token } from './phone.mjs';
+import {
+  base,
+  BYTES_PER_SECOND,
+  MBIT_PER_SECOND,
+  openPhone,
+  sleep,
+  token,
+} from './phone.mjs';
 import { chromium, COOKIE, setting } from './shared.mjs';
 import * as timeline from './timeline.mjs';
 
@@ -27,6 +34,8 @@ const { values, positionals } = parseArgs({
     posts: { type: 'string' },
     // Pixels per second of scrolling
     speed: { type: 'string', default: '3000' },
+    // A faster connection than that of the plan loads more photos while scrolling, which is harder for the memory
+    mbit: { type: 'string', default: String(MBIT_PER_SECOND) },
     // Delay of each request, as on a mobile network; for information only
     latency: { type: 'string', default: '0' },
     // The two proofs that a slow page shows in the numbers
@@ -45,10 +54,11 @@ if (view === undefined) {
 const runs = Number(values.runs);
 const wantedPosts = Number(values.posts ?? view.posts);
 const speed = Number(values.speed);
+const mbit = Number(values.mbit);
 const latency = Number(values.latency);
 const photoDelay = Number(values['delay-photos']);
 const block = Number(values.block);
-const conditions = { latency, photoDelay };
+const conditions = { mbit, latency, photoDelay };
 
 const print = (text) => process.stdout.write(`${text}\n`);
 
@@ -159,7 +169,7 @@ async function reasonsNotFinal() {
     reasons.push(`fewer than ${view.posts} posts`);
   }
 
-  if (latency > 0 || photoDelay > 0 || block > 0) {
+  if (mbit !== MBIT_PER_SECOND || latency > 0 || photoDelay > 0 || block > 0) {
     reasons.push('other conditions than those of the plan');
   }
 
@@ -246,7 +256,7 @@ if (mode === 'check') {
     computer: `${os.cpus()[0].model.trim()}, ${os.cpus().length} threads`,
     browser: version,
     graphics,
-    conditions: { runs, wantedPosts, speed, latency, photoDelay, block },
+    conditions: { runs, wantedPosts, speed, mbit, latency, photoDelay, block },
     slowest,
     limit,
     notFinalBecause: reasons,
