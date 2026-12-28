@@ -2,7 +2,7 @@ import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
 
 import { Trash2Icon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import Lightbox, {
@@ -54,6 +54,13 @@ export default function PhotoViewer({
     photo: ViewerPhoto;
   } | null>(null);
   const leave = useRef<() => void>(onClose);
+  // The library starts again at `index` whenever it is given another list. So it gets the same list as long as the
+  // photos are the same, and the place of the shown photo in it when they are not
+  const [shown, setShown] = useState({ photos, index });
+  if (areSamePhotos(shown.photos, photos) === false) {
+    setShown({ photos, index: findPlace(shown, photos) });
+  }
+  const slides = useMemo(() => shown.photos.map(toSlide), [shown.photos]);
 
   useEffect(() => {
     leave.current = () => {
@@ -96,6 +103,18 @@ export default function PhotoViewer({
     }
   }, [isOwnEntry, navigate, location]);
 
+  useEffect(() => {
+    // A Back within milliseconds of opening: the router then shows the entry of the page again without ever having
+    // shown the one of the viewer, so the effect above learns nothing
+    function leaveUnseenEntry() {
+      if (hasAsked.current && entryKey.current === null) {
+        leave.current();
+      }
+    }
+    window.addEventListener('popstate', leaveUnseenEntry);
+    return () => window.removeEventListener('popstate', leaveUnseenEntry);
+  }, []);
+
   function closeViewer() {
     if (isClosing.current) return;
     isClosing.current = true;
@@ -117,22 +136,32 @@ export default function PhotoViewer({
     closeViewer();
   }
 
-  const hasMany = photos.length > 1;
+  const hasMany = shown.photos.length > 1;
 
   return (
     <Lightbox
       open
       close={closeViewer}
-      index={index}
-      slides={photos.map(toSlide)}
+      index={shown.index}
+      slides={slides}
+      on={{
+        view: ({ index: current }) =>
+          setShown((before) =>
+            before.index === current ? before : { ...before, index: current },
+          ),
+      }}
       plugins={PLUGINS}
       toolbar={{
         buttons: [
           onOpenPost === undefined ? null : (
-            <PostButton key="post" photos={photos} onClick={goToPost} />
+            <PostButton key="post" photos={shown.photos} onClick={goToPost} />
           ),
           onDelete === undefined ? null : (
-            <DeleteButton key="delete" photos={photos} onClick={askToDelete} />
+            <DeleteButton
+              key="delete"
+              photos={shown.photos}
+              onClick={askToDelete}
+            />
           ),
           'close',
         ],
@@ -208,6 +237,34 @@ function PostButton({
       {t('viewer.openPost')}
     </button>
   );
+}
+
+function areSamePhotos(before: ViewerPhoto[], after: ViewerPhoto[]): boolean {
+  return (
+    before === after ||
+    (before.length === after.length &&
+      before.every((photo, index) => {
+        const other = after[index];
+        return (
+          photo.id === other?.id &&
+          photo.width === other.width &&
+          photo.height === other.height &&
+          photo.label === other.label
+        );
+      }))
+  );
+}
+
+/** Where the shown photo is in the new list, or the nearest place when it has gone. */
+function findPlace(
+  shown: { photos: ViewerPhoto[]; index: number },
+  photos: ViewerPhoto[],
+): number {
+  const id = shown.photos[shown.index]?.id;
+  const place = photos.findIndex((photo) => photo.id === id);
+  return place >= 0
+    ? place
+    : Math.max(0, Math.min(shown.index, photos.length - 1));
 }
 
 function toSlide(photo: ViewerPhoto): SlideImage {
