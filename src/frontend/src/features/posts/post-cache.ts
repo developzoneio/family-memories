@@ -37,6 +37,25 @@ export function replacePost(queryClient: QueryClient, fresh: Post) {
   }
 }
 
+/** Says on the cards of a post how many comments it has now. The timeline does not show it. */
+export function setCommentCount(
+  queryClient: QueryClient,
+  id: string,
+  commentCount: number,
+) {
+  // Each copy on its own: one of them may be older than the other
+  const count = (post: Post) =>
+    post.id === id && post.commentCount !== commentCount
+      ? { ...post, commentCount }
+      : post;
+  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (data) =>
+    mapPages(data, (posts) => posts.map(count)),
+  );
+  queryClient.setQueryData<Post>(postKey(id), (copy) =>
+    copy === undefined ? undefined : count(copy),
+  );
+}
+
 /** Puts the person's own new post at the top of the loaded list at once, and in the timeline (plan §7). */
 export function addPost(queryClient: QueryClient, made: Post) {
   placeInTimeline(queryClient, made);

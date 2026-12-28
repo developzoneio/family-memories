@@ -396,12 +396,12 @@ describe('deleting a comment', () => {
     expect(await findToggle('Bình luận')).toBeInTheDocument();
   });
 
-  it('deletes nothing with "Hủy", and returns the focus', async () => {
+  it('deletes nothing with "Không", and returns the focus', async () => {
     const { api, user } = open([OWN]);
     await openComments(user);
 
     const dialog = await ask(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Không' }));
 
     expect(dialog).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: DELETE_OWN })).toHaveFocus();

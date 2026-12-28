@@ -6,6 +6,8 @@ type Size = { width: number; height: number };
 const FRAME = 34;
 const HEADER = 44;
 const GAP = 12;
+/** The buttons for reactions and comments. */
+const ACTIVITY = 44;
 const LINE = 24;
 const MAX_LINES = 6;
 const LETTER = 8;
@@ -73,7 +75,13 @@ function estimateHeight({ caption, photos }: Post) {
     tiles.reduce((sum, height) => sum + height, 0) +
     Math.max(0, rows.length - 1) * TILE_GAP;
   return Math.round(
-    FRAME + HEADER + GAP + estimateCaption(caption, inside) + photosHeight,
+    FRAME +
+      HEADER +
+      GAP +
+      estimateCaption(caption, inside) +
+      photosHeight +
+      GAP +
+      ACTIVITY,
   );
 }
 

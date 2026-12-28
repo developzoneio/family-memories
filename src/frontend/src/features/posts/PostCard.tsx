@@ -10,6 +10,7 @@ import { DeletePostDialog } from './DeletePostDialog';
 import { EditPostDialog } from './EditPostDialog';
 import { describePostTime, formatDay, isAnotherDay } from './format-post-time';
 import { removePost } from './post-cache';
+import { PostActivity } from './PostActivity';
 import { PostCaption } from './PostCaption';
 import { PostMenu } from './PostMenu';
 import { PostPhotos } from './PostPhotos';
@@ -28,13 +29,15 @@ type PostCardProps = {
   onPhotosSettled?: () => void;
   /** Receives each photo that leaves the page. Must stay the same function too. */
   onPhotoLeft?: (photoId: string, image: HTMLImageElement) => void;
+  /** The comments are open from the start, on the page of the post. */
+  startsWithComments?: boolean;
   /** Called before the post is taken off the page. */
   onRemoved: (reason: PostRemoval) => void;
 };
 
 /**
- * A post: author, time, its date if it is another day, caption and photos (plan §7). Home may hold hundreds of them, so
- * a card is rendered again only when its own post changes (DEC-711). `onRemoved` must therefore stay the same function.
+ * A post: author, time, its date if it is another day, caption, photos and what the family says to it (plan §7). Home may
+ * hold hundreds of them, so a card is rendered again only when its own post changes (DEC-711). `onRemoved` must therefore stay the same function.
  */
 export const PostCard = memo(function PostCard({
   post,
@@ -42,6 +45,7 @@ export const PostCard = memo(function PostCard({
   arePhotosHeld = false,
   onPhotosSettled,
   onPhotoLeft,
+  startsWithComments = false,
   onRemoved,
 }: PostCardProps) {
   const { t } = useTranslation();
@@ -108,6 +112,11 @@ export const PostCard = memo(function PostCard({
         onSettled={onPhotosSettled}
         onPhotoLeft={onPhotoLeft}
         onEmptied={() => remove('deleted')}
+      />
+      <PostActivity
+        post={post}
+        startsOpen={startsWithComments}
+        onPostGone={() => remove('gone')}
       />
       {dialog === 'edit' && (
         <EditPostDialog

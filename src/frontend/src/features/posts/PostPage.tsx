@@ -48,7 +48,12 @@ export function PostPage() {
         </div>
       )}
       {post.data !== undefined && isGone === false && (
-        <PostCard post={post.data} isFirst onRemoved={removed} />
+        <PostCard
+          post={post.data}
+          isFirst
+          startsWithComments
+          onRemoved={removed}
+        />
       )}
     </div>
   );
