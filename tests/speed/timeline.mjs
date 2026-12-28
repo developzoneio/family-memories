@@ -31,12 +31,12 @@ export const openTarget = 'first screen of photos';
 function watchFirstScreen() {
   const marks = (window.speedMarks = { photos: null, photoCount: 0 });
   const look = () => {
-    const tiles = [
-      ...document.querySelectorAll('[data-timeline-rows] li'),
-    ].filter((tile) => {
-      const { top, bottom } = tile.getBoundingClientRect();
-      return bottom > 0 && top < innerHeight;
-    });
+    const tiles = [...document.querySelectorAll('[data-row-key] li')].filter(
+      (tile) => {
+        const { top, bottom } = tile.getBoundingClientRect();
+        return bottom > 0 && top < innerHeight;
+      },
+    );
     const images = tiles.map((tile) => tile.querySelector('img'));
     const isLoaded = images.every(
       (image) => image !== null && image.complete && image.naturalWidth > 0,
@@ -61,7 +61,7 @@ function watchFirstScreen() {
 
 /** Runs in the page. The rows near the screen lie one below the other; anything else on the screen is empty. */
 function describePage() {
-  const rows = document.querySelector('[data-timeline-rows]');
+  const rows = document.querySelector('[data-row-key]').parentElement;
   window.speedLoadedPosts ??= 0;
   window.speedPage = {
     countPosts: () => window.speedLoadedPosts,
@@ -69,7 +69,7 @@ function describePage() {
       const list = rows.getBoundingClientRect();
       let covered = Math.max(0, list.top);
       const end = Math.min(innerHeight, list.bottom);
-      const places = [...rows.children]
+      const places = [...rows.querySelectorAll('[data-row-key]')]
         .map((row) => row.getBoundingClientRect())
         .filter(({ top, bottom }) => bottom > 0 && top < innerHeight)
         .sort((one, other) => one.top - other.top);
