@@ -1,12 +1,10 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
-import type { Metrics } from './timeline-layout';
+import { columnsFor, type Metrics } from './timeline-layout';
 
 // The size class of the layout: mobile up to 576 px, and the main column is at most `max-w-3xl`
 const PHONE_MAX_PX = 576;
 const COLUMN_MAX_PX = 768;
-const PHONE_COLUMNS = 3;
-const WIDE_COLUMNS = 5;
 
 // Kept while the app is open, so that going back to the timeline starts with the size it had, and the list has its
 // whole height when the browser restores the place (plan §7)
@@ -35,10 +33,11 @@ export function useListMetrics(list: RefObject<HTMLElement | null>) {
         return;
       }
 
+      const rem = unit!.getBoundingClientRect().height || 16;
       const next: Metrics = {
         width,
-        columns: isWide() ? WIDE_COLUMNS : PHONE_COLUMNS,
-        rem: unit!.getBoundingClientRect().height || 16,
+        columns: columnsFor({ width, rem, isWide: isWide() }),
+        rem,
         offset: rect.top + window.scrollY,
       };
       remembered = next;
@@ -72,10 +71,12 @@ function isWide() {
 function guess(): Metrics {
   const isOnWide = isWide();
   const margin = isOnWide ? 48 : 32;
+  const width = Math.min(COLUMN_MAX_PX, window.innerWidth) - margin;
+  const rem = 16;
   return {
-    width: Math.min(COLUMN_MAX_PX, window.innerWidth) - margin,
-    columns: isOnWide ? WIDE_COLUMNS : PHONE_COLUMNS,
-    rem: 16,
+    width,
+    columns: columnsFor({ width, rem, isWide: isOnWide }),
+    rem,
     offset: 0,
   };
 }

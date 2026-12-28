@@ -76,7 +76,8 @@ export default function PhotoViewer({
           search: location.search,
           hash: location.hash,
         },
-        { state: withViewerState(location.state) },
+        // The page behind the viewer stays where it is
+        { state: withViewerState(location.state), preventScrollReset: true },
       );
       return;
     }
