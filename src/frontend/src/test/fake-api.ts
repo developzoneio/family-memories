@@ -35,6 +35,14 @@ export type FakePost = {
   canDelete: boolean;
 };
 
+export type FakeComment = {
+  id: string;
+  author: string;
+  createdAt: string;
+  text: string;
+  canDelete: boolean;
+};
+
 type FakeRequest = {
   method: string;
   path: string;
@@ -96,12 +104,26 @@ export function fakePost(changes: Partial<FakePost> = {}): FakePost {
   };
 }
 
+/** An invented comment by another member, written now. */
+export function fakeComment(changes: Partial<FakeComment> = {}): FakeComment {
+  return {
+    id: 'comment-1',
+    author: 'Cô Thử',
+    createdAt: new Date().toISOString(),
+    text: 'Ảnh đẹp quá',
+    canDelete: false,
+    ...changes,
+  };
+}
+
 export class FakeApi {
   session: FakeSession | null = null;
   people: FakePerson[] = [];
   photos: FakePhoto[] = [];
   /** Newest first, as the API orders Home. */
   posts: FakePost[] = [];
+  /** The comments of a post by its ID, oldest first. A post in here has as many comments as the list. */
+  comments: Record<string, FakeComment[]> = {};
   storage: FakeStorage = {
     originalsBytes: 0,
     renditionsBytes: 0,
@@ -121,10 +143,16 @@ export class FakeApi {
   #codeCount = 0;
   #photoCount = 0;
   #postCount = 0;
+  #commentCount = 0;
   /** The content of each post by its request ID, as the API remembers it (DEC-705). */
   readonly #postRequests = new Map<
     string,
     { content: string; postId: string }
+  >();
+  /** The same for comments. */
+  readonly #commentRequests = new Map<
+    string,
+    { content: string; comment: FakeComment }
   >();
 
   /**
@@ -262,7 +290,7 @@ export class FakeApi {
     if (earlier !== undefined) {
       const post = this.posts.find(({ id }) => id === earlier.postId);
       return earlier.content === content && post !== undefined
-        ? { status: 201, body: post }
+        ? { status: 201, body: this.#show(post) }
         : refusal(409, 'request_reused');
     }
 
@@ -308,7 +336,7 @@ export class FakeApi {
     }
     this.posts = [post, ...this.posts];
     this.#postRequests.set(requestId, { content, postId: id });
-    return { status: 201, body: post };
+    return { status: 201, body: this.#show(post) };
   }
 
   #answerRoute(
@@ -349,6 +377,22 @@ export class FakeApi {
 
     if (route.startsWith('GET /api/timeline')) {
       return this.#answerTimelineRoute(route, query);
+    }
+
+    const [, commentedMethod, commentedId] =
+      /^(GET|POST) \/api\/posts\/([^/]+)\/comments$/.exec(route) ?? [];
+    if (commentedId !== undefined) {
+      return this.#answerCommentsRoute(
+        commentedMethod!,
+        commentedId,
+        this.session,
+        body,
+      );
+    }
+    const [, deletedCommentId] =
+      /^DELETE \/api\/comments\/([^/]+)$/.exec(route) ?? [];
+    if (deletedCommentId !== undefined) {
+      return this.#deleteComment(deletedCommentId);
     }
 
     if (route.startsWith('GET /api/posts')) {
@@ -421,7 +465,10 @@ export class FakeApi {
       const hasMore = start + POSTS_PER_PAGE < this.posts.length;
       return {
         status: 200,
-        body: { posts, next: hasMore ? (posts.at(-1)?.id ?? null) : null },
+        body: {
+          posts: posts.map((post) => this.#show(post)),
+          next: hasMore ? (posts.at(-1)?.id ?? null) : null,
+        },
       };
     }
 
@@ -429,7 +476,83 @@ export class FakeApi {
     const post = this.posts.find(({ id }) => id === postId);
     return post === undefined
       ? { status: 404, body: { status: 404, code: 'post_not_found' } }
-      : { status: 200, body: post };
+      : { status: 200, body: this.#show(post) };
+  }
+
+  /** A post as the API answers with it: with the number of its comments. */
+  #show(post: FakePost): FakePost {
+    return {
+      ...post,
+      commentCount: this.comments[post.id]?.length ?? post.commentCount,
+    };
+  }
+
+  /** `GET` and `POST /api/posts/{id}/comments`, with the refusals of plan §5. */
+  #answerCommentsRoute(
+    method: string,
+    postId: string,
+    session: FakeSession,
+    body: Record<string, string> | undefined,
+  ): FakeAnswer {
+    if (this.posts.some(({ id }) => id === postId) === false) {
+      return refusal(404, 'post_not_found');
+    }
+
+    const comments = this.comments[postId] ?? [];
+    if (method === 'GET') {
+      return { status: 200, body: { comments } };
+    }
+
+    const requestId = body?.requestId;
+    if (requestId === undefined) {
+      return { status: 400 };
+    }
+
+    const text = (body?.text ?? '').trim();
+    if (text === '') {
+      return refusal(400, 'comment_empty');
+    }
+    if (text.length > 1000) {
+      return refusal(400, 'comment_too_long');
+    }
+
+    const content = JSON.stringify([postId, text]);
+    const earlier = this.#commentRequests.get(requestId);
+    if (earlier !== undefined) {
+      return earlier.content === content
+        ? { status: 201, body: earlier.comment }
+        : refusal(409, 'request_reused');
+    }
+
+    const comment = fakeComment({
+      id: `new-comment-${++this.#commentCount}`,
+      author: session.name,
+      text,
+      canDelete: true,
+    });
+    this.comments = { ...this.comments, [postId]: [...comments, comment] };
+    this.#commentRequests.set(requestId, { content, comment });
+    return { status: 201, body: comment };
+  }
+
+  /** `DELETE /api/comments/{id}`: for its writer and the Admin only (plan §5). */
+  #deleteComment(commentId: string): FakeAnswer {
+    const [postId, comments] =
+      Object.entries(this.comments).find(([, each]) =>
+        each.some(({ id }) => id === commentId),
+      ) ?? [];
+    if (postId === undefined || comments === undefined) {
+      return refusal(404, 'comment_not_found');
+    }
+    if (comments.find(({ id }) => id === commentId)?.canDelete !== true) {
+      return { status: 403 };
+    }
+
+    this.comments = {
+      ...this.comments,
+      [postId]: comments.filter(({ id }) => id !== commentId),
+    };
+    return { status: 204 };
   }
 
   /**
@@ -482,7 +605,7 @@ export class FakeApi {
     return {
       status: 200,
       body: {
-        posts: page,
+        posts: page.map((post) => this.#show(post)),
         next:
           rest.length > TIMELINE_PER_PAGE && last !== undefined
             ? `${last.date}_${last.id}`
@@ -522,7 +645,7 @@ export class FakeApi {
     this.posts = this.posts.map((each) =>
       each.id === postId ? changed : each,
     );
-    return { status: 200, body: changed };
+    return { status: 200, body: this.#show(changed) };
   }
 
   /** `DELETE /api/posts/{id}`: the photos are kept, or deleted too for a revoked person (plan §5). */
