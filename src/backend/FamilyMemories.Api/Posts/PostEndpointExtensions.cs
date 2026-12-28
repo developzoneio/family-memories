@@ -29,13 +29,34 @@ public static class PostEndpointExtensions
         return endpoints;
     }
 
+    /// <returns>The post as every route answers with it.</returns>
+    internal static PostResponse ToResponse(this PostView view, CurrentMember viewer)
+    {
+        var isAdmin = viewer.Role == MemberRole.Admin;
+        return new PostResponse(
+            view.Post.Id,
+            view.AuthorName,
+            isAdmin == true ? view.IsAuthorRevoked : null,
+            view.Post.CreatedAt,
+            view.Post.Date,
+            view.Post.Caption,
+            view.Post.EditedAt is not null,
+            view.Photos.Select(photo =>
+                new PhotoResponse(photo.Id, photo.State.ToString(), photo.Width, photo.Height)),
+            view.CommentCount,
+            view.Reactions.ToDictionary(reaction => reaction.Key.ToName(), reaction => reaction.Value),
+            view.MyReaction?.ToName(),
+            view.Post.CanBeChangedBy(viewer.Id),
+            view.Post.CanBeDeletedBy(viewer.Id, viewer.Role));
+    }
+
     private static async Task<IResult> MakeAsync(
         NewPostRequest request, ClaimsPrincipal user, PostService posts, CancellationToken cancellationToken)
     {
         var member = user.GetMember();
         var post = await posts.AddAsync(
             request.RequestId, request.PhotoIds ?? [], request.Date, request.Caption, member.Id, cancellationToken);
-        return Results.Created((string?)null, CreateResponse(post, member));
+        return Results.Created((string?)null, post.ToResponse(member));
     }
 
     /// <param name="after">The <c>next</c> of the part before, or nothing for the newest posts.</param>
@@ -45,7 +66,7 @@ public static class PostEndpointExtensions
         var member = user.GetMember();
         var page = await posts.ListAsync(after, member.Id, cancellationToken);
         return new PostPageResponse(
-            page.Posts.Select(post => CreateResponse(post, member)), page.Next?.ToString());
+            page.Posts.Select(post => post.ToResponse(member)), page.Next?.ToString());
     }
 
     /// <param name="month">Where the list starts, like <c>2025-02</c>, or nothing for the newest posts.</param>
@@ -57,7 +78,7 @@ public static class PostEndpointExtensions
         var member = user.GetMember();
         var page = await posts.ListTimelineAsync(month, after, member.Id, cancellationToken);
         return new PostPageResponse(
-            page.Posts.Select(post => CreateResponse(post, member)), page.Next?.ToString());
+            page.Posts.Select(post => post.ToResponse(member)), page.Next?.ToString());
     }
 
     private static async Task<TimelineMonthsResponse> MonthsAsync(
@@ -71,7 +92,7 @@ public static class PostEndpointExtensions
         Guid id, ClaimsPrincipal user, PostService posts, CancellationToken cancellationToken)
     {
         var member = user.GetMember();
-        return CreateResponse(await posts.GetAsync(id, member.Id, cancellationToken), member);
+        return (await posts.GetAsync(id, member.Id, cancellationToken)).ToResponse(member);
     }
 
     private static async Task<PostResponse> ChangeAsync(
@@ -80,7 +101,7 @@ public static class PostEndpointExtensions
     {
         var member = user.GetMember();
         var post = await posts.ChangeAsync(id, request.Date, request.Caption, member, cancellationToken);
-        return CreateResponse(post, member);
+        return post.ToResponse(member);
     }
 
     /// <param name="photos">
@@ -101,31 +122,5 @@ public static class PostEndpointExtensions
 
         await posts.DeleteAsync(id, user.GetMember(), withPhotos.Value);
         return Results.NoContent();
-    }
-
-    private static PostResponse CreateResponse(PostView view, CurrentMember viewer)
-    {
-        var isAdmin = viewer.Role == MemberRole.Admin;
-        return new PostResponse(
-            view.Post.Id,
-            view.AuthorName,
-            isAdmin == true ? view.IsAuthorRevoked : null,
-            view.Post.CreatedAt,
-            view.Post.Date,
-            view.Post.Caption,
-            view.Post.EditedAt is not null,
-            view.Photos.Select(photo =>
-                new PhotoResponse(photo.Id, photo.State.ToString(), photo.Width, photo.Height)),
-            view.CommentCount,
-            view.Reactions.ToDictionary(reaction => ToName(reaction.Key), reaction => reaction.Value),
-            view.MyReaction is { } kind ? ToName(kind) : null,
-            view.Post.CanBeChangedBy(viewer.Id),
-            view.Post.CanBeDeletedBy(viewer.Id, viewer.Role));
-    }
-
-    /// <returns>The name of the kind, as in the database: <c>heart</c>, <c>like</c>, ... (plan §3).</returns>
-    private static string ToName(ReactionKind kind)
-    {
-        return kind.ToString().ToLowerInvariant();
     }
 }

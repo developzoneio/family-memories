@@ -23,7 +23,10 @@ public sealed class MigratedDatabase(SharedDatabaseFixture shared) : IAsyncLifet
 
     public ValueTask DisposeAsync()
     {
-        // The container is disposed with everything in it
+        // The container is disposed with everything in it. Until then, idle connections of finished test classes would add
+        // up to more than PostgreSQL accepts.
+        using var connection = new NpgsqlConnection(ConnectionString);
+        NpgsqlConnection.ClearPool(connection);
         return ValueTask.CompletedTask;
     }
 
@@ -41,5 +44,17 @@ public sealed class MigratedDatabase(SharedDatabaseFixture shared) : IAsyncLifet
     public NpgsqlConnectionStringBuilder CreateConnectionString()
     {
         return new NpgsqlConnectionStringBuilder(shared.ConnectionString) { Database = Name };
+    }
+
+    /// <returns>How many connections to this database wait for a lock.</returns>
+    public async Task<int> CountWaitingForALockAsync()
+    {
+        await using var context = CreateContext();
+        return await context.Database
+            .SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'
+                """)
+            .SingleAsync(TestContext.Current.CancellationToken);
     }
 }

@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.4.1** — project maintainer, 2026-12-28 (stated in session)  
-> **Version:** 1.4.1  
+> **Status:** **Approved v1.4.2** — project maintainer, 2026-12-28 (stated in session)  
+> **Version:** 1.4.2  
 > **Last updated:** 2026-12-28
 
 ## 1. How it works
@@ -101,8 +101,8 @@ every route therefore covers these too (FR-716). The body of a request may hold 
 | `GET /api/timeline/months` | Signed in | The years and months that have photos |
 | `GET`, `POST /api/posts/{id}/comments` | Signed in | All comments, oldest first; adds one (`requestId`, `text`) |
 | `DELETE /api/comments/{id}` | Writer or Admin | Deletes a comment |
-| `GET /api/posts/{id}/reactions` | Signed in | Who chose what |
-| `PUT`, `DELETE /api/posts/{id}/reaction` | Signed in | Sets or removes the person's own reaction |
+| `GET /api/posts/{id}/reactions` | Signed in | Who chose what, in the order of the five, then oldest first |
+| `PUT`, `DELETE /api/posts/{id}/reaction` | Signed in | Sets (`kind`) or removes the person's own reaction. Answers with the post |
 | `DELETE /api/photos/{id}?expected=` | Uploader or Admin | As in SPEC-005, now also for posted photos (below) |
 
 `GET /api/photos/mine` also says whether each photo is in a post, and how many photos that post has.
@@ -131,7 +131,18 @@ for example because another photo of the post was deleted meanwhile, the server 
 page asks again with the right warning (FR-709). Without the value, `unposted` is assumed. The post is locked first, so
 two people who delete the last two photos at the same moment never leave an empty post.
 
+**Writing a comment:** a request ID that comes again gets the first comment, and 409 if its text or its post is another
+one.
+
 **Reactions:** the page sends the reaction that should be there, not "switch it", so a repeated request changes nothing.
+A changed reaction keeps the time of the first choice.
+
+**Lists of comments and reactions** come inside an object, so that the place where they continue can be added later
+(R-705).
+
+**Locks:** a comment and a reaction lock the post first, against its deletion, and then the person, against a repeated
+request. Deleting a post locks in the same order. The other way round, an author who comments while the Admin deletes
+the post ends in a deadlock.
 
 **Refusals** are Problem Details with a `code` that the page translates:
 
@@ -320,3 +331,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 | 2026-12-25 | 1.3.0 | **Approved** by the project maintainer (T7-206, #149): DEC-712, R-708 and R-709, because scrolling Home missed NFR-701 in 4 of 10 runs. |
 | 2026-12-25 | 1.4.0 | **Approved** by the project maintainer (T7-302, #150): four choices for the timeline page (§7): the viewer goes through the photos of one day, "Đến tháng…" is a dialog, the two buttons stay in a bar at the top, and a failed photo links to its post. |
 | 2026-12-28 | 1.4.1 | **Decided** by the project maintainer: the speed of the timeline, and of Home with comments and reactions, follows the first release (§9, R-710; tasks v1.1.0). |
+| 2026-12-28 | 1.4.2 | **Approved** by the project maintainer (T7-401 and T7-402, #151): what §5 left open for comments and reactions: their answers, a repeated request with other content, the time of a changed reaction, and the order of the locks. |
