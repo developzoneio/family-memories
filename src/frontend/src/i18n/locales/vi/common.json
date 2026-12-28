@@ -62,6 +62,49 @@
     "authorHasAccess": "Người đăng đã được vào lại trang, nên chưa xóa gì. Hãy xem lại rồi xóa.",
     "deleted": "Đã xóa bài đăng."
   },
+  "comments": {
+    "title": "Bình luận",
+    "titleWithCount": "Bình luận ({{count}})",
+    "loading": "Đang tải bình luận…",
+    "loadFailed": "Chưa tải được bình luận. Vui lòng kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "empty": "Chưa có bình luận nào.",
+    "write": "Viết bình luận",
+    "send": "Gửi",
+    "sending": "Đang gửi…",
+    "problems": {
+      "comment_empty": "Hãy viết bình luận trước khi gửi.",
+      "comment_too_long": "Bình luận dài quá 1.000 ký tự.",
+      "request_reused": "Bình luận trước đã được gửi rồi. Hãy xem lại trước khi gửi tiếp.",
+      "connection": "Chưa gửi được. Vui lòng kiểm tra mạng rồi bấm \"Gửi\" lại."
+    },
+    "delete": "Xóa",
+    "deleteLabel": "Xóa bình luận của {{author}}",
+    "deleteTitle": "Xóa bình luận này?",
+    "deleteWarning": "Không lấy lại được.",
+    "deleteFailed": "Chưa xóa được bình luận. Vui lòng kiểm tra mạng rồi thử lại.",
+    "deleted": "Đã xóa bình luận."
+  },
+  "reactions": {
+    "react": "Bày tỏ cảm xúc",
+    "own": "Cảm xúc của bạn: {{name}}",
+    "choose": "Chọn cảm xúc",
+    "kinds": {
+      "heart": "Yêu thích",
+      "like": "Thích",
+      "laugh": "Haha",
+      "wow": "Ngạc nhiên",
+      "sad": "Buồn"
+    },
+    "notSaved": "Chưa lưu được cảm xúc. Vui lòng kiểm tra mạng rồi thử lại.",
+    "who": "Xem ai đã bày tỏ cảm xúc: {{counts}}",
+    "title": "Cảm xúc của cả nhà",
+    "loading": "Đang tải cảm xúc…",
+    "loadFailed": "Chưa tải được cảm xúc. Vui lòng kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "nobody": "Chưa có ai bày tỏ cảm xúc.",
+    "close": "Đóng"
+  },
   "timeline": {
     "title": "Dòng thời gian",
     "loading": "Đang tải dòng thời gian…",

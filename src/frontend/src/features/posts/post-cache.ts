@@ -16,6 +16,33 @@ export function postKey(id: string) {
   return ['posts', 'one', id] as const;
 }
 
+/** The question about a post that is repeated while its photos are processed. */
+export function liveKey(id: string) {
+  return ['posts', 'live', id] as const;
+}
+
+function reloadKey(id: string) {
+  return ['posts', 'reload', id] as const;
+}
+
+/**
+ * Drops the questions about a post that are still on their way, before a change to it is shown: their answers may be
+ * from before the change, and would undo it on the page.
+ */
+export async function cancelPostQuestions(
+  queryClient: QueryClient,
+  id: string,
+) {
+  const keys = [liveKey(id), reloadKey(id)];
+  // The page of the post would wait for ever for its first answer
+  const isOnItsPage = queryClient.getQueryData(postKey(id)) !== undefined;
+  await Promise.all(
+    [...keys, ...(isOnItsPage ? [postKey(id)] : [])].map((queryKey) =>
+      queryClient.cancelQueries({ queryKey }),
+    ),
+  );
+}
+
 /**
  * Puts a newer copy of a post wherever the page shows it, without loading the list again: on Home, on its own page and
  * in the timeline, where a new date moves its photos to the right day.
@@ -35,6 +62,25 @@ export function replacePost(queryClient: QueryClient, fresh: Post) {
   if (before?.date !== fresh.date) {
     void queryClient.invalidateQueries({ queryKey: TIMELINE_MONTHS_KEY });
   }
+}
+
+/** Says on the cards of a post how many comments it has now. The timeline does not show it. */
+export function setCommentCount(
+  queryClient: QueryClient,
+  id: string,
+  commentCount: number,
+) {
+  // Each copy on its own: one of them may be older than the other
+  const count = (post: Post) =>
+    post.id === id && post.commentCount !== commentCount
+      ? { ...post, commentCount }
+      : post;
+  queryClient.setQueryData<InfiniteData<PostPage>>(POSTS_KEY, (data) =>
+    mapPages(data, (posts) => posts.map(count)),
+  );
+  queryClient.setQueryData<Post>(postKey(id), (copy) =>
+    copy === undefined ? undefined : count(copy),
+  );
 }
 
 /** Puts the person's own new post at the top of the loaded list at once, and in the timeline (plan §7). */
@@ -69,7 +115,15 @@ export function removePost(queryClient: QueryClient, id: string) {
 /** Loads a post again after the API refused a change to it, so that the page shows what is true now. */
 export async function reloadPost(queryClient: QueryClient, id: string) {
   try {
-    replacePost(queryClient, await getPost(id, new AbortController().signal));
+    await queryClient.fetchQuery({
+      queryKey: reloadKey(id),
+      queryFn: async ({ signal }) => {
+        const fresh = await getPost(id, signal);
+        replacePost(queryClient, fresh);
+        return fresh;
+      },
+      gcTime: 0,
+    });
   } catch (error) {
     // Without an answer, the page keeps what it has; the dialog that asked has already said so
     if (isPostGone(error)) {

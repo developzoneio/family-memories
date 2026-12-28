@@ -3,7 +3,7 @@ import { z } from '@/lib/zod';
 import { HttpError, httpGet, httpSend, readJson } from './http-client';
 import { photoSchema } from './photos';
 
-const post = z.object({
+export const postSchema = z.object({
   id: z.string(),
   author: z.string(),
   isAuthorRevoked: z.boolean().nullable(),
@@ -20,11 +20,11 @@ const post = z.object({
   canDelete: z.boolean(),
 });
 export const postPageSchema = z.object({
-  posts: z.array(post),
+  posts: z.array(postSchema),
   next: z.string().nullable(),
 });
 
-export type Post = z.infer<typeof post>;
+export type Post = z.infer<typeof postSchema>;
 export type PostPage = z.infer<typeof postPageSchema>;
 
 /** Ten posts, newest first, after the post that `after` names, or the newest ones (DEC-704). */
@@ -39,7 +39,7 @@ export async function listPosts(
 export async function getPost(id: string, signal: AbortSignal): Promise<Post> {
   return readJson(
     await httpGet(`/api/posts/${encodeURIComponent(id)}`, signal),
-    post,
+    postSchema,
   );
 }
 
@@ -67,7 +67,7 @@ export async function createPost({
     body.date = date;
   }
 
-  return readJson(await httpSend('POST', '/api/posts', body), post);
+  return readJson(await httpSend('POST', '/api/posts', body), postSchema);
 }
 
 const postRefusalCodes = z.enum([
@@ -100,7 +100,7 @@ export async function changePost(
   const body = { date, caption };
   return readJson(
     await httpSend('PATCH', `/api/posts/${encodeURIComponent(id)}`, body),
-    post,
+    postSchema,
   );
 }
 
