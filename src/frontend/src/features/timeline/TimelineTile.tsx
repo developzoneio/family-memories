@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -32,13 +33,7 @@ export function TimelineTile({ tile, onOpen }: TimelineTileProps) {
         className={`block size-full ${CLEARANCE} ${FOCUS}`}
         onClick={() => onOpen(photo.id)}
       >
-        <img
-          src={renditionUrl(photo.id, 'small')}
-          alt={label}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover"
-        />
+        <SmallPhoto src={renditionUrl(photo.id, 'small')} label={label} />
       </button>
     );
   }
@@ -59,5 +54,36 @@ export function TimelineTile({ tile, onOpen }: TimelineTileProps) {
     <p className="grid size-full place-items-center overflow-hidden px-1 text-center text-sm text-muted-foreground">
       {t('photos.processing')}
     </p>
+  );
+}
+
+function SmallPhoto({ src, label }: { src: string; label: string }) {
+  const image = useCallback(
+    (element: HTMLImageElement) => {
+      // In development React attaches twice, and the first cleanup took the address away
+      if (element.hasAttribute('src') === false) {
+        element.src = src;
+      }
+
+      return () => {
+        // The browser goes on loading a photo that left the page. Someone who scrolls quickly passes more of them than
+        // the connection can carry, and those on the screen would wait for all of them
+        if (element.complete === false) {
+          element.removeAttribute('src');
+        }
+      };
+    },
+    [src],
+  );
+
+  return (
+    <img
+      ref={image}
+      src={src}
+      alt={label}
+      loading="lazy"
+      decoding="async"
+      className="size-full object-cover"
+    />
   );
 }
