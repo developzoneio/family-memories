@@ -42,4 +42,16 @@ public sealed class MigratedDatabase(SharedDatabaseFixture shared) : IAsyncLifet
     {
         return new NpgsqlConnectionStringBuilder(shared.ConnectionString) { Database = Name };
     }
+
+    /// <returns>How many connections to this database wait for a lock.</returns>
+    public async Task<int> CountWaitingForALockAsync()
+    {
+        await using var context = CreateContext();
+        return await context.Database
+            .SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'
+                """)
+            .SingleAsync(TestContext.Current.CancellationToken);
+    }
 }

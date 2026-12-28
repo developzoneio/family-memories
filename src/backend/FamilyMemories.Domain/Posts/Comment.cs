@@ -1,3 +1,5 @@
+using FamilyMemories.Domain.Access;
+
 namespace FamilyMemories.Domain.Posts;
 
 /// <summary>
@@ -18,9 +20,9 @@ public sealed class Comment
     }
 
     /// <param name="requestId">From the page. The same one again means the same comment (DEC-705).</param>
-    public static Comment Create(Guid postId, Guid authorId, Guid requestId, string text, DateTimeOffset now)
+    public static Comment Create(Guid postId, Guid authorId, Guid requestId, string? text, DateTimeOffset now)
     {
-        return new Comment(Guid.CreateVersion7(now), postId, authorId, requestId, now, text);
+        return new Comment(Guid.CreateVersion7(now), postId, authorId, requestId, now, text ?? string.Empty);
     }
 
     public Guid Id { get; private set; }
@@ -34,4 +36,21 @@ public sealed class Comment
     public DateTimeOffset CreatedAt { get; private set; }
 
     public string Text { get; private set; }
+
+    /// <returns>Whether this person may delete the comment (SPEC-007 FR-713; DEC-710).</returns>
+    public bool CanBeDeletedBy(Guid memberId, MemberRole role)
+    {
+        return false;
+    }
+
+    /// <exception cref="CommentForbiddenException">This person may not delete the comment.</exception>
+    public void EnsureDeletableBy(Guid memberId, MemberRole role)
+    {
+    }
+
+    /// <returns>Whether a request for this text under this post asks for this comment.</returns>
+    public bool IsAskedForBy(Guid postId, string? text)
+    {
+        return false;
+    }
 }
