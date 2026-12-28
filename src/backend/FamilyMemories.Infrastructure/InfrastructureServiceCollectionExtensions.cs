@@ -33,6 +33,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddScoped<IAccessStore, AccessStore>();
         services.AddScoped<IPostStore, PostStore>();
+        services.AddScoped<ICommentStore, CommentStore>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 
         AddPhotos(services);

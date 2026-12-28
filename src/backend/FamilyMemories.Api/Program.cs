@@ -85,6 +85,7 @@ app.MapAccessEndpoints();
 app.MapAdminEndpoints();
 app.MapPhotoEndpoints();
 app.MapPostEndpoints();
+app.MapCommentEndpoints();
 
 app.Run();
 return 0;
