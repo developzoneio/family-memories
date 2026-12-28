@@ -766,6 +766,32 @@ describe('only the rows near the screen are in the page', () => {
     expect(screen.getAllByRole('img').length).toBeLessThan(25);
   });
 
+  it('stops loading the photos that leave the page unfinished, and leaves the finished ones alone', async () => {
+    useScreen();
+    openTimeline(postsOfManyDays(20));
+    await screen.findByRole('heading', { level: 3, name: NEWEST });
+    const [unfinished, finished] = screen.getAllByRole<HTMLImageElement>('img');
+    vi.spyOn(unfinished!, 'complete', 'get').mockReturnValue(false);
+    vi.spyOn(finished!, 'complete', 'get').mockReturnValue(true);
+
+    // Still in the page: the photo keeps loading
+    scrollTo(1);
+    expect(unfinished).toHaveAttribute('src');
+
+    scrollTo(2500);
+    await waitFor(() => expect(unfinished).not.toBeInTheDocument());
+    expect(finished).not.toBeInTheDocument();
+    expect(unfinished).not.toHaveAttribute('src');
+    expect(finished).toHaveAttribute('src');
+
+    // Back again: it is asked for anew
+    scrollTo(0);
+    await screen.findByRole('heading', { level: 3, name: NEWEST });
+    for (const image of screen.getAllByRole('img')) {
+      expect(image).toHaveAttribute('src');
+    }
+  });
+
   it('keeps the row that has the focus', async () => {
     useScreen();
     const { user } = openTimeline(sixtyDays());

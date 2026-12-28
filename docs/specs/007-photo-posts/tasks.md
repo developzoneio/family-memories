@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source:** [plan.md](plan.md) v1.0.0 and [spec.md](spec.md) v1.0.0  
-> **Status:** **Approved v1.1.0** — project maintainer, 2026-12-28 (stated in session); v1.0.0 approved 2026-12-20 (tracking issue #153), Gate C exit  
-> **Version:** 1.1.0  
+> **Status:** **Approved v1.1.1** — project maintainer, 2026-12-28 (stated in session); v1.1.0 approved 2026-12-28; v1.0.0 approved 2026-12-20 (tracking issue #153), Gate C exit  
+> **Version:** 1.1.1  
 > **Last updated:** 2026-12-28
 
 ## 1. How to use this document
@@ -261,9 +261,9 @@ T7-603, nobody claims that the timeline meets it, or Home with comments and reac
 - **Opening the timeline** took 2.4 seconds: 41 photos are asked for at once, although 11 are on the screen. In an
   earlier version of the page, holding back those below the screen until the first ones had loaded took 0.8 to 1 second
   off.
-- **Scrolling the timeline** past 400 posts had a longest gap of 317 ms, and photos came 25 seconds after the stop: those
-  that were passed are still loaded. The earlier version cancelled photos that left the page before they had loaded. It
-  had a gap of about 150 ms, and photos after about 1.5 seconds.
+- **Scrolling the timeline** past 400 posts had a longest gap of 286 to 317 ms, and photos came 25 seconds after the
+  stop, because those that were passed were still loaded. **Fixed before the release:** photos that leave the page
+  unfinished are cancelled. Three runs then had a longest gap of 113 to 135 ms, and photos after about 1.2 seconds.
 - **The tool causes much of the pauses itself.** The same scroll had gaps of 247 to 427 ms while the browser's DevTools
   watched the network, and 77 to 184 ms without. Limiting the connection uses that same part of DevTools.
 - T7-206 used the same tool, so some of the pauses behind DEC-712 may come from it too. This was not checked.
@@ -279,7 +279,7 @@ T7-603, nobody claims that the timeline meets it, or Home with comments and reac
 ### T7-602 — Trial and design of the timeline's speed
 
 - **Do:** three years of scrolling, at 10 Mbit/s and with a fast connection, with loaded photos dropped, the last 600
-  kept, and all kept; opening, with the photos below the screen held back; photos that leave unfinished cancelled.
+  kept, and all kept; opening, with the photos below the screen held back.
 - **Done when:** the maintainer has approved the numbers and a new decision in the plan. Nothing is built before.
 - **Traces:** NFR-701 · plan DEC-709, DEC-711
 
@@ -329,3 +329,4 @@ T7-603, nobody claims that the timeline meets it, or Home with comments and reac
 | 2026-12-20 | 0.1.0 | First draft from plan v1.0.0: 23 tasks in four slices and acceptance. |
 | 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the tasks. Issues #148 … #153 created. |
 | 2026-12-28 | 1.1.0 | **Decided** by the project maintainer: speed is measured and improved after the first release (§8, T7-601 … T7-603), for the timeline (out of T7-303) and for Home with comments and reactions (out of T7-404). |
+| 2026-12-28 | 1.1.1 | **Decided** by the project maintainer: cancelling the photos that leave the timeline unfinished does not wait for T7-602 (§8). |
