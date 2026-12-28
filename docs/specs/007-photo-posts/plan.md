@@ -2,8 +2,8 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.4.2** — project maintainer, 2026-12-28 (stated in session)  
-> **Version:** 1.4.2  
+> **Status:** **Approved v1.4.3** — project maintainer, 2026-12-28 (stated in session)  
+> **Version:** 1.4.3  
 > **Last updated:** 2026-12-28
 
 ## 1. How it works
@@ -212,6 +212,18 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
 - **Reactions:** one tap on "Bày tỏ cảm xúc" opens the five, as buttons with names: "Yêu thích", "Thích", "Haha", "Ngạc
   nhiên", "Buồn". The choice shows at once, and goes back if the server refuses it. Taps on one post are sent one after
   the other, so the last one counts.
+  - **The five** open as a row in the card, not as a menu over it. The chosen one again removes the reaction. The numbers
+    lie below, as a button that opens a dialog with who chose what.
+  - **An answer about the post from before a choice** is dropped, or it would bring the old numbers back. After a choice
+    that could not be saved, the post is loaded again: a lost answer may have been saved.
+- **Comments:** at the address of a post they are open from the start, on Home they open with the button. After one is
+  sent or deleted, they load once more, so those that others wrote meanwhile appear too; otherwise they do not reload by
+  themselves.
+  - **If the answer to "Gửi" is lost,** the text stays, and "Gửi" sends the same request ID. On `request_reused`, because
+    the text was changed in between, the page shows the comments with the one that did arrive, keeps the new text, and
+    the next "Gửi" is a new comment.
+  - **A text that was not sent** stays when the comments are closed and opened again. Leaving the page does not ask about
+    it.
 - **Confirmations**
 
   | Action | Text |
@@ -332,3 +344,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 | 2026-12-25 | 1.4.0 | **Approved** by the project maintainer (T7-302, #150): four choices for the timeline page (§7): the viewer goes through the photos of one day, "Đến tháng…" is a dialog, the two buttons stay in a bar at the top, and a failed photo links to its post. |
 | 2026-12-28 | 1.4.1 | **Decided** by the project maintainer: the speed of the timeline, and of Home with comments and reactions, follows the first release (§9, R-710; tasks v1.1.0). |
 | 2026-12-28 | 1.4.2 | **Approved** by the project maintainer (T7-401 and T7-402, #151): what §5 left open for comments and reactions: their answers, a repeated request with other content, the time of a changed reaction, and the order of the locks. |
+| 2026-12-28 | 1.4.3 | **Approved** by the project maintainer (T7-403 and T7-404, #151): what §7 left open for comments and reactions on the pages: where they open, an unsent text, when comments load again, and quick taps. |
