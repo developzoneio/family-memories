@@ -64,6 +64,8 @@ app() {
     else
         build
     fi
+    # Docker may have been restarted since "up"
+    dc up --detach --wait db >/dev/null 2>&1 || fail "the database did not start"
     start_app
     printf 'Ready at %s: ' "$URL"
     curl --silent --fail "$URL/version.json"
