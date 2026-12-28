@@ -43,6 +43,9 @@ export type FakeComment = {
   canDelete: boolean;
 };
 
+/** Who chose what for a post. */
+export type FakeReaction = { name: string; kind: string };
+
 type FakeRequest = {
   method: string;
   path: string;
@@ -76,6 +79,8 @@ export const GOOD_CODE = 'good-invented-code';
 export const GOOD_PASSWORD = 'invented words only';
 export const POSTS_PER_PAGE = 10;
 export const TIMELINE_PER_PAGE = 20;
+/** In the order in which the API lists them. */
+const REACTION_KINDS = ['heart', 'like', 'laugh', 'wow', 'sad'];
 
 /** The day in Vietnam (UTC+7) of a moment, as the API writes a post's date. */
 export function vietnamDay(time: Date): string {
@@ -124,6 +129,8 @@ export class FakeApi {
   posts: FakePost[] = [];
   /** The comments of a post by its ID, oldest first. A post in here has as many comments as the list. */
   comments: Record<string, FakeComment[]> = {};
+  /** Who reacted to a post by its ID, oldest first. The numbers of a post in here come from the list. */
+  reactions: Record<string, FakeReaction[]> = {};
   storage: FakeStorage = {
     originalsBytes: 0,
     renditionsBytes: 0,
@@ -389,6 +396,20 @@ export class FakeApi {
         body,
       );
     }
+    const [, reactionMethod, reactedId, reactionPath] =
+      /^(GET|PUT|DELETE) \/api\/posts\/([^/]+)\/(reactions?)$/.exec(route) ??
+      [];
+    if (reactedId !== undefined) {
+      const isList = reactionPath === 'reactions';
+      return isList === (reactionMethod === 'GET')
+        ? this.#answerReactionRoute(
+            reactionMethod!,
+            reactedId,
+            this.session,
+            body?.kind,
+          )
+        : { status: 404 };
+    }
     const [, deletedCommentId] =
       /^DELETE \/api\/comments\/([^/]+)$/.exec(route) ?? [];
     if (deletedCommentId !== undefined) {
@@ -479,10 +500,22 @@ export class FakeApi {
       : { status: 200, body: this.#show(post) };
   }
 
-  /** A post as the API answers with it: with the number of its comments. */
+  /** A post as the API answers with it: with its comments and reactions counted. */
   #show(post: FakePost): FakePost {
+    const reactions = this.reactions[post.id];
+    const counts: Record<string, number> = {};
+    for (const { kind } of reactions ?? []) {
+      counts[kind] = (counts[kind] ?? 0) + 1;
+    }
+
     return {
       ...post,
+      reactions: reactions === undefined ? post.reactions : counts,
+      myReaction:
+        reactions === undefined
+          ? post.myReaction
+          : (reactions.find(({ name }) => name === this.session?.name)?.kind ??
+            null),
       commentCount: this.comments[post.id]?.length ?? post.commentCount,
     };
   }
@@ -533,6 +566,43 @@ export class FakeApi {
     this.comments = { ...this.comments, [postId]: [...comments, comment] };
     this.#commentRequests.set(requestId, { content, comment });
     return { status: 201, body: comment };
+  }
+
+  /** `GET /api/posts/{id}/reactions`, and `PUT` and `DELETE /api/posts/{id}/reaction` (plan §5). */
+  #answerReactionRoute(
+    method: string,
+    postId: string,
+    { name }: FakeSession,
+    kind: string | undefined,
+  ): FakeAnswer {
+    const post = this.posts.find(({ id }) => id === postId);
+    if (post === undefined) {
+      return refusal(404, 'post_not_found');
+    }
+
+    const reactions = this.reactions[postId] ?? [];
+    if (method === 'GET') {
+      const ordered = REACTION_KINDS.flatMap((each) =>
+        reactions.filter((reaction) => reaction.kind === each),
+      );
+      return { status: 200, body: { reactions: ordered } };
+    }
+
+    const others = reactions.filter((reaction) => reaction.name !== name);
+    if (method === 'DELETE') {
+      this.reactions = { ...this.reactions, [postId]: others };
+      return { status: 200, body: this.#show(post) };
+    }
+
+    if (kind === undefined || REACTION_KINDS.includes(kind) === false) {
+      return refusal(400, 'reaction_unknown');
+    }
+
+    this.reactions = {
+      ...this.reactions,
+      [postId]: [...others, { name, kind }],
+    };
+    return { status: 200, body: this.#show(post) };
   }
 
   /** `DELETE /api/comments/{id}`: for its writer and the Admin only (plan §5). */
