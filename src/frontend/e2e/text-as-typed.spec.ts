@@ -187,6 +187,22 @@ test('shows "Chia sẻ" nowhere', async ({ page }) => {
   await expect(page.getByRole('article')).toBeVisible();
   await expectNoShare();
 
+  await page.goto('/timeline');
+  await tabTo(page, page.getByRole('button', { name: 'Đến tháng…' }));
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: /^Tháng/ }),
+  ).toBeVisible();
+  await expectNoShare();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await tabTo(page, page.getByRole('button', { name: 'Mở Ảnh 1' }));
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Xem bài đăng' }),
+  ).toBeVisible();
+  await expectNoShare();
+
   await page.goto('/my-photos');
   await expect(page.getByRole('img', { name: 'Ảnh 1' })).toBeVisible();
   await expectNoShare();
