@@ -24,13 +24,17 @@ export function AppShell({
     <div className="flex min-h-dvh">
       <Sidebar isAdmin={isAdmin} account={account} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-1 border-b bg-card px-2 desktop:hidden">
+        <header className="@container sticky top-0 z-10 flex h-14 items-center gap-1 border-b bg-card px-2 desktop:hidden">
           <MobileDrawer isAdmin={isAdmin} account={account} />
-          {/* A long name gives way to the brand. */}
+          {/*
+            A long name gives way to the brand. With large text on a phone, the brand takes two lines without its picture,
+            and at last the name leaves the bar: the menu has it too. The bar keeps its height, which other parts of the
+            page rely on.
+          */}
           <div className="shrink-0">
-            <Brand />
+            <Brand isNarrowing />
           </div>
-          <p className="ml-auto min-w-0 truncate pr-2 pl-3 text-sm font-medium">
+          <p className="ml-auto min-w-0 truncate pr-2 pl-3 text-sm font-medium @max-[12rem]:hidden">
             {userName}
           </p>
         </header>
