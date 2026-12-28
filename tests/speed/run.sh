@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The speed tests (SPEC-007 T7-206). See README.md. Needs Docker, Node and the frontend's packages.
+# The speed tests (SPEC-007 T7-206, T7-303). See README.md. Needs Docker, Node and the frontend's packages.
 #
 #   tests/speed/run.sh up                          build the image and fill it with invented data
 #   tests/speed/run.sh app [image]                 the same data with the current commit, or with another image
@@ -64,6 +64,8 @@ app() {
     else
         build
     fi
+    # Docker may have been restarted since "up"
+    dc up --detach --wait db >/dev/null 2>&1 || fail "the database did not start"
     start_app
     printf 'Ready at %s: ' "$URL"
     curl --silent --fail "$URL/version.json"
@@ -119,7 +121,7 @@ measure() {
             (SELECT id FROM photos ORDER BY random() LIMIT 100) AS sample")"
     fi
     FM_SPEED_URL="$URL" FM_SPEED_TOKEN="$(cat "$STATE/token")" FM_SPEED_SAMPLE="$sample" \
-        node tests/speed/measure-home.mjs "$@"
+        node tests/speed/measure.mjs "$@"
 }
 
 # Only what belongs to this project: never "docker system prune"

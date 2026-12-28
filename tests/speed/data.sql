@@ -19,17 +19,17 @@ BEGIN
     END IF;
 END $$;
 
--- Post 1 is the newest. The first five have fixed numbers of photos, so that the layouts of the first screens are
--- always the same. After them a pattern of 20 numbers repeats, with 6 photos on average, and the last 15 posts make
--- the total exactly 30,000.
+-- Post 1 is the newest: yesterday at 21:00 in Vietnam, whenever this runs, and the first five have fixed numbers of
+-- photos. The first screens of Home and of the timeline are then always the same. After them a pattern of 20 numbers
+-- repeats, with 6 photos on average, and the last 15 posts make the total exactly 30,000.
 CREATE TEMP TABLE new_posts ON COMMIT DROP AS
 SELECT
     n,
-    gen_random_uuid() AS id,
+    -- As the application makes them, by the time of posting: they order the posts of one day in the timeline
+    uuidv7(created_at - clock_timestamp()) AS id,
     ('00000000-0000-7000-8000-'
         || lpad((CASE WHEN n = 1 THEN 1 ELSE 1 + (n * 13) % 49 END)::text, 12, '0'))::uuid AS author_id,
-    -- Three years from end to end
-    date_trunc('second', now()) - interval '1 hour' - (n - 1) * interval '18921 seconds' AS created_at,
+    created_at,
     CASE
         WHEN n <= 5 THEN (ARRAY[3, 1, 5, 2, 20])[n]
         WHEN n = 5000 THEN 5
@@ -37,7 +37,12 @@ SELECT
         ELSE (ARRAY[1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 8, 9, 9, 10, 12, 20])
             [1 + (n * 7) % 20]
     END AS photo_count
-FROM generate_series(1, 5000) AS n;
+FROM generate_series(1, 5000) AS n
+CROSS JOIN LATERAL (
+    -- Three years from end to end
+    SELECT ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 1 + time '21:00') AT TIME ZONE 'Asia/Ho_Chi_Minh'
+        - (n - 1) * interval '18921 seconds'
+) AS posted(created_at);
 
 INSERT INTO posts (id, author_id, request_id, created_at, post_date, caption, edited_at)
 SELECT

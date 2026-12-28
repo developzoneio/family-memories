@@ -7,13 +7,20 @@ import {
   type FocusEvent,
   type RefObject,
   useCallback,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { rowHeightOf, tileSizeOf } from './timeline-layout';
-import { buildRows, type DayGroup } from './timeline-rows';
+import {
+  findSamePlace,
+  type Layout,
+  placeRows,
+  tileSizeOf,
+} from './timeline-layout';
+import type { DayGroup } from './timeline-rows';
 import { TimelineRow } from './TimelineRow';
 import { useListMetrics } from './use-list-metrics';
 
@@ -44,14 +51,7 @@ export function TimelineRows({
   const { metrics, probe } = useListMetrics(listRef);
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   // The height goes with the row, so that the virtualizer is told when either changes
-  const rows = useMemo(
-    () =>
-      buildRows(groups, metrics.columns).map((row) => ({
-        row,
-        height: rowHeightOf(row, metrics),
-      })),
-    [groups, metrics],
-  );
+  const rows = useMemo(() => placeRows(groups, metrics), [groups, metrics]);
   const tile = tileSizeOf(metrics);
 
   // The row that has the focus, or that the viewer came from, must stay: the focus would be lost with it
@@ -88,6 +88,25 @@ export function TimelineRows({
     // The first render already has the rows of the first screen
     initialRect: { width: window.innerWidth, height: window.innerHeight },
   });
+
+  // Another width or size of text gives rows of another shape, and the person stays at the photo they were at
+  const shown = useRef<Layout | null>(null);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = { rows, metrics };
+    if (
+      before === null ||
+      (before.metrics.width === metrics.width &&
+        before.metrics.rem === metrics.rem)
+    ) {
+      return;
+    }
+
+    const place = findSamePlace(before, { rows, metrics }, window.scrollY);
+    if (place !== null) {
+      window.scrollTo(0, place);
+    }
+  }, [rows, metrics]);
 
   function rememberFocus(event: FocusEvent) {
     const target = event.target as HTMLElement;

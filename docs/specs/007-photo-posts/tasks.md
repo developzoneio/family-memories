@@ -2,9 +2,9 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source:** [plan.md](plan.md) v1.0.0 and [spec.md](spec.md) v1.0.0  
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-20 (stated in session, tracking issue #153); Gate C exit  
-> **Version:** 1.0.0  
-> **Last updated:** 2026-12-20
+> **Status:** **Approved v1.1.0** — project maintainer, 2026-12-28 (stated in session); v1.0.0 approved 2026-12-20 (tracking issue #153), Gate C exit  
+> **Version:** 1.1.0  
+> **Last updated:** 2026-12-28
 
 ## 1. How to use this document
 
@@ -31,6 +31,7 @@ tasks](../001-project-foundation/tasks.md) §1 apply (size, test first, change c
 | 3 — Timeline (#150) | T7-301 … T7-303 | Slice 2 | One |
 | 4 — Comments and reactions (#151) | T7-401 … T7-404 | Slice 2 | T7-401 and T7-402; T7-403 and T7-404 |
 | Acceptance (#152) | T7-501 … T7-505 | Slices 3 and 4 | T7-501; fixes from T7-502; T7-505 |
+| Performance (after the first release) | T7-601 … T7-603 | T7-504 | Decided then |
 
 Slices 3 and 4 do not depend on each other. The issue of a slice is closed by its last pull request.
 
@@ -163,14 +164,12 @@ Slices 3 and 4 do not depend on each other. The issue of a slice is closed by it
   timeline and going to the post and back.
 - **Traces:** FR-704, FR-706, FR-711, FR-719 · plan §7, DEC-709
 
-### T7-303 — Browser tests and speed of the timeline
+### T7-303 — Browser tests of the timeline
 
-- **Files:** `src/frontend/e2e/`, the measurement of T7-206
-- **Do:** the browser tests at the three widths and by keyboard; the measurement of the timeline, under the same
-  conditions as Home.
-- **Done when:** the tests pass in CI; the first photos show within 2 seconds, and scrolling through three years has no
-  pause over 200 ms. If not, the rule of T7-206 applies.
-- **Traces:** FR-711, NFR-701, NFR-707 · plan §9
+- **Files:** `src/frontend/e2e/`
+- **Do:** the browser tests at the three widths and by keyboard. Its speed is measured after the first release (§8).
+- **Done when:** the tests pass in CI.
+- **Traces:** FR-711, NFR-707 · plan §9
 
 ## 6. Slice 4 — Comments and reactions
 
@@ -203,9 +202,9 @@ Slices 3 and 4 do not depend on each other. The issue of a slice is closed by it
 
 - **Files:** `src/frontend/e2e/`
 - **Do:** with a simulated API at the three widths and by keyboard only.
-- **Done when:** they pass in CI, also with HTML, script and right-to-left characters in comments. Home is measured
-  again as in T7-206, because every card now shows more.
-- **Traces:** FR-712 … FR-714, NFR-701, NFR-702, NFR-707 · plan §9
+- **Done when:** they pass in CI, also with HTML, script and right-to-left characters in comments. Home, whose cards now
+  show more, is measured again after the first release (T7-603).
+- **Traces:** FR-712 … FR-714, NFR-702, NFR-707 · plan §9
 
 ## 7. Acceptance
 
@@ -247,11 +246,52 @@ Slices 3 and 4 do not depend on each other. The issue of a slice is closed by it
 ### T7-505 — Verification report
 
 - **Who:** A writes, M confirms AT-726 · **Depends on:** T7-504 · **Files:** `verification.md` (new), register, indexes
-- **Done when:** AT-701 … AT-726 each have a result with evidence. AT-726 says whether SPEC-006 AT-608 has passed. Until
-  it has, the register says that Milestone 5 is complete but real photos must wait.
+- **Done when:** AT-701 … AT-726 each have a result with evidence. AT-720 has the result of T7-206 for Home without
+  comments and reactions; the rest of it stays open until T7-603 and is reported as such. AT-726 says whether SPEC-006
+  AT-608 has passed. Until it has, the register says that Milestone 5 is complete but real photos must wait.
 - **Traces:** AT-701 … AT-726, NFR-705, NFR-706
 
-## 8. Traceability
+## 8. Performance, after the first release
+
+Decided by the maintainer on 2026-12-28, so that the first release does not wait for it. NFR-701 stays the goal. Until
+T7-603, nobody claims that the timeline meets it, or Home with comments and reactions (plan R-710).
+
+**Known from trial runs, not final** (a busy computer, one to three runs each, `tests/speed`):
+
+- **Opening the timeline** took 2.4 seconds: 41 photos are asked for at once, although 11 are on the screen. In an
+  earlier version of the page, holding back those below the screen until the first ones had loaded took 0.8 to 1 second
+  off.
+- **Scrolling the timeline** past 400 posts had a longest gap of 317 ms, and photos came 25 seconds after the stop: those
+  that were passed are still loaded. The earlier version cancelled photos that left the page before they had loaded. It
+  had a gap of about 150 ms, and photos after about 1.5 seconds.
+- **The tool causes much of the pauses itself.** The same scroll had gaps of 247 to 427 ms while the browser's DevTools
+  watched the network, and 77 to 184 ms without. Limiting the connection uses that same part of DevTools.
+- T7-206 used the same tool, so some of the pauses behind DEC-712 may come from it too. This was not checked.
+
+### T7-601 — A tool that does not slow the page
+
+- **Files:** `tests/speed/`
+- **Do:** limit the connection to 10 Mbit/s without the DevTools watching the network, for example outside the browser.
+- **Done when:** the same scroll with and without the limit shows that the tool adds no pauses, and `measure check`,
+  `--delay-photos` and `--block` still show in the numbers.
+- **Traces:** NFR-701 · plan §9
+
+### T7-602 — Trial and design of the timeline's speed
+
+- **Do:** three years of scrolling, at 10 Mbit/s and with a fast connection, with loaded photos dropped, the last 600
+  kept, and all kept; opening, with the photos below the screen held back; photos that leave unfinished cancelled.
+- **Done when:** the maintainer has approved the numbers and a new decision in the plan. Nothing is built before.
+- **Traces:** NFR-701 · plan DEC-709, DEC-711
+
+### T7-603 — Build it and measure
+
+- **Do:** what T7-602 decided, with a test first. Then the final measurement, under the conditions of T7-206: the
+  timeline, and Home with comments and reactions on every card.
+- **Done when:** on both pages the first photos show within 2 seconds; scrolling through 500 posts and through three
+  years has no pause over 200 ms; the slowest of five runs counts. If not, the rule of T7-206 applies.
+- **Traces:** NFR-701 · plan §9
+
+## 9. Traceability
 
 | Acceptance test | Tasks that provide the evidence |
 |---|---|
@@ -274,7 +314,7 @@ Slices 3 and 4 do not depend on each other. The issue of a slice is closed by it
 | AT-717 | T7-104, T7-105, T7-401, T7-402 |
 | AT-718 | T7-501 |
 | AT-719 | T7-205, T7-302 |
-| AT-720 | T7-206, T7-303, T7-404 |
+| AT-720 | T7-206, T7-603 |
 | AT-721 | T7-205, T7-404 |
 | AT-722 | T7-103, T7-203, T7-401, T7-402, T7-403 |
 | AT-723 | T7-103, T7-401, T7-503; every slice: secret scan in CI |
@@ -282,9 +322,10 @@ Slices 3 and 4 do not depend on each other. The issue of a slice is closed by it
 | AT-725 | T7-102, T7-502 |
 | AT-726 | T7-505 |
 
-## 9. Change history
+## 10. Change history
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-20 | 0.1.0 | First draft from plan v1.0.0: 23 tasks in four slices and acceptance. |
 | 2026-12-20 | 1.0.0 | **Approved** by the project maintainer, with no change to the tasks. Issues #148 … #153 created. |
+| 2026-12-28 | 1.1.0 | **Decided** by the project maintainer: speed is measured and improved after the first release (§8, T7-601 … T7-603), for the timeline (out of T7-303) and for Home with comments and reactions (out of T7-404). |

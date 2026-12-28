@@ -101,6 +101,22 @@ describe('the photo viewer', () => {
     expect(historyIndex()).toBe(before);
   });
 
+  it('leaves the page behind it where it is', async () => {
+    const { user } = openPage();
+    await screen.findByRole('button', { name: 'Mở Ảnh 2' });
+    // Just after the page has opened, the router may still restore the place of the page itself
+    const scrolledAt: unknown[] = [];
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {
+      scrolledAt.push(historyIndex());
+    });
+    const page = historyIndex();
+    await openSecond(user);
+
+    // A new entry in the history would otherwise begin at the top of the page
+    expect(historyIndex()).not.toBe(page);
+    expect(scrolledAt).not.toContain(historyIndex());
+  });
+
   it.each(['Escape', 'Đóng'])(
     'closes with %s, returns focus and leaves no history entry',
     async (how) => {
