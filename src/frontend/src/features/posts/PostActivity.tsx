@@ -57,11 +57,13 @@ export function PostActivity({
 
   return (
     <div className="space-y-3">
+      {/* On a phone without icons, so that both fit on one line whatever was chosen, and the post keeps its height */}
       <div className="flex flex-wrap gap-2">
         <Button
           ref={reactionButton}
           type="button"
           variant="outline"
+          className="max-tablet:px-3"
           aria-expanded={isChoosing}
           aria-controls={isChoosing ? choicesId : undefined}
           aria-label={
@@ -73,7 +75,7 @@ export function PostActivity({
         >
           {own === null ? (
             <>
-              <SmilePlusIcon aria-hidden="true" />
+              <SmilePlusIcon aria-hidden="true" className="max-tablet:hidden" />
               {t('reactions.react')}
             </>
           ) : (
@@ -87,11 +89,12 @@ export function PostActivity({
           ref={commentsButton}
           type="button"
           variant="outline"
+          className="max-tablet:px-3"
           aria-expanded={hasComments}
           aria-controls={hasComments ? commentsId : undefined}
           onClick={() => setHasComments((before) => before === false)}
         >
-          <MessageCircleIcon aria-hidden="true" />
+          <MessageCircleIcon aria-hidden="true" className="max-tablet:hidden" />
           {post.commentCount === 0
             ? t('comments.title')
             : t('comments.titleWithCount', { count: post.commentCount })}
