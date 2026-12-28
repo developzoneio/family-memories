@@ -83,6 +83,15 @@ export async function expectNoHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/** The size of text that a person has chosen in their browser. Goes before the page is opened. */
+export async function setTextSize(page: Page, percent: number) {
+  await page.addInitScript((size) => {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = `${size}%`;
+    });
+  }, percent);
+}
+
 /** Every control is at least 44 px high (VIS-11) and lies inside the screen. */
 export async function expectUsableControls(page: Page, area: Locator) {
   await expect(area).toBeVisible();

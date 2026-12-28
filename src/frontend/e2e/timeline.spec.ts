@@ -12,6 +12,7 @@ import {
   serveRenditions,
   simulateApi,
   tabTo,
+  setTextSize,
 } from './simulated-api';
 
 // The list, whose rows lie at calculated places
@@ -296,11 +297,7 @@ test('reaches every photo by keyboard, one after the other', async ({
 });
 
 test('fits at 200 % text', async ({ page }) => {
-  await page.addInitScript(() => {
-    document.addEventListener('DOMContentLoaded', () => {
-      document.documentElement.style.fontSize = '200%';
-    });
-  });
+  await setTextSize(page, 200);
   // The longest day there is, with a photo in progress and a failed one
   const [done] = photos('wide', 1);
   await openTimeline(page, [
@@ -317,15 +314,7 @@ test('fits at 200 % text', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Chủ Nhật, 22 tháng 12' }),
   ).toBeVisible();
-  // Only the page itself: the bar above it is the same on every page
-  const isInside = await page
-    .getByRole('main')
-    .evaluate((main) =>
-      [...main.querySelectorAll('*')].every(
-        (each) => each.getBoundingClientRect().right <= window.innerWidth,
-      ),
-    );
-  expect(isInside).toBe(true);
+  await expectNoHorizontalOverflow(page);
 
   // The text itself, because text that sticks out at the top does not count as scrolling
   const cutOff = await page.locator(LIST).evaluate((list) =>

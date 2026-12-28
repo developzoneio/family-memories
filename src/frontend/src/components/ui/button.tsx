@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-base font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-control text-base font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -15,10 +15,10 @@ const buttonVariants = cva(
           'bg-destructive text-primary-foreground hover:bg-destructive/90',
         ghost: 'text-foreground hover:bg-muted',
       },
-      // Every size is at least 44 px high (VIS-11).
+      // Every size is at least 44 px high (VIS-11), and higher when large text needs a second line.
       size: {
-        default: 'h-11 px-4',
-        lg: 'h-14 px-6 text-lg',
+        default: 'min-h-11 px-4 py-1',
+        lg: 'min-h-14 px-6 py-1 text-lg',
         icon: 'size-11',
       },
     },
