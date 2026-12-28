@@ -419,6 +419,9 @@ test.describe('with many posts', () => {
           width: 4000,
           height: 3000,
         })),
+        commentCount: index % 4,
+        // Every other post has a line with the numbers of its reactions
+        reactions: index % 2 === 0 ? {} : { heart: 2, laugh: 1 },
       }),
     );
   }

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import {
   ADMIN,
+  fakeComment,
   fakePost,
   type FakeSession,
   MEMBER,
@@ -128,9 +129,62 @@ test('shows names and captions of others as they are', async ({ page }) => {
   await expectNothingRan(page, problems);
 });
 
+test('shows comments, and who reacted, as they are', async ({ page }) => {
+  const { api, problems } = await open(page);
+  api.posts = [fakePost({ id: 'trip' })];
+  api.comments = {
+    trip: AUTHORS.map((author, index) =>
+      fakeComment({ id: `comment-${index + 1}`, author, text: CAPTION }),
+    ),
+  };
+  api.reactions = {
+    trip: AUTHORS.map((name) => ({ name, kind: 'heart' })),
+  };
+  await page.goto('/posts/trip');
+  const card = page.getByRole('article');
+  const comments = card
+    .getByRole('region', { name: 'Bình luận' })
+    .getByRole('listitem');
+  await expect(comments).toHaveCount(2);
+
+  // One more, typed by the person
+  const field = card.getByRole('textbox', { name: 'Viết bình luận' });
+  await tabTo(page, field);
+  await page.keyboard.type(CAPTION);
+  await tabTo(page, card.getByRole('button', { name: 'Gửi' }));
+  await page.keyboard.press('Enter');
+  await expect(comments).toHaveCount(3);
+  expect(api.comments.trip?.at(-1)?.text).toBe(CAPTION);
+
+  for (const [index, author] of [...AUTHORS, MEMBER.name].entries()) {
+    const comment = comments.nth(index);
+    expect(await comment.locator('bdi').textContent()).toBe(author);
+    expect(await comment.locator('[data-slot="text"]').textContent()).toBe(
+      CAPTION,
+    );
+    await expect(comment.locator('a, img, script, b')).toHaveCount(0);
+  }
+
+  const who = card.getByRole('button', { name: /^Xem ai/ });
+  await tabTo(page, who);
+  await page.keyboard.press('Enter');
+  const people = page
+    .getByRole('dialog', { name: 'Cảm xúc của cả nhà' })
+    .getByRole('listitem');
+  await expect(people).toHaveCount(2);
+  for (const [index, author] of AUTHORS.entries()) {
+    expect(await people.nth(index).textContent()).toBe(author);
+    await expect(people.nth(index).locator('script, b')).toHaveCount(0);
+  }
+
+  await expectNothingRan(page, problems);
+});
+
 test('shows "Chia sẻ" nowhere', async ({ page }) => {
   const { api } = await open(page);
   api.posts = [fakePost({ canEdit: true, canDelete: true })];
+  api.comments = { 'post-1': [fakeComment({ canDelete: true })] };
+  api.reactions = { 'post-1': [{ name: 'Cô Thử', kind: 'heart' }] };
   api.photos = [{ id: 'free', state: 'Ready', width: 1, height: 1 }];
 
   // The whole document, with names of controls, tooltips and what lies over the page
@@ -184,8 +238,20 @@ test('shows "Chia sẻ" nowhere', async ({ page }) => {
   await expectNoShare();
 
   await page.goto('/posts/post-1');
-  await expect(page.getByRole('article')).toBeVisible();
+  await expect(page.getByText('Ảnh đẹp quá')).toBeVisible();
+  await tabTo(
+    page,
+    page.getByRole('button', { name: 'Bày tỏ cảm xúc', exact: true }),
+  );
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('group')).toBeVisible();
   await expectNoShare();
+  await tabTo(page, page.getByRole('button', { name: /^Xem ai/ }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog').getByText('Cô Thử')).toBeVisible();
+  await expectNoShare();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
 
   await page.goto('/timeline');
   await tabTo(page, page.getByRole('button', { name: 'Đến tháng…' }));
