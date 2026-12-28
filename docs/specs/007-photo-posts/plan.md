@@ -2,9 +2,9 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.4.0** — project maintainer, 2026-12-25 (stated in session)  
-> **Version:** 1.4.0  
-> **Last updated:** 2026-12-25
+> **Status:** **Approved v1.4.1** — project maintainer, 2026-12-28 (stated in session)  
+> **Version:** 1.4.1  
+> **Last updated:** 2026-12-28
 
 ## 1. How it works
 
@@ -257,7 +257,8 @@ photos, names and texts are invented.
   5,000 posts and 30,000 photos made by a test script that is not in the image. Chromium is limited to 10 Mbit/s and a
   four times slower processor. Measured from opening the address, with an empty cache, to the first posts with their
   visible photos. Scrolling through 500 posts and through three years of the timeline is recorded: no pause over 200 ms,
-  and no empty place on the screen (DEC-712).
+  and no empty place on the screen (DEC-712). The timeline, and Home with comments and reactions, are measured after the
+  first release (tasks §8).
 - **On a phone (AT-724):** after the release, the maintainer makes a post from an iPhone and an Android phone, with
   invented photos, and deletes it.
 
@@ -303,6 +304,7 @@ photos, names and texts are invented.
 | R-707 | The Admin deletes many photos of a revoked person, and the next backup stops because so many copies would move (SPEC-005 §8) | Intended. The message of the backup says what to do |
 | R-708 | With DEC-712, "find in page" of the browser and a screen reader reach only the posts near the screen | Accepted: it comes with the method. The others come as the page moves, by keyboard too |
 | R-709 | Safari may not hold the place when a post above is higher than estimated | The height is known after the post was shown once, and the estimate is close otherwise (a browser test allows 60 px). The phone test of AT-724 includes scrolling up |
+| R-710 | The first release has a timeline, and a Home with comments and reactions, whose speed is not known to meet NFR-701 with three years of photos | Accepted by the maintainer on 2026-12-28. A new site has few photos. T7-601 … T7-603 follow the release |
 
 ## 12. Change control
 
@@ -317,3 +319,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 | 2026-12-24 | 1.2.0 | **Approved** by the project maintainer (T7-206, #149): a photo that fills the card also offers the middle rendition (§7, R-701; SPEC-005 v1.2.0), because DEC-711 alone did not meet NFR-701 every time. |
 | 2026-12-25 | 1.3.0 | **Approved** by the project maintainer (T7-206, #149): DEC-712, R-708 and R-709, because scrolling Home missed NFR-701 in 4 of 10 runs. |
 | 2026-12-25 | 1.4.0 | **Approved** by the project maintainer (T7-302, #150): four choices for the timeline page (§7): the viewer goes through the photos of one day, "Đến tháng…" is a dialog, the two buttons stay in a bar at the top, and a failed photo links to its post. |
+| 2026-12-28 | 1.4.1 | **Decided** by the project maintainer: the speed of the timeline, and of Home with comments and reactions, follows the first release (§9, R-710; tasks v1.1.0). |

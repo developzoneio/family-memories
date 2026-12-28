@@ -1,8 +1,8 @@
 # Speed tests
 
 How fast the app is with three years of photos (SPEC-007 NFR-701, AT-720; plan §9). Run by hand on the development
-computer, not in CI. Home was measured in T7-206, and is measured again in T7-404 (comments and reactions). The timeline
-is measured after the first release (T7-601 … T7-603).
+computer, not in CI. Home was measured in T7-206. The timeline, and Home with comments and reactions, are measured after
+the first release (T7-601 … T7-603).
 
 ## Needs
 
