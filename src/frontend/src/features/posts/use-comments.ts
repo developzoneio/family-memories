@@ -6,7 +6,7 @@ import {
 
 import { type Comment, listComments } from '@/api/comments';
 
-import { setCommentCount } from './post-cache';
+import { cancelPostQuestions, setCommentCount } from './post-cache';
 
 function commentsKey(postId: string) {
   return ['posts', 'comments', postId] as const;
@@ -35,7 +35,10 @@ export async function changeComments(
   change: (comments: Comment[]) => Comment[],
 ) {
   const queryKey = commentsKey(postId);
-  await queryClient.cancelQueries({ queryKey });
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey }),
+    cancelPostQuestions(queryClient, postId),
+  ]);
   const before = queryClient.getQueryData<Comment[]>(queryKey);
   if (before !== undefined) {
     const after = change(before);

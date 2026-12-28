@@ -115,7 +115,7 @@ export const PostCard = memo(function PostCard({
       />
       <PostActivity
         post={post}
-        startsOpen={startsWithComments}
+        startsWithComments={startsWithComments}
         onPostGone={() => remove('gone')}
       />
       {dialog === 'edit' && (

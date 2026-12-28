@@ -245,7 +245,7 @@ describe('reacting to a post', () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
 
-    expect(await findToggle('Thích')).toBeInTheDocument();
+    // At once: the next question, 3 seconds later, would repair it
     expect(counts()).toBe('Thích 1');
   }, 10_000);
 

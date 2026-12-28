@@ -65,8 +65,9 @@ export function heightOf(post: Post) {
   return size?.width === width ? size.height : estimateHeight(post);
 }
 
-function estimateHeight({ caption, photos }: Post) {
+function estimateHeight({ caption, photos, reactions }: Post) {
   const inside = width - FRAME;
+  const hasReactions = Object.values(reactions).some((count) => count > 0);
   const rows = ROWS[Math.min(photos.length, MAX_TILES)] ?? [];
   const tiles = rows.map(
     ([count, ratio]) => (inside - (count - 1) * TILE_GAP) / count / ratio,
@@ -81,7 +82,9 @@ function estimateHeight({ caption, photos }: Post) {
       estimateCaption(caption, inside) +
       photosHeight +
       GAP +
-      ACTIVITY,
+      ACTIVITY +
+      // The numbers of the reactions have a line of their own
+      (hasReactions ? GAP + ACTIVITY : 0),
   );
 }
 

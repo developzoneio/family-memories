@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getPost, isPostGone, type Post } from '@/api/posts';
 
-import { removePost, replacePost } from './post-cache';
+import { liveKey, removePost, replacePost } from './post-cache';
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -17,7 +17,7 @@ export function useLivePost(post: Post) {
   );
 
   useQuery({
-    queryKey: ['posts', 'live', post.id],
+    queryKey: liveKey(post.id),
     queryFn: async ({ signal }) => {
       try {
         const fresh = await getPost(post.id, signal);
