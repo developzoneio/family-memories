@@ -159,6 +159,8 @@ export function Composer({ onFinished, onCancel }: ComposerProps) {
           <Input
             id={dateId}
             type="date"
+            // The button that had the focus has just gone
+            autoFocus
             max={vietnamToday()}
             value={draft.date ?? ''}
             onChange={(event) =>

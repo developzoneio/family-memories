@@ -146,6 +146,39 @@ test('makes a post by keyboard, and its photos appear when they are ready', asyn
   expect([...body.photoIds].sort()).toEqual(['uploaded-1', 'uploaded-2']);
 });
 
+test('closes the viewer with a Back in the moment it opens', async ({
+  page,
+}) => {
+  await openHome(page, [fakePost({ id: 'trip', photos: photos(3) })]);
+  const tile = page.getByRole('button', { name: 'Mở Ảnh 1' });
+  const viewer = page.getByRole('dialog', { name: 'Trình xem ảnh' });
+  // The first time also loads the viewer
+  await tile.click();
+  await expect(viewer.getByText('1 / 3')).toBeVisible();
+  await page.goBack();
+  await expect(viewer).toBeHidden();
+
+  await page.evaluate(() => {
+    const push = history.pushState.bind(history);
+    history.pushState = (...entry) => {
+      history.pushState = push;
+      push(...entry);
+      history.back();
+    };
+  });
+  // Not `click()`, which would wait for the page to come to rest
+  await tile.dispatchEvent('click');
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.ariaLabel))
+    .toBe('Mở Ảnh 1');
+  await expect(viewer).toBeHidden();
+  await expect(page).toHaveURL('/');
+
+  // And it opens again
+  await tile.click();
+  await expect(viewer.getByText('1 / 3')).toBeVisible();
+});
+
 test('views a post and its photos by keyboard', async ({ page }) => {
   await openHome(page, [fakePost({ id: 'trip', photos: photos(3) })]);
   const main = page.getByRole('main');

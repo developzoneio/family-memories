@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FakeApi, MEMBER } from '@/test/fake-api';
@@ -73,6 +79,38 @@ describe('the photo viewer', () => {
     await user.keyboard('{ArrowLeft}');
     expect(within(viewer).getByText('1 / 3')).toBeInTheDocument();
   });
+
+  it.each([
+    { state: 'Failed', count: 3, change: 'changes something else' },
+    { state: 'Ready', count: 4, change: 'has one more photo before it' },
+  ] as const)(
+    'stays at the shown photo when the page behind it $change',
+    async ({ state, count }) => {
+      const { api, user, queryClient } = openPage();
+      const { viewer } = await openSecond(user);
+      await user.keyboard('{ArrowRight}');
+      expect(await within(viewer).findByText('3 / 3')).toBeInTheDocument();
+
+      api.photos = api.photos.map((photo) =>
+        photo.id === 'pending'
+          ? { ...photo, state, width: 400, height: 300 }
+          : photo,
+      );
+      await act(() => queryClient.invalidateQueries());
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Đang xử lý', { selector: 'main *' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(
+        await within(viewer).findByText(`${count} / ${count}`),
+      ).toBeInTheDocument();
+      expect(
+        within(viewer).getByRole('img', { name: 'Ảnh 4' }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it('zooms in and out', async () => {
     const { user } = openPage();

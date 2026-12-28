@@ -111,6 +111,15 @@ describe('the composer', () => {
     expect(chosenPhotos()).toHaveLength(0);
   });
 
+  it('moves the focus to the date after "Đổi ngày"', async () => {
+    const { user } = await openHome();
+    screen.getByRole('button', { name: 'Đổi ngày' }).focus();
+    await user.keyboard('{Enter}');
+
+    // The button has gone, and the focus would go with it
+    expect(screen.getByLabelText('Ngày của bài đăng')).toHaveFocus();
+  });
+
   it('sends no date when none was chosen, and offers no day after today', async () => {
     const { api, user } = await openHome();
 
