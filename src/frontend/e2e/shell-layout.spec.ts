@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { ADMIN, MEMBER } from '../src/test/fake-api';
-import { expectNoHorizontalOverflow, simulateApi } from './simulated-api';
+import { ADMIN, fakePost, MEMBER } from '../src/test/fake-api';
+import {
+  expectNoHorizontalOverflow,
+  serveRenditions,
+  simulateApi,
+  setTextSize,
+} from './simulated-api';
 
 const NAV_ITEMS = ['Trang chủ', 'Ảnh của tôi', 'Album', 'Dòng thời gian'];
 
@@ -139,3 +144,46 @@ test('sends an unknown address to the home page', async ({ page }) => {
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+const PAGES = [
+  { address: '/', title: 'Bài đăng của cả nhà' },
+  { address: '/my-photos', title: 'Ảnh của tôi' },
+  { address: '/timeline', title: 'Dòng thời gian' },
+  { address: '/posts/trip', title: 'Bài đăng' },
+  { address: '/admin', title: 'Thành viên' },
+];
+
+for (const percent of [150, 200]) {
+  test(`fits on every page at ${percent} % text`, async ({
+    page,
+  }, testInfo) => {
+    await setTextSize(page, percent);
+    const api = await simulateApi(page);
+    await serveRenditions(page);
+    api.session = ADMIN;
+    api.photos = [{ id: 'mine', state: 'Ready', width: 4000, height: 3000 }];
+    api.posts = [fakePost({ id: 'trip', canEdit: true, canDelete: true })];
+
+    for (const { address, title } of PAGES) {
+      await page.goto(address);
+      await expect(
+        page.getByRole('heading', { level: 1, name: title, exact: true }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByText('Family Memories', { exact: true })
+          .locator('visible=true'),
+      ).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalOverflow(page);
+    }
+
+    if (testInfo.project.name === 'desktop-1280') return;
+    // Where the bar has no room for the name of the person, the menu shows it
+    await page.getByRole('button', { name: 'Mở menu' }).click();
+    const name = page
+      .getByRole('dialog')
+      .getByText(ADMIN.name, { exact: true });
+    await name.scrollIntoViewIfNeeded();
+    await expect(name).toBeInViewport({ ratio: 1 });
+  });
+}
