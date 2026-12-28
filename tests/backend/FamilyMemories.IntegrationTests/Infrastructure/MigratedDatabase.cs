@@ -23,7 +23,10 @@ public sealed class MigratedDatabase(SharedDatabaseFixture shared) : IAsyncLifet
 
     public ValueTask DisposeAsync()
     {
-        // The container is disposed with everything in it
+        // The container is disposed with everything in it. Until then, idle connections of finished test classes would add
+        // up to more than PostgreSQL accepts.
+        using var connection = new NpgsqlConnection(ConnectionString);
+        NpgsqlConnection.ClearPool(connection);
         return ValueTask.CompletedTask;
     }
 
