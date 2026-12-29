@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import { ADMIN, fakePost, MEMBER } from '../src/test/fake-api';
 import {
@@ -185,5 +185,64 @@ for (const percent of [150, 200]) {
       .getByText(ADMIN.name, { exact: true });
     await name.scrollIntoViewIfNeeded();
     await expect(name).toBeInViewport({ ratio: 1 });
+  });
+}
+
+/** The words and labels of a navigation that stick out of their own entry, or that the screen cuts off. */
+async function findWordsOutside(navigation: Locator) {
+  return navigation.getByRole('listitem').evaluateAll((entries) =>
+    entries.flatMap((entry) => {
+      const own = entry.getBoundingClientRect();
+
+      return [...entry.querySelectorAll('span:not(:has(span))')]
+        .filter((label) => {
+          const words = document.createRange();
+          words.selectNodeContents(label);
+
+          return [label, words].some((part) => {
+            const { left, right } = part.getBoundingClientRect();
+
+            // Half a pixel for rounding
+            return (
+              left < Math.max(own.left, 0) - 0.5 ||
+              right > Math.min(own.right, window.innerWidth) + 0.5
+            );
+          });
+        })
+        .map((label) => label.textContent);
+    }),
+  );
+}
+
+for (const { width, percent } of [
+  { width: 320, percent: 150 },
+  { width: 320, percent: 200 },
+  { width: 360, percent: 150 },
+  { width: 360, percent: 200 },
+  { width: 414, percent: 200 },
+]) {
+  test(`keeps the words of the navigation in their entries at ${width} px and ${percent} % text`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-360', 'Mobile class only');
+    await page.setViewportSize({ width, height: 640 });
+    await setTextSize(page, percent);
+
+    for (const session of [MEMBER, ADMIN]) {
+      const api = await simulateApi(page);
+      api.session = session;
+      await page.goto('/');
+      const tabBar = page.getByRole('navigation', { name: 'Thanh điều hướng' });
+      await expect(tabBar.getByText('Sắp ra mắt')).toBeInViewport({ ratio: 1 });
+      expect.soft(await findWordsOutside(tabBar)).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: 'Mở menu' }).click();
+      const drawer = page.getByRole('dialog', { name: 'Menu điều hướng' });
+      await expect(drawer.getByText('Sắp ra mắt')).toBeVisible();
+      // Opening slides the drawer in from the side
+      await expect(drawer).toBeInViewport({ ratio: 1 });
+      expect.soft(await findWordsOutside(drawer)).toEqual([]);
+    }
   });
 }

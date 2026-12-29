@@ -13,7 +13,7 @@ export function BottomTabBar({ isAdmin }: BottomTabBarProps) {
   return (
     <nav
       aria-label={t('nav.tabs')}
-      className="sticky bottom-0 border-t bg-card pb-[env(safe-area-inset-bottom)] desktop:hidden"
+      className="@container sticky bottom-0 border-t bg-card pb-[env(safe-area-inset-bottom)] desktop:hidden"
     >
       <NavList layout="tabs" isAdmin={isAdmin} />
     </nav>
