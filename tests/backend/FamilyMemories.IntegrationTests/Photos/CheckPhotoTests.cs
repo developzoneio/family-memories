@@ -7,6 +7,7 @@ namespace FamilyMemories.IntegrationTests.Photos;
 /// <summary>
 /// The command that proves HEIC photos can be read (SPEC-005 T5-101; plan DEC-511).
 /// </summary>
+[Collection(typeof(StartedProgramCollection))]
 public sealed class CheckPhotoTests : IDisposable
 {
     private const string COMMAND = "check-photo";
