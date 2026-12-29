@@ -12,6 +12,7 @@ namespace FamilyMemories.IntegrationTests.Access;
 /// <summary>
 /// The command that creates or replaces the Admin (SPEC-004 AT-401, AT-414; plan §5).
 /// </summary>
+[Collection(typeof(StartedProgramCollection))]
 public sealed class SetAdminTests : IAsyncLifetime
 {
     private const string OTHER_USERNAME = "another-admin";
