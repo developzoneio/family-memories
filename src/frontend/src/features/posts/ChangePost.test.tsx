@@ -304,6 +304,25 @@ describe('deleting a post', () => {
     expect(screen.getByRole('article', { hidden: true })).toBeInTheDocument();
   });
 
+  it('says what happens to the photos of a revoked person for each choice', async () => {
+    const { user } = open([revokedPost()], { session: ADMIN });
+    const dialog = await openDelete(user, 'Cô Thử');
+    const kept = 'Ảnh trở về "Ảnh của tôi" của người đăng.';
+    expect(dialog).toHaveAccessibleDescription(expect.stringContaining(kept));
+
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Xóa hẳn cả ảnh' }),
+    );
+    expect(dialog).toHaveAccessibleDescription(
+      'Cả nhà sẽ không còn thấy bài đăng. Bài đăng, ảnh, bình luận và cảm xúc bị xóa hẳn, và không lấy lại được.',
+    );
+
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Giữ lại ảnh' }),
+    );
+    expect(dialog).toHaveAccessibleDescription(expect.stringContaining(kept));
+  });
+
   it.each([
     { choice: 'Giữ lại ảnh', photos: 'keep' },
     { choice: 'Xóa hẳn cả ảnh', photos: 'delete' },
@@ -346,6 +365,9 @@ describe('deleting a post', () => {
     );
     await waitFor(() =>
       expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument(),
+    );
+    expect(dialog).toHaveAccessibleDescription(
+      expect.stringContaining('Ảnh trở về "Ảnh của tôi" của người đăng.'),
     );
     await confirm(user, dialog);
     expect(await screen.findByText(DELETED)).toBeInTheDocument();

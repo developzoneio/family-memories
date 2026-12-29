@@ -2,9 +2,9 @@
 
 > **Milestone:** 5 — Photo posts and timeline, with comments and reactions  
 > **Source of truth:** [spec.md](spec.md) — SPEC-007 v1.0.0, approved 2026-12-20  
-> **Status:** **Approved v1.4.3** — project maintainer, 2026-12-28 (stated in session)  
-> **Version:** 1.4.3  
-> **Last updated:** 2026-12-28
+> **Status:** **Approved v1.4.4** — project maintainer, 2026-12-29 (stated in session)  
+> **Version:** 1.4.4  
+> **Last updated:** 2026-12-29
 
 ## 1. How it works
 
@@ -229,7 +229,7 @@ A deletion that gets 404 counts as done on the page: the repeated request found 
   | Action | Text |
   |---|---|
   | Delete a post | "Xóa bài đăng này? Cả nhà sẽ không còn thấy bài đăng. Ảnh trở về "Ảnh của tôi" của người đăng. Bình luận và cảm xúc bị xóa hẳn." |
-  | The same, by the Admin for a revoked person | Also a choice: "Giữ lại ảnh" (chosen) or "Xóa hẳn cả ảnh" |
+  | The same, by the Admin for a revoked person | Also a choice: "Giữ lại ảnh" (chosen) or "Xóa hẳn cả ảnh". With the second, the text is "Cả nhà sẽ không còn thấy bài đăng. Bài đăng, ảnh, bình luận và cảm xúc bị xóa hẳn, và không lấy lại được." |
   | Delete a posted photo | "Ảnh này đang nằm trong một bài đăng. Xóa hẳn thì ảnh cũng biến mất khỏi bài đăng, và không lấy lại được." |
   | Delete the last photo of a post | "Đây là ảnh cuối cùng của bài đăng. Xóa hẳn thì bài đăng, bình luận và cảm xúc cũng bị xóa, và không lấy lại được." |
   | Delete a comment | "Xóa bình luận này? Không lấy lại được." |
@@ -345,3 +345,4 @@ Approved on 2026-12-20. Approval authorizes `tasks.md`, but no code yet. Updated
 | 2026-12-28 | 1.4.1 | **Decided** by the project maintainer: the speed of the timeline, and of Home with comments and reactions, follows the first release (§9, R-710; tasks v1.1.0). |
 | 2026-12-28 | 1.4.2 | **Approved** by the project maintainer (T7-401 and T7-402, #151): what §5 left open for comments and reactions: their answers, a repeated request with other content, the time of a changed reaction, and the order of the locks. |
 | 2026-12-28 | 1.4.3 | **Approved** by the project maintainer (T7-403 and T7-404, #151): what §7 left open for comments and reactions on the pages: where they open, an unsent text, when comments load again, and quick taps. |
+| 2026-12-29 | 1.4.4 | **Approved** by the project maintainer (T7-503, #152): when the Admin chooses to delete the photos of a revoked person as well, the confirmation says so (§7). |

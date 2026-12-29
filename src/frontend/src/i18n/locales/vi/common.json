@@ -55,6 +55,7 @@
     },
     "deleteTitle": "Xóa bài đăng này?",
     "deleteWarning": "Cả nhà sẽ không còn thấy bài đăng. Ảnh trở về \"Ảnh của tôi\" của người đăng. Bình luận và cảm xúc bị xóa hẳn.",
+    "deleteWithPhotosWarning": "Cả nhà sẽ không còn thấy bài đăng. Bài đăng, ảnh, bình luận và cảm xúc bị xóa hẳn, và không lấy lại được.",
     "photosChoice": "Ảnh của bài đăng",
     "keepPhotos": "Giữ lại ảnh",
     "deletePhotos": "Xóa hẳn cả ảnh",

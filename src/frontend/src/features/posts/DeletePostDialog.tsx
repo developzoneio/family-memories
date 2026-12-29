@@ -30,6 +30,8 @@ export function DeletePostDialog({
   const [choice, setChoice] = useState<'keep' | 'delete'>('keep');
   // Only the Admin is told whether the author is revoked
   const canChoose = post.isAuthorRevoked === true;
+  // The author may get access again while this is open, and the photos are then kept
+  const photos = canChoose ? choice : 'keep';
   const choices = [
     { value: 'keep', label: t('posts.keepPhotos') },
     { value: 'delete', label: t('posts.deletePhotos') },
@@ -38,9 +40,13 @@ export function DeletePostDialog({
   return (
     <ConfirmDialog
       question={t('posts.deleteTitle')}
-      warning={t('posts.deleteWarning')}
+      warning={
+        photos === 'delete'
+          ? t('posts.deleteWithPhotosWarning')
+          : t('posts.deleteWarning')
+      }
       confirmLabel={t('posts.delete')}
-      action={() => deletePost(post.id, canChoose ? choice : 'keep')}
+      action={() => deletePost(post.id, photos)}
       onDone={onDeleted}
       onFailure={(error) => {
         if (getChangeProblem(error) === 'author_has_access') {
