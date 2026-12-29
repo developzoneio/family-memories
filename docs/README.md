@@ -33,6 +33,7 @@ This folder holds the Spec-Driven Development (SDD) documents for Family Memorie
 | SPEC-007 | [specs/007-photo-posts/spec.md](specs/007-photo-posts/spec.md) | Photo posts and timeline requirements |
 | SPEC-007 | [specs/007-photo-posts/plan.md](specs/007-photo-posts/plan.md) | Photo posts and timeline technical plan |
 | SPEC-007 | [specs/007-photo-posts/tasks.md](specs/007-photo-posts/tasks.md) | Photo posts and timeline implementation tasks |
+| SPEC-007 | [specs/007-photo-posts/verification.md](specs/007-photo-posts/verification.md) | Photo posts and timeline verification report |
 | SPEC-004 | [specs/004-family-access/spec.md](specs/004-family-access/spec.md) | Family access requirements |
 | SPEC-004 | [specs/004-family-access/plan.md](specs/004-family-access/plan.md) | Family access technical plan |
 | SPEC-004 | [specs/004-family-access/tasks.md](specs/004-family-access/tasks.md) | Family access implementation tasks |
