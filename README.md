@@ -31,8 +31,9 @@ docs/
 │   │   └── tasks.md                # v1.0.1, approved (issues #121 … #124)
 │   ├── 007-photo-posts/
 │   │   ├── spec.md                 # SPEC-007 v1.0.0, approved
-│   │   ├── plan.md                 # v1.0.0, approved
-│   │   └── tasks.md                # v1.0.0, approved (issues #148 … #152)
+│   │   ├── plan.md                 # v1.4.4, approved
+│   │   ├── tasks.md                # v1.1.1, approved (issues #148 … #152)
+│   │   └── verification.md         # v1.0.0, 23 of 26 passed; AT-720, AT-724, AT-726 open (#152, #180)
 │   ├── 004-family-access/
 │   │   ├── spec.md                 # SPEC-004 v1.0.0, approved
 │   │   ├── plan.md                 # v1.0.0, approved
