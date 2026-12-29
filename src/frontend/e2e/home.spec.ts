@@ -361,6 +361,62 @@ test('keeps the buttons of a failed photo inside its small tile', async ({
   expect(cutOff).toEqual([]);
 });
 
+for (const { state, text } of [
+  { state: 'Processing', text: 'Đang xử lý' },
+  { state: 'Failed', text: 'Không xử lý được ảnh này' },
+] as const) {
+  test(`shows the number of further photos beside "${text}", not on it`, async ({
+    page,
+  }) => {
+    const many = photos(20).map((photo, index) =>
+      index === 4 ? { ...photo, state } : photo,
+    );
+    await openHome(page, [ownPost({ photos: many })]);
+    const tile = findCard(page).getByRole('listitem').nth(4);
+    await expect(tile.getByText(text)).toBeVisible();
+    await expect(tile.getByText('+15')).toBeVisible();
+
+    // The texts and buttons themselves, not the boxes around them, all measured at the same moment
+    const { overlapping, cutOff } = await tile.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const boxes: { text: string; box: DOMRect }[] = [];
+      while (walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        const box = range.getBoundingClientRect();
+        boxes.push({ text: walker.currentNode.textContent ?? '', box });
+      }
+
+      return {
+        overlapping: boxes.flatMap((one, index) =>
+          boxes
+            .slice(index + 1)
+            .filter(
+              ({ box }) =>
+                box.left < one.box.right &&
+                box.right > one.box.left &&
+                box.top < one.box.bottom &&
+                box.bottom > one.box.top,
+            )
+            .map((other) => `${one.text} / ${other.text}`),
+        ),
+        cutOff: boxes
+          .filter(
+            ({ box }) =>
+              box.left < bounds.left - 1 ||
+              box.right > bounds.right + 1 ||
+              box.top < bounds.top - 1 ||
+              box.bottom > bounds.bottom + 1,
+          )
+          .map((each) => each.text),
+      };
+    });
+    expect(overlapping).toEqual([]);
+    expect(cutOff).toEqual([]);
+  });
+}
+
 test('keeps the menu on the first line of a full header', async ({ page }) => {
   const author = 'Người Thử Có Một Cái Tên Rất Dài Để Thử Chỗ Hiển Thị';
   await openHome(page, [ownPost({ author, isEdited: true })]);
