@@ -22,7 +22,7 @@ const LIST_CLASSES = {
 
 const ITEM_CLASSES = {
   rows: 'flex min-h-12 w-full items-center gap-2.5 rounded-control px-3 text-left',
-  tabs: 'flex h-full min-h-16 w-full flex-col items-center justify-start gap-1 px-1 py-2 text-center text-xs leading-tight @max-[16rem]:gap-0.5 @max-[16rem]:px-0.5 @max-[16rem]:py-0.5 @max-[16rem]:text-[min(0.75rem,6.5cqi)] @max-[16rem]:leading-tight',
+  tabs: 'flex h-full min-h-16 w-full flex-col items-center justify-start gap-1 px-1 py-2 text-center text-xs leading-tight @max-[16rem]:gap-0.5 @max-[16rem]:px-0.5 @max-[16rem]:py-0.5 @max-[16rem]:text-[min(0.75rem,6cqi)] @max-[16rem]:leading-tight',
 };
 
 // In a row, the badge goes below the name where both do not fit on one line
@@ -33,7 +33,7 @@ const PLACEHOLDER_CLASSES = {
 
 const BADGE_CLASSES = {
   rows: 'ml-auto px-1.5 py-0.5 text-xs',
-  tabs: 'shrink-0 px-1.5 text-[0.6875rem] leading-4 whitespace-nowrap @max-[16rem]:px-1 @max-[16rem]:text-[min(0.6875rem,6cqi)] @max-[16rem]:leading-tight @max-[16rem]:whitespace-normal',
+  tabs: 'shrink-0 px-1.5 text-[0.6875rem] leading-4 whitespace-nowrap @max-[16rem]:px-1 @max-[16rem]:text-[min(0.6875rem,5.5cqi)] @max-[16rem]:leading-tight @max-[16rem]:whitespace-normal',
 };
 
 export function NavList({ layout, isAdmin, onNavigate }: NavListProps) {
