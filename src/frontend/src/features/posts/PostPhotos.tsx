@@ -199,6 +199,12 @@ export function PostPhotos({
                       ? t('photos.processing')
                       : t('photos.failed')}
                   </p>
+                  {/* In a line of its own: over the tile, it would cover the text and the buttons */}
+                  {isLast && (
+                    <p className="text-lg leading-none font-bold text-foreground">
+                      {t('posts.morePhotos', { count: rest })}
+                    </p>
+                  )}
                   {photo.state === 'Failed' && post.canEdit && (
                     <Button
                       type="button"
@@ -227,7 +233,7 @@ export function PostPhotos({
                   )}
                 </div>
               )}
-              {isLast && (
+              {isLast && photo.state === 'Ready' && (
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 grid place-items-center bg-black/50 text-3xl font-bold text-white"

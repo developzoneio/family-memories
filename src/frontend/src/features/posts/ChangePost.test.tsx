@@ -366,6 +366,9 @@ describe('deleting a post', () => {
     await waitFor(() =>
       expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument(),
     );
+    expect(dialog).toHaveAccessibleDescription(
+      expect.stringContaining('Ảnh trở về "Ảnh của tôi" của người đăng.'),
+    );
     await confirm(user, dialog);
     expect(await screen.findByText(DELETED)).toBeInTheDocument();
     expect(deletions(api)).toEqual([
