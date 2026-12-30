@@ -36,9 +36,11 @@ async function openHomeAt(page: Page, moment: string) {
   return fonts;
 }
 
-/** The parts of the picture that lie under the words of the banner. */
+/** The parts of the picture that lie under the words of the banner, or almost touch them. */
 async function findPictureUnderWords(page: Page) {
   return page.getByText(GREETING).evaluate((greeting) => {
+    // In pixels, at the sides: letters are a little wider on some systems
+    const ROOM = 4;
     const banner = greeting.parentElement!;
     const lines = [greeting, banner.querySelector('h1')!].flatMap((text) => {
       const words = document.createRange();
@@ -55,8 +57,8 @@ async function findPictureUnderWords(page: Page) {
           box.width > 0 &&
           lines.some(
             (line) =>
-              line.left < box.right &&
-              line.right > box.left &&
+              line.left - ROOM < box.right &&
+              line.right + ROOM > box.left &&
               line.top < box.bottom &&
               line.bottom > box.top,
           )

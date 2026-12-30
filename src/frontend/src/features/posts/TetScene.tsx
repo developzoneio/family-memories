@@ -240,7 +240,9 @@ export function TetScene() {
         <circle cx="170" cy="18" r="2.6" />
         <circle cx="226" cy="42" r="2.6" />
         <ellipse cx="62" cy="52" rx="3" ry="2" transform="rotate(30 62 52)" />
+        {/* Too near the title on the narrowest screens */}
         <ellipse
+          className="@max-[19rem]/tet:hidden"
           cx="50"
           cy="84"
           rx="2.6"
