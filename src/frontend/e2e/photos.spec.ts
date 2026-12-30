@@ -4,6 +4,7 @@ import { ADMIN, MEMBER } from '../src/test/fake-api';
 import {
   expectNoHorizontalOverflow,
   expectUsableControls,
+  openFileChooser,
   PNG,
   serveRenditions,
   simulateApi,
@@ -32,10 +33,7 @@ test('uploads a photo by keyboard, confirms before leaving and opens the large r
     const add = main.getByRole('button', { name: 'Thêm ảnh' });
     await tabTo(page, add);
     await expect(add).toBeFocused();
-    const [chooser] = await Promise.all([
-      page.waitForEvent('filechooser', { timeout: 5000 }),
-      add.press('Space'),
-    ]);
+    const chooser = await openFileChooser(page, () => add.press('Space'));
     await chooser.setFiles({
       name: 'sample.png',
       mimeType: 'image/png',
@@ -117,10 +115,9 @@ test('stops sending when the photo disk is full, and the Admin page says why', a
   });
   await page.goto('/my-photos');
   const main = page.getByRole('main');
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 5000 }),
+  const chooser = await openFileChooser(page, () =>
     main.getByRole('button', { name: 'Thêm ảnh' }).click(),
-  ]);
+  );
   await chooser.setFiles(
     [1, 2, 3].map((number) => ({
       name: `sample-${number}.png`,
