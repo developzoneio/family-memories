@@ -1,6 +1,11 @@
 /// <reference types="node" />
 
-import { expect, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  type FileChooser,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { Buffer } from 'node:buffer';
 
 import { FakeApi } from '../src/test/fake-api';
@@ -18,6 +23,22 @@ export async function serveRenditions(page: Page) {
   );
 }
 
+/**
+ * Does what opens a file chooser, and returns the chooser.
+ * Playwright turns its hold on file choosers on without waiting for the browser. When the page is busy, a key or a
+ * click can reach it first, and then the event never comes (#183). An answer from the page means the hold is on.
+ */
+export async function openFileChooser(
+  page: Page,
+  open: () => Promise<void>,
+): Promise<FileChooser> {
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 5000 }),
+    page.evaluate(() => undefined).then(open),
+  ]);
+  return chooser;
+}
+
 /** Opens the file chooser with "Thêm ảnh" by keyboard, and chooses invented photos. */
 export async function choosePhotosByKeyboard(
   page: Page,
@@ -25,10 +46,9 @@ export async function choosePhotosByKeyboard(
   count: number,
 ) {
   await tabTo(page, area.getByRole('button', { name: 'Thêm ảnh' }));
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 5000 }),
+  const chooser = await openFileChooser(page, () =>
     page.keyboard.press('Space'),
-  ]);
+  );
   await chooser.setFiles(
     Array.from({ length: count }, (_, index) => ({
       name: `sample-${index + 1}.png`,
