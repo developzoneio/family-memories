@@ -246,3 +246,74 @@ for (const { width, percent } of [
     }
   });
 }
+
+for (const { width, percent, hasPicture } of [
+  { width: 320, percent: 100, hasPicture: true },
+  { width: 320, percent: 150, hasPicture: false },
+  { width: 320, percent: 200, hasPicture: false },
+  { width: 360, percent: 100, hasPicture: true },
+  { width: 360, percent: 150, hasPicture: false },
+  { width: 360, percent: 200, hasPicture: false },
+  { width: 414, percent: 150, hasPicture: true },
+  { width: 414, percent: 200, hasPicture: false },
+]) {
+  test(`keeps the brand in the menu clear of the close button at ${width} px and ${percent} % text`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-360', 'Mobile class only');
+    await page.setViewportSize({ width, height: 640 });
+    await setTextSize(page, percent);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Mở menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu điều hướng' });
+    // Opening slides the drawer in from the side
+    await expect(drawer).toBeInViewport({ ratio: 1 });
+
+    const close = drawer.getByRole('button', { name: 'Đóng menu' });
+    const closeBox = await close.boundingBox();
+    expect(closeBox?.width).toBeGreaterThanOrEqual(44);
+    expect(closeBox?.height).toBeGreaterThanOrEqual(44);
+
+    const button = await close.elementHandle();
+    for (const text of ['Family Memories', 'Kho ký ức gia đình']) {
+      const words = drawer.getByText(text, { exact: true });
+      await expect(words).toBeVisible();
+      const place = await words.evaluate((element, closeButton) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const menu = element
+          .closest('[role="dialog"]')
+          ?.getBoundingClientRect();
+        const cover = closeButton?.getBoundingClientRect();
+        if (menu === undefined || cover === undefined) {
+          throw new Error('The menu or its close button is missing');
+        }
+
+        const lines = [...range.getClientRects()];
+        return {
+          isInside: lines.every(
+            ({ left, right }) => left >= menu.left && right <= menu.right,
+          ),
+          isCovered: lines.some(
+            ({ left, right, top, bottom }) =>
+              left < cover.right &&
+              right > cover.left &&
+              top < cover.bottom &&
+              bottom > cover.top,
+          ),
+        };
+      }, button);
+      expect.soft(place, text).toEqual({ isInside: true, isCovered: false });
+    }
+
+    expect
+      .soft(
+        await drawer.evaluate((menu) => menu.scrollWidth - menu.clientWidth),
+      )
+      .toBeLessThanOrEqual(0);
+    // The picture goes only where the words need its room
+    await expect(drawer.locator('svg.lucide-users-round')).toBeVisible({
+      visible: hasPicture,
+    });
+  });
+}
