@@ -63,6 +63,9 @@
     "authorHasAccess": "Người đăng đã được vào lại trang, nên chưa xóa gì. Hãy xem lại rồi xóa.",
     "deleted": "Đã xóa bài đăng."
   },
+  "tet": {
+    "greeting": "Đón Tết Đinh Mùi"
+  },
   "comments": {
     "title": "Bình luận",
     "titleWithCount": "Bình luận ({{count}})",

@@ -1,8 +1,8 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.80.0  
-> **Last updated:** 2026-12-29  
+> **Version:** 1.81.0  
+> **Last updated:** 2026-12-30  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
 > **Canonical repository path:** `docs/SDD-DOCUMENT-REGISTER.md`
@@ -371,3 +371,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-28 | 1.78.0 | SPEC-007 technical plan (SDD-602) **approved as v1.4.3**: comments and reactions on the pages in §7: where they open, an unsent text, when comments load again, and quick taps. | Maintainer approved the plan for T7-403 and T7-404 in session 2026-12-28; issue #151. |
 | 2026-12-29 | 1.79.0 | SPEC-007 technical plan (SDD-602) **approved as v1.4.4**: the confirmation when the photos of a revoked person are deleted too (§7). | Maintainer decision in session 2026-12-29, after the rehearsal (T7-503); issue #152. |
 | 2026-12-29 | 1.80.0 | Added the SPEC-007 verification report (SDD-604), **approved v1.0.0**: 23 of 26 acceptance tests pass on the released version, security review and rehearsal recorded. Milestone 5 stays open until issue #180 passes, and real family photos must wait (report §6). | Maintainer decision in session 2026-12-29 ("approve the report, push and open the pull request, wait for #180"); issue #152. |
+| 2026-12-30 | 1.81.0 | Frontend Design v1.6.0: the Tết 2027 banner on Home (DES-003). | Maintainer chose the design on 2026-12-28 and approved the plan in session 2026-12-30; issue #168. |

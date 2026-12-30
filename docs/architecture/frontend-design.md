@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.5.0  
+> **Version:** 1.6.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -107,7 +107,7 @@ milestone that needs it (FTC-23).
 | FTC-21 | Long lists | **TanStack Virtual 3** for the timeline from Milestone 5, and for large albums in Milestone 6 (LAY-08). | Confirmed | M; CG; FDR-05; SPEC-007 plan DEC-709 |
 | FTC-22 | API mock | **MSW 3** for tests of API-driven components, from Milestone 3. | Confirmed (choice) | M; CG |
 | FTC-23 | Adoption timing | Install a library only in the milestone that needs it. Milestone 1 uses FTC-01 … FTC-13 and FTC-24, and not FTC-14 … FTC-22: the shell has almost no state, one read-only request and no forms, upload, photo viewer or long lists. | Confirmed | M; PLAN-001 R-004; SPEC-001 §8 |
-| FTC-24 | Fonts | **`@fontsource-variable/inter`** and **`@fontsource-variable/noto-sans`**, self-hosted, with their Vietnamese subsets. No request goes to a third-party font service, which fits the family-privacy goal (FDR-04). | Confirmed | M; VER |
+| FTC-24 | Fonts | **`@fontsource-variable/inter`** and **`@fontsource-variable/noto-sans`**, self-hosted, with their Vietnamese subsets. No request goes to a third-party font service, which fits the family-privacy goal (FDR-04). **`@fontsource/charm`** (OFL-1.1), weight 700, is for the greeting of the seasonal banner only (VIS-13): its Latin and Vietnamese files, about 26 KB together, which a browser loads only while the banner is shown. | Confirmed | M; VER; #168 |
 
 The maintainer's C# coding standards (Backend Design Section 12) are **not** frontend rules. Formatting and linting are
 decided in FTC-11 and the project structure in Section 14; the remaining naming conventions are still **Open** (OQ-F12).
@@ -180,8 +180,9 @@ Section 11, not by its presence here.
 | VIS-10 | **Text and neutrals.** The mockup's text renders as black; body text uses a near-black with a slight violet cast, `#1b1730` (16.9:1 on cards). Secondary text `#4f4f69`, borders and dividers `#ddddeb`, soft fields `#f0f0f7` and the app and sidebar background `#fafafd` are sampled. The pale border is for card and divider lines only: the boundary of a form field must reach 3:1 against its background (WCAG 1.4.11), so it has its own token, `--color-input` (added with the first form, Milestone 3). | Confirmed | M; PX; SPEC-004 #76 |
 | VIS-11 | **Shape, spacing and touch targets.** Cards use a 1 rem radius, controls (buttons, inputs, selects) 0.75 rem, and the search field, composer, chips and avatars are fully rounded. These values are chosen to match the rounded cards and pill-shaped fields of the mockup, not measured from it. Spacing is Tailwind's default scale (0.25 rem steps) with no custom scale. Base text is 16 px. On the Mobile class every interactive control is at least 44 px high. | Confirmed | M (delegated); MK |
 | VIS-12 | **Typeface and theme.** `--font-sans` is Inter Variable, then Noto Sans Variable, then the system font (FTC-24). There is **no dark theme**: surfaces are light, and only the photo viewer is dark (`#1a1f23`, sampled; 16.2:1 for near-white text on it). | Confirmed | M; PX; MK |
+| VIS-13 | **Seasonal banner.** From 2027-01-30 to 2027-02-20 (days in Vietnam), Home shows the banner "Đón Tết Đinh Mùi" above the composer, with the page title in it. It appears and disappears by itself when Home renders; there is no setting and no motion. Its picture is an original decorative SVG, hidden from screen readers. With very large text on a phone, the picture and the red background go and the words stay. The primary color does not change. | Confirmed | M; #168 |
 
-Design tokens (VIS-07 … VIS-12). Contrast ratios use the WCAG 2.x formula.
+Design tokens (VIS-07 … VIS-13). Contrast ratios use the WCAG 2.x formula.
 
 | Token | Value | Use | Basis |
 |---|---|---|---|
@@ -199,6 +200,10 @@ Design tokens (VIS-07 … VIS-12). Contrast ratios use the WCAG 2.x formula.
 | `--color-foreground` | `#1b1730` | Body text and headings | Chosen (the mockup's text renders black); 16.6:1 on the background |
 | `--color-destructive` | `#e30908` | Like heart, destructive actions | Sampled (heart icon); 4.8:1 on cards |
 | `--color-viewer` | `#1a1f23` | Photo viewer background | Sampled |
+| `--color-tet` | `#a3141c` | Seasonal banner: its background, and its greeting when the text is very large | Chosen; 7.5:1 on the background |
+| `--color-tet-gold`, `--color-tet-title` | `#ffdc7a`, `#fff8ea` | Seasonal banner: greeting; page title | Chosen; 5.9:1 and 7.4:1 on `--color-tet` |
+| `--color-tet-deep`, `-line`, `-sun`, `-halo`, `-ink`, `-pattern`, `-jade`, `-petal`, `-stamen`, `-pistil`, `-cloud`, `-fleece`, `-fleece-shade`, `-horn`, `-horn-shade`, `-ear`, `-branch`, `-leaf` | In `src/styles/index.css` | The picture of the seasonal banner. Decoration only, never text | Chosen |
+| `--font-tet` | Charm, then `--font-sans` | The greeting of the seasonal banner only | FTC-24 |
 | `--radius-card`, `--radius-control`, `--radius-pill` | `1rem`, `0.75rem`, `9999px` | Cards; controls; pill-shaped fields | Chosen to match the mockup |
 
 A change to any value in this table is a new version of this document.
@@ -223,7 +228,7 @@ SPEC-001 asks for a minimal shell, not the screens in Section 5. This section fi
 | SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. **Since Milestone 3** the shell shows the person's name and a sign-out button (in the drawer on small screens), and the Admin has the members list. **From Milestone 5**, Home has the composer and the post cards, and photos open in the viewer. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9); SPEC-004 T4-302, T4-304; SPEC-007 plan §7 |
 | SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. **Since Milestone 3** the shell opens only once the API has said who is signed in: a failure at that moment shows a message and a retry button instead of the shell, and is not taken for being signed out. **From Milestone 5**, Home shows posts and no longer the API status; that message and its retry button stay. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9); SPEC-004 T4-301; SPEC-007 plan §7 |
 | SHL-06 | Fixtures contain no family photographs, names, emails or other personal data. | Confirmed | SPEC-001 NFR-001 |
-| SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). | Confirmed | M; PX |
+| SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). The seasonal banner of VIS-13 is a picture of its own, not the mockup's. | Confirmed | M; PX; #168 |
 
 ## 11. Mockup versus approved requirements
 
@@ -376,6 +381,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-14 | 1.4.1 | SPEC-005 approved: OQ-F07 resolved; INT-05 Confirmed; hosting notice updated. |
 | 2026-12-20 | 1.4.2 | SPEC-007 approved: CNF-01, CNF-05 and CNF-06 resolved; OQ-F05 resolved, OQ-F08 partly resolved. |
 | 2026-12-20 | 1.5.0 | SPEC-007 plan approved: FTC-20, FTC-21 and LAY-08 (Home and timeline) Confirmed; NAV-06, SHL-04 and SHL-05 say what changes from Milestone 5. |
+| 2026-12-30 | 1.6.0 | The Tết 2027 banner on Home (issue #168): VIS-13, the font Charm (FTC-24), the `--color-tet…` tokens and `--font-tet`; SHL-07 names it. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

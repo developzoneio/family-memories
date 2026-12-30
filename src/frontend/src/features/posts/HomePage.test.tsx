@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   FakeApi,
@@ -21,6 +21,7 @@ const EMPTY = 'Chưa có bài đăng nào.';
 const LOAD_FAILED =
   'Chưa tải được bài đăng. Vui lòng kiểm tra mạng rồi thử lại.';
 const DAY_MS = 24 * 3_600_000;
+const GREETING = 'Đón Tết Đinh Mùi';
 
 function openHome(api = new FakeApi()) {
   api.session = MEMBER;
@@ -540,4 +541,65 @@ describe('photos in progress', () => {
       { timeout: 4500 },
     );
   }, 8_000);
+});
+
+describe('the Tết banner', () => {
+  // Only the date is set; the timers stay real
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is not shown out of season', async () => {
+    vi.setSystemTime('2027-02-20T17:00:00Z');
+    openHome();
+
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: HEADING }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(GREETING)).not.toBeInTheDocument();
+  });
+
+  it('greets in season, above the only heading of the page', async () => {
+    vi.setSystemTime('2027-01-29T17:00:00Z');
+    openHome();
+
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
+    expect(screen.getByText(GREETING)).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
+      screen.getByRole('heading', { level: 1, name: HEADING }),
+    ]);
+  });
+
+  it('gives its heading the focus after a post is deleted', async () => {
+    vi.setSystemTime('2027-02-06T05:00:00Z');
+    const api = new FakeApi();
+    api.posts = [fakePost({ author: 'Cô Thử', canDelete: true })];
+    const { user } = openHome(api);
+
+    await user.click(
+      within(await findPost('Cô Thử')).getByRole('button', {
+        name: 'Tùy chọn bài đăng',
+      }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Xóa bài đăng này?',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('article')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(GREETING)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: HEADING }),
+      ).toHaveFocus(),
+    );
+  });
 });

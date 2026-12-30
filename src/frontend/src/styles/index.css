@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/noto-sans';
+/* The greeting of the Tết banner. A browser loads the files only while the banner is shown. */
+@import '@fontsource/charm/latin-700.css';
+@import '@fontsource/charm/vietnamese-700.css';
 
 /* Design tokens: Frontend Design Section 8. A changed value is a new version of that document. */
 @theme {
@@ -23,12 +26,37 @@
   --color-destructive: #e30908;
   --color-viewer: #1a1f23;
 
+  /* The Tết 2027 banner on Home (VIS-13). Text on the red: gold 5.9:1, title 7.4:1. */
+  --color-tet: #a3141c;
+  --color-tet-gold: #ffdc7a;
+  --color-tet-title: #fff8ea;
+  /* Its picture: decoration only, never text. */
+  --color-tet-deep: #86101a;
+  --color-tet-line: #cf4a3a;
+  --color-tet-sun: #f0a02c;
+  --color-tet-halo: #c5301f;
+  --color-tet-ink: #7c1016;
+  --color-tet-pattern: #c9302a;
+  --color-tet-jade: #23806a;
+  --color-tet-petal: #ffd23f;
+  --color-tet-stamen: #e07a10;
+  --color-tet-pistil: #c2410c;
+  --color-tet-cloud: #fff3d9;
+  --color-tet-fleece: #fff6e3;
+  --color-tet-fleece-shade: #ecd9b4;
+  --color-tet-horn: #ffc94d;
+  --color-tet-horn-shade: #e9a93a;
+  --color-tet-ear: #f6b9a0;
+  --color-tet-branch: #c98545;
+  --color-tet-leaf: #6fae52;
+
   --radius-card: 1rem;
   --radius-control: 0.75rem;
   --radius-pill: 9999px;
 
   --font-sans:
     'Inter Variable', 'Noto Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-tet: 'Charm', var(--font-sans);
 
   /* Size classes of LAY-01 (STR-04): mobile up to 576 px, tablet from 577 px, desktop from 993 px. */
   --breakpoint-*: initial;
