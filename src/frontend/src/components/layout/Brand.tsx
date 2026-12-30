@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 
 type BrandProps = {
   hasTagline?: boolean;
-  /** Takes less room where the container around it has little for its size of text. */
-  isNarrowing?: boolean;
+  /** The place it takes less room in, where that has little for its size of text. */
+  narrowsIn?: 'bar' | 'menu';
 };
 
-export function Brand({ hasTagline = false, isNarrowing = false }: BrandProps) {
+export function Brand({ hasTagline = false, narrowsIn }: BrandProps) {
   const { t } = useTranslation();
 
   return (
@@ -17,12 +17,18 @@ export function Brand({ hasTagline = false, isNarrowing = false }: BrandProps) {
       <UsersRoundIcon
         className={cn(
           'size-8 shrink-0 text-primary',
-          isNarrowing && '@max-[18rem]:hidden',
+          narrowsIn === 'bar' && '@max-[18rem]:hidden',
+          narrowsIn === 'menu' && '@max-[11rem]/menu:hidden',
         )}
         aria-hidden="true"
       />
       <div className="min-w-0">
-        <p className={cn('font-bold', isNarrowing && '@max-[18rem]:w-min')}>
+        <p
+          className={cn(
+            'font-bold',
+            narrowsIn === 'bar' && '@max-[18rem]:w-min',
+          )}
+        >
           {t('app.name')}
         </p>
         {hasTagline === true && (

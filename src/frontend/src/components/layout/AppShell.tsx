@@ -32,7 +32,7 @@ export function AppShell({
             page rely on.
           */}
           <div className="shrink-0">
-            <Brand isNarrowing />
+            <Brand narrowsIn="bar" />
           </div>
           <p className="ml-auto min-w-0 truncate pr-2 pl-3 text-sm font-medium @max-[12rem]:hidden">
             {userName}

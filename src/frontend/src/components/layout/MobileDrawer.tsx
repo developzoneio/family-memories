@@ -48,8 +48,11 @@ export function MobileDrawer({ isAdmin, account }: MobileDrawerProps) {
         className="gap-6 px-4 py-6"
       >
         <SheetTitle className="sr-only">{t('nav.drawer')}</SheetTitle>
-        <div className="pr-10">
-          <Brand hasTagline />
+        {/* With large text on a phone, the brand goes below the close button and leaves out its picture. */}
+        <div className="@container/menu">
+          <div className="pr-10 @max-[11rem]/menu:pt-8 @max-[11rem]/menu:pr-0">
+            <Brand hasTagline narrowsIn="menu" />
+          </div>
         </div>
         <nav aria-label={t('nav.drawer')}>
           <NavList layout="rows" isAdmin={isAdmin} onNavigate={close} />
