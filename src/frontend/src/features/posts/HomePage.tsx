@@ -10,6 +10,8 @@ import { Composer } from './Composer';
 import { addPost, POSTS_KEY } from './post-cache';
 import type { PostRemoval } from './PostCard';
 import { PostSlot } from './PostSlot';
+import { TetBanner } from './TetBanner';
+import { isTetSeason } from './tet-season';
 import type { ComposerResult } from './use-composer';
 import { useHeldPhotos } from './use-held-photos';
 import { useKeptPhotos } from './use-kept-photos';
@@ -99,15 +101,23 @@ export function HomePage() {
     setNotice(reason);
   }, []);
 
+  const isInTetSeason = isTetSeason(new Date());
+  // The one heading of the page, which the banner takes in and styles during Tết
+  const title = (
+    <h1
+      ref={heading}
+      tabIndex={-1}
+      className={
+        isInTetSeason ? 'outline-none' : 'text-2xl font-bold outline-none'
+      }
+    >
+      {t('posts.title')}
+    </h1>
+  );
+
   return (
     <div className="space-y-6">
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="text-2xl font-bold outline-none"
-      >
-        {t('posts.title')}
-      </h1>
+      {isInTetSeason ? <TetBanner>{title}</TetBanner> : title}
       <Composer key={round} onFinished={finish} onCancel={cancel} />
       {notice !== null && (
         <p role="status">
