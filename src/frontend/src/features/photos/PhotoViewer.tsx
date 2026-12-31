@@ -16,9 +16,10 @@ import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import { renditionUrl } from '@/api/photos';
 
 import { getRenditionSizes } from './rendition-sizes';
+import { ThumbnailStrip } from './ThumbnailStrip';
 import type { PhotoViewerProps, ViewerPhoto } from './viewer-photo';
 
-const PLUGINS = [Counter, Zoom];
+const PLUGINS = [Counter, Zoom, ThumbnailStrip];
 const VIEWER_STATE = 'photoViewer';
 // The library names its buttons by keys, which `labels` turns into the texts of the page
 const DELETE_LABEL = 'Delete photo';
@@ -30,7 +31,7 @@ declare module 'yet-another-react-lightbox' {
 }
 
 /**
- * The one photo viewer of the site (DEC-709): swipe, arrow keys, zoom and "3 / 12". It has its own entry in the
+ * The one photo viewer of the site (DEC-709): swipe, arrow keys, zoom, "3 / 12" and a strip of all photos. It has its own entry in the
  * browser history, so the Back button of a phone closes it instead of leaving the page.
  */
 export default function PhotoViewer({
@@ -168,6 +169,7 @@ export default function PhotoViewer({
       }}
       carousel={{ finite: true, preload: 1 }}
       controller={{ closeOnBackdropClick: true }}
+      styles={{ container: { backgroundColor: 'var(--color-viewer)' } }}
       render={
         hasMany ? undefined : { buttonPrev: () => null, buttonNext: () => null }
       }
@@ -269,18 +271,20 @@ function findPlace(
 
 function toSlide(photo: ViewerPhoto): SlideImage {
   const src = renditionUrl(photo.id, 'large');
+  const smallSrc = renditionUrl(photo.id, 'small');
   if (photo.width === null || photo.height === null) {
-    return { src, alt: photo.label };
+    return { src, smallSrc, alt: photo.label };
   }
 
   const { small, large } = getRenditionSizes(photo.width, photo.height);
   return {
     src,
+    smallSrc,
     alt: photo.label,
     width: large.width,
     height: large.height,
     srcSet: [
-      { src: renditionUrl(photo.id, 'small'), ...small },
+      { src: smallSrc, ...small },
       { src, ...large },
     ],
   };

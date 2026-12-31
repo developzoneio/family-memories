@@ -11,6 +11,9 @@ import { server } from './server';
 // longer than the default second, so a test waits up to three before it fails.
 configure({ asyncUtilTimeout: 3000 });
 
+// jsdom lays nothing out and has no way to scroll an element, as the strip of the photo viewer does
+Element.prototype.scrollTo = () => {};
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
 afterEach(() => {

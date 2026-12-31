@@ -333,6 +333,8 @@
     "close": "Đóng",
     "zoomIn": "Phóng to",
     "zoomOut": "Thu nhỏ",
-    "openPost": "Xem bài đăng"
+    "openPost": "Xem bài đăng",
+    "thumbnails": "Chọn ảnh",
+    "showPhoto": "Xem ảnh {{position}} trên {{total}}"
   }
 }
