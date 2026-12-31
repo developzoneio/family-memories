@@ -3,6 +3,7 @@ import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker } from 'react-router';
 
+import { Avatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
@@ -29,12 +30,14 @@ import {
 const ACCEPT = Object.entries(PHOTO_TYPES).flat(2).join(',');
 
 type ComposerProps = {
+  /** Who writes the post. */
+  userName: string;
   onFinished: (result: ComposerResult) => void;
   onCancel: () => void;
 };
 
 /** A new post: photos, caption and date, sent on "Đăng" (FR-701 … FR-703, DEC-703). */
-export function Composer({ onFinished, onCancel }: ComposerProps) {
+export function Composer({ userName, onFinished, onCancel }: ComposerProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const dateId = useId();
@@ -89,11 +92,15 @@ export function Composer({ onFinished, onCancel }: ComposerProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-4 rounded-card border bg-card p-4"
+      className="@container/person space-y-4 rounded-card border bg-card p-4"
     >
-      <h2 id={headingId} className="text-lg font-semibold">
-        {t('composer.title')}
-      </h2>
+      <div className="flex items-center gap-x-3">
+        {/* Hardly higher than the title: "Đăng" stays on the first screen of a phone */}
+        <Avatar name={userName} className="-my-1" />
+        <h2 id={headingId} className="min-w-0 text-lg font-semibold">
+          {t('composer.title')}
+        </h2>
+      </div>
       <input
         ref={fileInput}
         type="file"

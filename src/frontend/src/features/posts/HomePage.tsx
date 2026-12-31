@@ -18,7 +18,7 @@ import { useKeptPhotos } from './use-kept-photos';
 import { usePosts } from './use-posts';
 
 /** Home: the posts of the whole family, newest first; older ones load near the end (FR-705). */
-export function HomePage() {
+export function HomePage({ userName }: { userName: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const posts = usePosts();
@@ -118,7 +118,12 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       {isInTetSeason ? <TetBanner>{title}</TetBanner> : title}
-      <Composer key={round} onFinished={finish} onCancel={cancel} />
+      <Composer
+        key={round}
+        userName={userName}
+        onFinished={finish}
+        onCancel={cancel}
+      />
       {notice !== null && (
         <p role="status">
           {notice === 'deleted' || notice === 'gone'

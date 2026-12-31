@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { Post } from '@/api/posts';
+import { Avatar } from '@/components/Avatar';
 import { refreshMyPhotos } from '@/features/photos';
 
 import { DeletePostDialog } from './DeletePostDialog';
@@ -72,36 +73,41 @@ export const PostCard = memo(function PostCard({
       aria-label={t('posts.postLabel', { author: post.author })}
       className="min-w-0 space-y-3 rounded-card border bg-card p-4"
     >
-      <header className="flex items-start gap-x-2">
-        <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
-          <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">
-            <bdi>{post.author}</bdi>
-          </p>
-          <Link
-            to={`/posts/${encodeURIComponent(post.id)}`}
-            className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {t(`posts.postedAt.${posted.kind}`, {
-              time: posted.time,
-              date: posted.date,
-            })}
-          </Link>
-          {isAnotherDay(post.date, post.createdAt) && (
-            <p className="text-sm text-muted-foreground">
-              {t('posts.postDate', { date: formatDay(post.date) })}
+      <header className="@container/person">
+        <div className="flex items-start gap-x-2">
+          <Avatar name={post.author} className="my-0.5" />
+          <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
+            <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+              <bdi>{post.author}</bdi>
             </p>
-          )}
-          {post.isEdited && (
-            <p className="text-sm text-muted-foreground">{t('posts.edited')}</p>
-          )}
-        </div>
-        <div className="ml-auto shrink-0">
-          <PostMenu
-            post={post}
-            buttonRef={menuButton}
-            onEdit={() => setDialog('edit')}
-            onDelete={() => setDialog('delete')}
-          />
+            <Link
+              to={`/posts/${encodeURIComponent(post.id)}`}
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {t(`posts.postedAt.${posted.kind}`, {
+                time: posted.time,
+                date: posted.date,
+              })}
+            </Link>
+            {isAnotherDay(post.date, post.createdAt) && (
+              <p className="text-sm text-muted-foreground">
+                {t('posts.postDate', { date: formatDay(post.date) })}
+              </p>
+            )}
+            {post.isEdited && (
+              <p className="text-sm text-muted-foreground">
+                {t('posts.edited')}
+              </p>
+            )}
+          </div>
+          <div className="ml-auto shrink-0">
+            <PostMenu
+              post={post}
+              buttonRef={menuButton}
+              onEdit={() => setDialog('edit')}
+              onDelete={() => setDialog('delete')}
+            />
+          </div>
         </div>
       </header>
       {post.caption !== null && <PostCaption text={post.caption} />}

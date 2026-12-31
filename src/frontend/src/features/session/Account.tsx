@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleUserRoundIcon, LogOutIcon } from 'lucide-react';
+import { LogOutIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { signOut } from '@/api/access';
 import { setSession } from '@/api/session-cache';
 import { useApiAction } from '@/api/use-api-action';
+import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
 import { UploadLeaveDialog } from '@/features/photos/UploadLeaveDialog';
@@ -27,9 +28,9 @@ export function Account({ name, isUploading }: AccountProps) {
   }
 
   return (
-    <div className="space-y-1 border-t pt-4">
+    <div className="@container/person space-y-1 border-t pt-4">
       <p className="flex min-h-11 items-center gap-2.5 px-3 font-medium">
-        <CircleUserRoundIcon className="size-5 shrink-0" aria-hidden="true" />
+        <Avatar name={name} size="small" />
         <span className="min-w-0 break-words">{name}</span>
       </p>
       <Button

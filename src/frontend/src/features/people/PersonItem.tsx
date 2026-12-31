@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Person } from '@/api/people';
+import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -35,27 +36,30 @@ export function PersonItem({
   return (
     <li
       aria-labelledby={nameId}
-      className="space-y-3 rounded-card border bg-card p-4"
+      className="@container/person space-y-3 rounded-card border bg-card p-4"
     >
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span id={nameId} className="min-w-0 font-bold break-words">
-            {name}
-          </span>
-          <span
-            className={cn(
-              'rounded-pill px-2.5 py-0.5 text-sm font-medium',
-              STATE_CLASSES[state],
-            )}
-          >
-            {t(`people.state.${state}`)}
-          </span>
+      <div className="flex items-start gap-x-3">
+        <Avatar name={name} />
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span id={nameId} className="min-w-0 font-bold break-words">
+              {name}
+            </span>
+            <span
+              className={cn(
+                'rounded-pill px-2.5 py-0.5 text-sm font-medium',
+                STATE_CLASSES[state],
+              )}
+            >
+              {t(`people.state.${state}`)}
+            </span>
+          </div>
+          {lastUsedAt !== null && (
+            <p className="text-sm text-muted-foreground">
+              {t('people.lastUsed', { time: formatTime(lastUsedAt) })}
+            </p>
+          )}
         </div>
-        {lastUsedAt !== null && (
-          <p className="text-sm text-muted-foreground">
-            {t('people.lastUsed', { time: formatTime(lastUsedAt) })}
-          </p>
-        )}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button

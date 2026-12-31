@@ -7,5 +7,9 @@ import { EntryPage } from '@/features/session';
 export function HomeRoute() {
   const session = useOutletContext<Session | null>();
 
-  return session === null ? <EntryPage /> : <HomePage />;
+  return session === null ? (
+    <EntryPage />
+  ) : (
+    <HomePage userName={session.name} />
+  );
 }

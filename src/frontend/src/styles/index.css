@@ -26,6 +26,24 @@
   --color-destructive: #e30908;
   --color-viewer: #1a1f23;
 
+  /* Avatars (VIS-14): the background, and the letter on it. At least 6.6:1. */
+  --color-avatar-violet: #dfd3fd;
+  --color-avatar-violet-letter: #43189c;
+  --color-avatar-peach: #fee0bf;
+  --color-avatar-peach-letter: #7a3d00;
+  --color-avatar-rose: #fbd3de;
+  --color-avatar-rose-letter: #8a1240;
+  --color-avatar-green: #cdebd6;
+  --color-avatar-green-letter: #14532d;
+  --color-avatar-blue: #cfe3fb;
+  --color-avatar-blue-letter: #123f7c;
+  --color-avatar-teal: #c8ecec;
+  --color-avatar-teal-letter: #0f4a4d;
+  --color-avatar-yellow: #f3e2a6;
+  --color-avatar-yellow-letter: #5c4300;
+  --color-avatar-orchid: #f0d0f5;
+  --color-avatar-orchid-letter: #701a80;
+
   /* The Tết 2027 banner on Home (VIS-13). Text on the red: gold 5.9:1, title 7.4:1. */
   --color-tet: #a3141c;
   --color-tet-gold: #ffdc7a;
