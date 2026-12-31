@@ -268,6 +268,63 @@ test('leads from the menu to a month, a photo, its post and back by keyboard', a
   ).toBeVisible();
 });
 
+for (const { width, percent, columns } of [
+  { width: 320, percent: 100, columns: 2 },
+  { width: 320, percent: 200, columns: 1 },
+  { width: 360, percent: 100, columns: 3 },
+  { width: 360, percent: 150, columns: 1 },
+  { width: 360, percent: 200, columns: 1 },
+  { width: 414, percent: 200, columns: 1 },
+  { width: 1280, percent: 100, columns: 3 },
+]) {
+  test(`keeps each month on one line at ${width} px and ${percent} % text`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-360', 'Sets its own width');
+    await page.setViewportSize({ width, height: 740 });
+    await setTextSize(page, percent);
+    await openTimeline(
+      page,
+      Array.from({ length: 12 }, (_, index) => {
+        const month = String(12 - index).padStart(2, '0');
+        return fakePost({
+          id: `month-${month}`,
+          date: `2024-${month}-10`,
+          photos: photos(`month-${month}`, 1),
+        });
+      }),
+    );
+    await page.getByRole('button', { name: 'Đến tháng…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Chọn tháng cần xem' });
+    const months = dialog.getByRole('listitem').getByRole('button');
+    await expect(months).toHaveCount(12);
+
+    const places = await months.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const words = document.createRange();
+        words.selectNodeContents(button);
+        const text = words.getBoundingClientRect();
+        const own = button.getBoundingClientRect();
+        return {
+          left: Math.round(own.left),
+          lines: new Set([...words.getClientRects()].map(({ top }) => top))
+            .size,
+          isInside:
+            text.left >= own.left &&
+            text.right <= own.right &&
+            own.left >= 0 &&
+            own.right <= window.innerWidth,
+        };
+      }),
+    );
+    expect(places.map(({ lines }) => lines)).toEqual(places.map(() => 1));
+    expect(places.every(({ isInside }) => isInside)).toBe(true);
+    expect(new Set(places.map(({ left }) => left)).size).toBe(columns);
+    await expectUsableControls(page, dialog);
+    await expectNoHorizontalOverflow(page);
+  });
+}
+
 test('reaches every photo by keyboard, one after the other', async ({
   page,
 }) => {

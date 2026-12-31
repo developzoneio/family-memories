@@ -92,6 +92,23 @@ describe('AppShell', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([{ isAdmin: false }, { isAdmin: true }])(
+    'opens the drawer with the focus on the drawer, not on "Đăng xuất" ($isAdmin)',
+    async ({ isAdmin }) => {
+      const user = userEvent.setup();
+      renderShell({ isAdmin });
+
+      await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+
+      const drawer = screen.getByRole('dialog', { name: 'Menu điều hướng' });
+      expect(drawer).toHaveFocus();
+      await user.tab();
+      expect(
+        within(drawer).getByRole('link', { name: 'Trang chủ' }),
+      ).toHaveFocus();
+    },
+  );
+
   it('shows the management page to the Admin', async () => {
     const user = userEvent.setup();
     renderShell({ isAdmin: true });
