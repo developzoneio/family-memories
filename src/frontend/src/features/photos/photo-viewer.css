@@ -1,0 +1,26 @@
+/*
+ * Dark backgrounds behind the white controls of the viewer, so that they are clear on a bright photo too (#190).
+ * They let the photo through a little: white on them has at least 5:1, even on a white photo.
+ */
+.yarl__toolbar {
+  left: 0;
+  background-color: color-mix(in srgb, var(--color-viewer) 75%, transparent);
+  /* A press or a swipe beside the buttons still reaches the photo and the background */
+  pointer-events: none;
+}
+
+.yarl__toolbar > * {
+  pointer-events: auto;
+}
+
+/* Above the band, which comes later in the page */
+.yarl__counter {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.yarl__navigation_prev .yarl__icon,
+.yarl__navigation_next .yarl__icon {
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--color-viewer) 75%, transparent);
+}
