@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.84.0  
+> **Version:** 1.85.0  
 > **Last updated:** 2026-12-31  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -375,3 +375,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-31 | 1.82.0 | Frontend Design v1.7.0: avatars with colored initials (DES-003). | Maintainer approved the mock-up on 2026-12-28 and the plan in session 2026-12-31; issue #172. |
 | 2026-12-31 | 1.83.0 | Frontend Design v1.8.0: the banner of Home (DES-003). | Maintainer approved the mock-up on 2026-12-28 and the plan in session 2026-12-31; issue #172. |
 | 2026-12-31 | 1.84.0 | Frontend Design v1.9.0: the center "+" of the bottom tab bar (DES-003). | Maintainer approved the mock-up on 2026-12-28 and the plan in session 2026-12-31; issue #172. |
+| 2026-12-31 | 1.85.0 | Frontend Design v1.10.0: the thumbnail strip of the photo viewer (DES-003). | Maintainer chose the sample in session 2026-12-31; issue #172. |

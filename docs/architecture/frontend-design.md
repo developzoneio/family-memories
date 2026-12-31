@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.9.0  
+> **Version:** 1.10.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -103,7 +103,7 @@ milestone that needs it (FTC-23).
 | FTC-17 | API client | **Orval 8** generates a TypeScript client from an OpenAPI document, from Milestone 3. .NET 10 has built-in OpenAPI support (`AddOpenApi()` and `MapOpenApi()`, OpenAPI 3.1 by default), but the Backend Design does not yet adopt it, so the backend side is **Open** (OQ-F14). | Confirmed (choice) / Open (backend prerequisite) | M; VER; ASP.NET Core OpenAPI documentation; OQ-F14 |
 | FTC-18 | Forms | **React Hook Form 7** with **Zod 4**, from Milestone 3 (sign-in, invitations). | Confirmed (choice) | M; CG |
 | FTC-19 | Upload | **react-dropzone 20** for multi-photo selection and drag and drop (SCR-04, SCR-09), from Milestone 4. | Confirmed (choice) | M; CG; MK |
-| FTC-20 | Photo viewer | **yet-another-react-lightbox 3** for zoom, swipe and full screen (SCR-05, SCR-10), from Milestone 5. It replaces PhotoSwipe, which has had no release since 2024-05-24; it is React-native and declares React 19 support. It is the one viewer of the site, also for "Ảnh của tôi". | Confirmed | M; VER; SPEC-007 plan DEC-709 |
+| FTC-20 | Photo viewer | **yet-another-react-lightbox 3** for zoom, swipe and full screen (SCR-05, SCR-10), from Milestone 5. It replaces PhotoSwipe, which has had no release since 2024-05-24; it is React-native and declares React 19 support. It is the one viewer of the site, also for "Ảnh của tôi". The strip of thumbnails (VIS-16) is a part of our own: the thumbnails plugin of the library takes the number of its pictures from the number of large photos that are loaded ahead. | Confirmed | M; VER; SPEC-007 plan DEC-709; #172 |
 | FTC-21 | Long lists | **TanStack Virtual 3** for the timeline from Milestone 5, and for large albums in Milestone 6 (LAY-08). | Confirmed | M; CG; FDR-05; SPEC-007 plan DEC-709 |
 | FTC-22 | API mock | **MSW 3** for tests of API-driven components, from Milestone 3. | Confirmed (choice) | M; CG |
 | FTC-23 | Adoption timing | Install a library only in the milestone that needs it. Milestone 1 uses FTC-01 … FTC-13 and FTC-24, and not FTC-14 … FTC-22: the shell has almost no state, one read-only request and no forms, upload, photo viewer or long lists. | Confirmed | M; PLAN-001 R-004; SPEC-001 §8 |
@@ -184,8 +184,9 @@ Section 11, not by its presence here.
 
 | VIS-14 | **Avatars** are the initial of a person on one of eight colors; there are no profile photos. The initial is the first letter of the last word that has a letter, in upper case with its marks ("Chị Hai" gives "H"); a name without a letter gets a neutral person icon. The color comes from the name only, so a renamed person may change color and some people share one: the full name is always next to the avatar, except in the top bar of the Mobile class, where only screen readers get it, and in the composer. Sizes are 2.5 rem (posts, composer, members list) and 2 rem (comments, top bar, account area). Avatars are hidden from screen readers. Where large text on a phone leaves little room, the avatar goes and the name stays. | Confirmed | M; MK; #172 |
 | VIS-15 | **Banner of Home.** Home starts with an original decorative SVG (hills at sunset and a family), hidden from screen readers, with the page title, which is the only `h1`, and the sentence "Lưu giữ · Chia sẻ · Cùng xem lại những kỷ niệm gia đình" on it. That sentence is the only place where the words "Chia sẻ" are used (CNF-01). No words touch the family in the picture. With very large text on a phone (a banner narrower than 17 rem), only the title stays. The seasonal banner of VIS-13 takes its place; there are never two. "Đăng" is on the first screen at 360 × 740. | Confirmed | M; MK; #172 |
+| VIS-16 | **Thumbnail strip of the photo viewer.** With two photos or more, a row of square pictures of 56 px lies below the photo; the shown one has an outline in `--color-primary-light` and stays in the middle where the row is long enough. A picture leads to its photo. Only the pictures near the visible part of the row are loaded, in the small rendition. For the Tab key the strip is one stop, where the arrow keys change the photo. On a screen lower than 480 px, such as a phone on its side, there is no strip. The background of the viewer is `--color-viewer`. | Confirmed | M; MK; #172 |
 
-Design tokens (VIS-07 … VIS-15). Contrast ratios use the WCAG 2.x formula.
+Design tokens (VIS-07 … VIS-16). Contrast ratios use the WCAG 2.x formula.
 
 | Token | Value | Use | Basis |
 |---|---|---|---|
@@ -391,6 +392,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-31 | 1.7.0 | Avatars with colored initials (issue #172): VIS-14 and the `--color-avatar-…` tokens. |
 | 2026-12-31 | 1.8.0 | The banner of Home (issue #172): VIS-15 and the `--color-hero-…` tokens; SHL-07 changed. |
 | 2026-12-31 | 1.9.0 | The center "+" of the bottom tab bar (issue #172): NAV-04, NAV-05 and NAV-06. |
+| 2026-12-31 | 1.10.0 | The thumbnail strip of the photo viewer (issue #172): VIS-16, and FTC-20 names it. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
