@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.7.0  
+> **Version:** 1.8.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -183,8 +183,9 @@ Section 11, not by its presence here.
 | VIS-13 | **Seasonal banner.** From 2027-01-30 to 2027-02-20 (days in Vietnam), Home shows the banner "Đón Tết Đinh Mùi" above the composer, with the page title in it. It appears and disappears by itself when Home renders; there is no setting and no motion. Its picture is an original decorative SVG, hidden from screen readers. With very large text on a phone, the picture and the red background go and the words stay. The primary color does not change. | Confirmed | M; #168 |
 
 | VIS-14 | **Avatars** are the initial of a person on one of eight colors; there are no profile photos. The initial is the first letter of the last word that has a letter, in upper case with its marks ("Chị Hai" gives "H"); a name without a letter gets a neutral person icon. The color comes from the name only, so a renamed person may change color and some people share one: the full name is always next to the avatar, except in the top bar of the Mobile class, where only screen readers get it, and in the composer. Sizes are 2.5 rem (posts, composer, members list) and 2 rem (comments, top bar, account area). Avatars are hidden from screen readers. Where large text on a phone leaves little room, the avatar goes and the name stays. | Confirmed | M; MK; #172 |
+| VIS-15 | **Banner of Home.** Home starts with an original decorative SVG (hills at sunset and a family), hidden from screen readers, with the page title, which is the only `h1`, and the sentence "Lưu giữ · Chia sẻ · Cùng xem lại những kỷ niệm gia đình" on it. That sentence is the only place where the words "Chia sẻ" are used (CNF-01). No words touch the family in the picture. With very large text on a phone (a banner narrower than 17 rem), only the title stays. The seasonal banner of VIS-13 takes its place; there are never two. "Đăng" is on the first screen at 360 × 740. | Confirmed | M; MK; #172 |
 
-Design tokens (VIS-07 … VIS-14). Contrast ratios use the WCAG 2.x formula.
+Design tokens (VIS-07 … VIS-15). Contrast ratios use the WCAG 2.x formula.
 
 | Token | Value | Use | Basis |
 |---|---|---|---|
@@ -204,6 +205,7 @@ Design tokens (VIS-07 … VIS-14). Contrast ratios use the WCAG 2.x formula.
 | `--color-viewer` | `#1a1f23` | Photo viewer background | Sampled |
 | `--color-avatar-violet`, `-peach`, `-rose`, `-green`, `-blue`, `-teal`, `-yellow`, `-orchid` | `#dfd3fd`, `#fee0bf`, `#fbd3de`, `#cdebd6`, `#cfe3fb`, `#c8ecec`, `#f3e2a6`, `#f0d0f5` | Avatars: the background | Chosen (VIS-14) |
 | The same names with `-letter` | `#43189c`, `#7a3d00`, `#8a1240`, `#14532d`, `#123f7c`, `#0f4a4d`, `#5c4300`, `#701a80` | Avatars: the letter on that background | Chosen; 6.6:1 or more |
+| `--color-hero-sky`, `-dusk`, `-glow`, `-hill-far`, `-hill-near`, `-ground`, `-halo`, `-sun`, `-bird`, `-hair`, `-mother`, `-father`, `-girl`, `-boy`, `-ear`, `-light` | In `src/styles/index.css` | The picture of the banner of Home. Decoration only, never text; the text on it is `--color-foreground` | Chosen (VIS-15) |
 | `--color-tet` | `#a3141c` | Seasonal banner: its background, and its greeting when the text is very large | Chosen; 7.5:1 on the background |
 | `--color-tet-gold`, `--color-tet-title` | `#ffdc7a`, `#fff8ea` | Seasonal banner: greeting; page title | Chosen; 5.9:1 and 7.4:1 on `--color-tet` |
 | `--color-tet-deep`, `-line`, `-sun`, `-halo`, `-ink`, `-pattern`, `-jade`, `-petal`, `-stamen`, `-pistil`, `-cloud`, `-fleece`, `-fleece-shade`, `-horn`, `-horn-shade`, `-ear`, `-branch`, `-leaf` | In `src/styles/index.css` | The picture of the seasonal banner. Decoration only, never text | Chosen |
@@ -232,7 +234,7 @@ SPEC-001 asks for a minimal shell, not the screens in Section 5. This section fi
 | SHL-04 | The shell does **not** render search, notifications, composer, upload, post cards, album grid, photo viewer, members list, storage meter, user menu or settings. If any appears, it is disabled and labeled; nothing simulates a successful upload, invitation or membership change. **Since Milestone 3** the shell shows the person's name and a sign-out button (in the drawer on small screens), and the Admin has the members list. **From Milestone 5**, Home has the composer and the post cards, and photos open in the viewer. | Confirmed | SPEC-001 FR-010, AT-008; PLAN-001 (#9); SPEC-004 T4-302, T4-304; SPEC-007 plan §7 |
 | SHL-05 | The shell may show API status with a read-only request to `GET /api/health/ready`. A network failure or a 503 leaves the shell visible and shows a short, safe message with no hosts, versions or raw errors. **Since Milestone 3** the shell opens only once the API has said who is signed in: a failure at that moment shows a message and a retry button instead of the shell, and is not taken for being signed out. **From Milestone 5**, Home shows posts and no longer the API status; that message and its retry button stay. | Confirmed | SPEC-001 FR-011, AT-009; BD API-02, API-03; PLAN-001 (#9); SPEC-004 T4-301; SPEC-007 plan §7 |
 | SHL-06 | Fixtures contain no family photographs, names, emails or other personal data. | Confirmed | SPEC-001 NFR-001 |
-| SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's hero banner or its photographs (SHL-04, VIS-06). The seasonal banner of VIS-13 is a picture of its own, not the mockup's. | Confirmed | M; PX; #168 |
+| SHL-07 | The shell applies the design tokens of Section 8 (VIS-04, VIS-07 … VIS-12). It does not render the mockup's photographs (SHL-04, VIS-06): the banners of Home (VIS-13, VIS-15) are pictures drawn for this app. | Confirmed | M; PX; #168; #172 |
 
 ## 11. Mockup versus approved requirements
 
@@ -387,6 +389,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-20 | 1.5.0 | SPEC-007 plan approved: FTC-20, FTC-21 and LAY-08 (Home and timeline) Confirmed; NAV-06, SHL-04 and SHL-05 say what changes from Milestone 5. |
 | 2026-12-30 | 1.6.0 | The Tết 2027 banner on Home (issue #168): VIS-13, the font Charm (FTC-24), the `--color-tet…` tokens and `--font-tet`; SHL-07 names it. |
 | 2026-12-31 | 1.7.0 | Avatars with colored initials (issue #172): VIS-14 and the `--color-avatar-…` tokens. |
+| 2026-12-31 | 1.8.0 | The banner of Home (issue #172): VIS-15 and the `--color-hero-…` tokens; SHL-07 changed. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

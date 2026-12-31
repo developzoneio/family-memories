@@ -18,6 +18,7 @@
   },
   "posts": {
     "title": "Bài đăng của cả nhà",
+    "tagline": "Lưu giữ · Chia sẻ · Cùng xem lại những kỷ niệm gia đình",
     "loading": "Đang tải bài đăng…",
     "loadFailed": "Chưa tải được bài đăng. Vui lòng kiểm tra mạng rồi thử lại.",
     "retry": "Thử lại",

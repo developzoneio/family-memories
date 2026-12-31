@@ -112,6 +112,18 @@ export async function setTextSize(page: Page, percent: number) {
   }, percent);
 }
 
+/** Can be seen without scrolling, and the bar at the bottom of a small screen does not cover it. */
+export async function expectOnFirstScreen(page: Page, part: Locator) {
+  await expect(part).toBeInViewport({ ratio: 1 });
+  const bar = page.getByRole('navigation', { name: 'Thanh điều hướng' });
+  if ((await bar.isVisible()) === true) {
+    const box = (await part.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(
+      (await bar.boundingBox())!.y,
+    );
+  }
+}
+
 /** Every control is at least 44 px high (VIS-11) and lies inside the screen. */
 export async function expectUsableControls(page: Page, area: Locator) {
   await expect(area).toBeVisible();
