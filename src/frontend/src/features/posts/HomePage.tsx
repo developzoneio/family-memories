@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 
 import { Composer } from './Composer';
 import { addPost, POSTS_KEY } from './post-cache';
+import { HomeBanner } from './HomeBanner';
 import type { PostRemoval } from './PostCard';
 import { PostSlot } from './PostSlot';
 import { TetBanner } from './TetBanner';
@@ -101,29 +102,25 @@ export function HomePage({ userName }: { userName: string }) {
     setNotice(reason);
   }, []);
 
-  const isInTetSeason = isTetSeason(new Date());
-  // The one heading of the page, which the banner takes in and styles during Tết
-  const title = (
-    <h1
-      ref={heading}
-      tabIndex={-1}
-      className={
-        isInTetSeason ? 'outline-none' : 'text-2xl font-bold outline-none'
-      }
-    >
-      {t('posts.title')}
-    </h1>
-  );
+  // There is one banner at a time, and it takes in and styles the one heading of the page
+  const Banner = isTetSeason(new Date()) ? TetBanner : HomeBanner;
 
   return (
     <div className="space-y-6">
-      {isInTetSeason ? <TetBanner>{title}</TetBanner> : title}
-      <Composer
-        key={round}
-        userName={userName}
-        onFinished={finish}
-        onCancel={cancel}
-      />
+      {/* Closer together on a phone, where "Đăng" has to be on the first screen */}
+      <div className="space-y-3 tablet:space-y-6">
+        <Banner>
+          <h1 ref={heading} tabIndex={-1} className="outline-none">
+            {t('posts.title')}
+          </h1>
+        </Banner>
+        <Composer
+          key={round}
+          userName={userName}
+          onFinished={finish}
+          onCancel={cancel}
+        />
+      </div>
       {notice !== null && (
         <p role="status">
           {notice === 'deleted' || notice === 'gone'

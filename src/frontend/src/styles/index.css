@@ -44,6 +44,24 @@
   --color-avatar-orchid: #f0d0f5;
   --color-avatar-orchid-letter: #701a80;
 
+  /* The picture of the banner on Home (VIS-15): decoration only, never text. Text on it is the foreground. */
+  --color-hero-sky: #e4d3f7;
+  --color-hero-dusk: #f9d3cf;
+  --color-hero-glow: #ffdcb0;
+  --color-hero-hill-far: #efb9bd;
+  --color-hero-hill-near: #d99fb8;
+  --color-hero-ground: #6d4384;
+  --color-hero-halo: #ffe6b5;
+  --color-hero-sun: #fff4d6;
+  --color-hero-bird: #8d5f96;
+  --color-hero-hair: #2f1a4d;
+  --color-hero-mother: #5b2f86;
+  --color-hero-father: #3f2370;
+  --color-hero-girl: #8a4fb0;
+  --color-hero-boy: #7440c4;
+  --color-hero-ear: #a9708a;
+  --color-hero-light: #ffc58f;
+
   /* The Tết 2027 banner on Home (VIS-13). Text on the red: gold 5.9:1, title 7.4:1. */
   --color-tet: #a3141c;
   --color-tet-gold: #ffdc7a;

@@ -1,8 +1,9 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { fakePost, MEMBER } from '../src/test/fake-api';
 import {
   expectNoHorizontalOverflow,
+  expectOnFirstScreen,
   serveRenditions,
   setTextSize,
   simulateApi,
@@ -66,18 +67,6 @@ async function findPictureUnderWords(page: Page) {
       })
       .map((shape) => shape.outerHTML.slice(0, 120));
   });
-}
-
-/** Can be seen without scrolling, and the bar at the bottom of a small screen does not cover it. */
-async function expectOnFirstScreen(page: Page, part: Locator) {
-  await expect(part).toBeInViewport({ ratio: 1 });
-  const bar = page.getByRole('navigation', { name: 'Thanh điều hướng' });
-  if ((await bar.isVisible()) === true) {
-    const box = (await part.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(
-      (await bar.boundingBox())!.y,
-    );
-  }
 }
 
 test('greets the family for Tết, with the composer on the first screen', async ({

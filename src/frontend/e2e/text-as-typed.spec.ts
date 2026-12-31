@@ -180,7 +180,10 @@ test('shows comments, and who reacted, as they are', async ({ page }) => {
   await expectNothingRan(page, problems);
 });
 
-test('shows "Chia sẻ" nowhere', async ({ page }) => {
+// The one approved sentence with the word (#172); it is no control
+const TAGLINE = 'Lưu giữ · Chia sẻ · Cùng xem lại những kỷ niệm gia đình';
+
+test('shows "Chia sẻ" nowhere but in the banner of Home', async ({ page }) => {
   const { api } = await open(page);
   api.posts = [fakePost({ canEdit: true, canDelete: true })];
   api.comments = { 'post-1': [fakeComment({ canDelete: true })] };
@@ -189,7 +192,8 @@ test('shows "Chia sẻ" nowhere', async ({ page }) => {
 
   // The whole document, with names of controls, tooltips and what lies over the page
   async function expectNoShare() {
-    expect(await page.content()).not.toMatch(/chia sẻ/iu);
+    const content = await page.content();
+    expect(content.replace(TAGLINE, '')).not.toMatch(/chia sẻ/iu);
   }
 
   async function openFromMenu(item: string) {

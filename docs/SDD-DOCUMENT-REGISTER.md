@@ -1,7 +1,7 @@
 # Family Memories — SDD Document Register & Generation Checklist
 
 > **Document ID:** SDD-REG-001  
-> **Version:** 1.82.0  
+> **Version:** 1.83.0  
 > **Last updated:** 2026-12-31  
 > **Owner:** Project maintainer  
 > **Status:** Active — Step 2 reconciled (Reviewed with Open Gaps)  
@@ -373,3 +373,4 @@ Each gap is tracked as a GitHub issue; see tracking issue
 | 2026-12-29 | 1.80.0 | Added the SPEC-007 verification report (SDD-604), **approved v1.0.0**: 23 of 26 acceptance tests pass on the released version, security review and rehearsal recorded. Milestone 5 stays open until issue #180 passes, and real family photos must wait (report §6). | Maintainer decision in session 2026-12-29 ("approve the report, push and open the pull request, wait for #180"); issue #152. |
 | 2026-12-30 | 1.81.0 | Frontend Design v1.6.0: the Tết 2027 banner on Home (DES-003). | Maintainer chose the design on 2026-12-28 and approved the plan in session 2026-12-30; issue #168. |
 | 2026-12-31 | 1.82.0 | Frontend Design v1.7.0: avatars with colored initials (DES-003). | Maintainer approved the mock-up on 2026-12-28 and the plan in session 2026-12-31; issue #172. |
+| 2026-12-31 | 1.83.0 | Frontend Design v1.8.0: the banner of Home (DES-003). | Maintainer approved the mock-up on 2026-12-28 and the plan in session 2026-12-31; issue #172. |
