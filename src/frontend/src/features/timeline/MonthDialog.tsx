@@ -56,13 +56,14 @@ export function MonthDialog({
         {years.map(({ year, months: inYear }) => (
           <section key={year} className="space-y-2">
             <h3 className="text-lg font-semibold">{year}</h3>
-            <ul className="grid grid-cols-3 gap-2">
+            {/* Three columns, or fewer where a month would not fit on one line. */}
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.25rem,(100%-1rem)/3)),1fr))] gap-2">
               {inYear.map(({ month, number }) => (
                 <li key={month}>
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-12 w-full"
+                    className="min-h-12 w-full px-1"
                     aria-label={t('timeline.monthOptionLabel', {
                       month: number,
                       year,

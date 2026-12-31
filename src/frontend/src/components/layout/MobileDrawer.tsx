@@ -1,5 +1,5 @@
 import { MenuIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ type MobileDrawerProps = {
 export function MobileDrawer({ isAdmin, account }: MobileDrawerProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const drawer = useRef<HTMLDivElement>(null);
   const close = () => setIsOpen(false);
 
   // The drawer locks the page, so it must not stay open when the window grows and the sidebar takes over.
@@ -43,6 +44,12 @@ export function MobileDrawer({ isAdmin, account }: MobileDrawerProps) {
         </Button>
       </SheetTrigger>
       <SheetContent
+        ref={drawer}
+        // Radix skips links, so on its own it would put the focus on "Đăng xuất"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          drawer.current?.focus();
+        }}
         closeLabel={t('nav.closeMenu')}
         aria-describedby={undefined}
         className="gap-6 px-4 py-6"
