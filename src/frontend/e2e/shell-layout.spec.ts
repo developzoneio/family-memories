@@ -96,6 +96,27 @@ test('opens and closes the navigation drawer below the desktop width', async ({
   await expect(drawer).toBeHidden();
 });
 
+test('does not sign out a person who presses Enter again after opening the drawer', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop-1280', 'No drawer on desktop');
+  await page.goto('/');
+  const menuButton = page.getByRole('button', { name: 'Mở menu' });
+  await menuButton.focus();
+  await page.keyboard.press('Enter');
+  const drawer = page.getByRole('dialog', { name: 'Menu điều hướng' });
+  await expect(drawer).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(drawer).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  await expect(drawer.getByRole('link', { name: 'Trang chủ' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(menuButton).toBeFocused();
+});
+
 test('closes the drawer when the window grows to the desktop width', async ({
   page,
 }, testInfo) => {
