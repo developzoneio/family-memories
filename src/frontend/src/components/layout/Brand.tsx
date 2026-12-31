@@ -1,7 +1,8 @@
-import { UsersRoundIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
+
+import { FamilyLogo } from './FamilyLogo';
 
 type BrandProps = {
   hasTagline?: boolean;
@@ -14,13 +15,12 @@ export function Brand({ hasTagline = false, narrowsIn }: BrandProps) {
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <UsersRoundIcon
+      <FamilyLogo
         className={cn(
-          'size-8 shrink-0 text-primary',
+          'size-8 shrink-0',
           narrowsIn === 'bar' && '@max-[18rem]:hidden',
           narrowsIn === 'menu' && '@max-[11rem]/menu:hidden',
         )}
-        aria-hidden="true"
       />
       <div className="min-w-0">
         <p

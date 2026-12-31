@@ -38,6 +38,18 @@ test('shows the brand and a readable navigation without horizontal overflow', as
   await expectNoHorizontalOverflow(page);
 });
 
+test('has the logo as the icon of the browser tab', async ({ page }) => {
+  await page.goto('/');
+  const icon = page.locator('link[rel="icon"]');
+
+  // A missing file would give the page of the app instead
+  const response = await page.request.get(
+    (await icon.getAttribute('href')) ?? '',
+  );
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+  expect(await response.text()).toMatch(/^<svg/);
+});
+
 test('shows the Admin the members list, without horizontal overflow', async ({
   page,
 }, testInfo) => {
@@ -315,7 +327,7 @@ for (const { width, percent, hasPicture } of [
       )
       .toBeLessThanOrEqual(0);
     // The picture goes only where the words need its room
-    await expect(drawer.locator('svg.lucide-users-round')).toBeVisible({
+    await expect(drawer.locator('[data-slot="logo"]')).toBeVisible({
       visible: hasPicture,
     });
   });

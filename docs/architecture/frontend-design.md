@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.10.0  
+> **Version:** 1.11.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -185,8 +185,9 @@ Section 11, not by its presence here.
 | VIS-14 | **Avatars** are the initial of a person on one of eight colors; there are no profile photos. The initial is the first letter of the last word that has a letter, in upper case with its marks ("Chị Hai" gives "H"); a name without a letter gets a neutral person icon. The color comes from the name only, so a renamed person may change color and some people share one: the full name is always next to the avatar, except in the top bar of the Mobile class, where only screen readers get it, and in the composer. Sizes are 2.5 rem (posts, composer, members list) and 2 rem (comments, top bar, account area). Avatars are hidden from screen readers. Where large text on a phone leaves little room, the avatar goes and the name stays. | Confirmed | M; MK; #172 |
 | VIS-15 | **Banner of Home.** Home starts with an original decorative SVG (hills at sunset and a family), hidden from screen readers, with the page title, which is the only `h1`, and the sentence "Lưu giữ · Chia sẻ · Cùng xem lại những kỷ niệm gia đình" on it. That sentence is the only place where the words "Chia sẻ" are used (CNF-01). No words touch the family in the picture. With very large text on a phone (a banner narrower than 17 rem), only the title stays. The seasonal banner of VIS-13 takes its place; there are never two. "Đăng" is on the first screen at 360 × 740. | Confirmed | M; MK; #172 |
 | VIS-16 | **Thumbnail strip of the photo viewer.** With two photos or more, a row of square pictures of 56 px lies below the photo; the shown one has an outline in `--color-primary-light` and stays in the middle where the row is long enough. A picture leads to its photo. Only the pictures near the visible part of the row are loaded, in the small rendition. For the Tab key the strip is one stop, where the arrow keys change the photo. On a screen lower than 480 px, such as a phone on its side, there is no strip. The background of the viewer is `--color-viewer`. | Confirmed | M; MK; #172 |
+| VIS-17 | **Logo.** An original SVG, two parents with a child before them, in `--color-primary-light` and `--color-primary`, stands beside the name of the app. The icon of the browser tab (`public/favicon.svg`) is the same family on a violet square, which is easier to see at 16 px. | Confirmed | M; MK; #172 |
 
-Design tokens (VIS-07 … VIS-16). Contrast ratios use the WCAG 2.x formula.
+Design tokens (VIS-07 … VIS-17). Contrast ratios use the WCAG 2.x formula.
 
 | Token | Value | Use | Basis |
 |---|---|---|---|
@@ -393,6 +394,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-31 | 1.8.0 | The banner of Home (issue #172): VIS-15 and the `--color-hero-…` tokens; SHL-07 changed. |
 | 2026-12-31 | 1.9.0 | The center "+" of the bottom tab bar (issue #172): NAV-04, NAV-05 and NAV-06. |
 | 2026-12-31 | 1.10.0 | The thumbnail strip of the photo viewer (issue #172): VIS-16, and FTC-20 names it. |
+| 2026-12-31 | 1.11.0 | The logo and the icon of the browser tab (issue #172): VIS-17. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 
