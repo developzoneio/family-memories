@@ -1,7 +1,7 @@
 # Family Memories — Frontend Design
 
 > **Document ID:** DES-003  
-> **Version:** 1.8.0  
+> **Version:** 1.9.0  
 > **Status:** **Approved v1.0.0** — project maintainer, 2026-11-29 (approval stated in session; carried by PR [#36](https://github.com/developzoneio/family-memories/pull/36)). v1.1.0 confirms the Milestone 1 proposals ratified with the SPEC-001 plan (issue #9)  
 > **Created:** 2026-11-29  
 > **Owner:** Project maintainer  
@@ -160,9 +160,9 @@ Section 11, not by its presence here.
 | NAV-01 | Primary sections shown in the mockup: **Trang chủ** (Home), **Ảnh gần đây** (Recent photos), **Album**, **Dòng thời gian** (Timeline), **Thành viên** (Members). | Confirmed | MK |
 | NAV-02 | SPEC-001 and the draft plan call the placeholder sections **Timeline, Albums and Family**. They map to *Dòng thời gian*, *Album* and *Thành viên*. The navigation label for "Family" is **"Thành viên"**, as in the mockup; routes use English names (`/timeline`, `/albums`); **Thành viên** is the management page at `/admin` (SPEC-004 plan §6). | Confirmed | SPEC-001 §10; UX-04; MK; M (delegated) |
 | NAV-03 | **Trang chủ** (Home) is the family feed: posts, the composer and recent activity. **Dòng thời gian** (Timeline) is a separate page that browses the family's photos by date. This keeps both entries of the mockup. Their content is specified in the milestone that builds them (CAP-03, CAP-04). | Confirmed | MK; M (delegated); UX CAP-03, CAP-04 |
-| NAV-04 | The mobile bottom bar holds the four most-used sections plus the upload action; everything else is in the drawer. | Confirmed | MK (SCR-11, SCR-12) |
-| NAV-05 | The upload action is reachable from the home composer ("Thêm ảnh") and, on mobile, from the center "+" tab. | Confirmed | MK |
-| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt") are not rendered (SHL-04). **Since Milestone 3**, **Thành viên** is enabled and shown to the Admin only, and everyone has "Đăng xuất" (SHL-04). **From Milestone 5**, **Dòng thời gian** is enabled for everyone once its page works; **Album** stays a placeholder. | Confirmed | M (delegated); SPEC-001 §10, FR-010; SPEC-004 T4-302, T4-304; SPEC-007 FR-719 |
+| NAV-04 | The mobile bottom bar holds four sections with the upload action in the middle: **Trang chủ**, **Album**, **+**, **Dòng thời gian** and, at the end, **Thành viên** for the Admin or **Ảnh của tôi** for everyone else. Everything is in the drawer, so the Admin finds "Ảnh của tôi" there. | Confirmed | MK (SCR-11, SCR-12); M; #172 |
+| NAV-05 | The upload action is reachable from the home composer ("Thêm ảnh") and, on mobile, from the center "+" tab. "+" goes to Home, also from another page, and puts the focus, always visible, on "Thêm ảnh"; while a post is being sent, on the title of the composer. An unfinished post is kept. For screen readers its name is "Đăng bài mới". | Confirmed | MK; M; #172 |
+| NAV-06 | In the Milestone 1 shell the items are **Trang chủ** (the shell itself, enabled) and the three placeholders **Dòng thời gian**, **Album** and **Thành viên** (disabled, labeled). The center "+" tab and the mockup's other items ("Ảnh gần đây", "Đã lưu", "Thùng rác", "Cài đặt") are not rendered (SHL-04). **Since Milestone 3**, **Thành viên** is enabled and shown to the Admin only, and everyone has "Đăng xuất" (SHL-04). **From Milestone 5**, **Dòng thời gian** is enabled for everyone once its page works; **Album** stays a placeholder. The center "+" tab is rendered since issue #172 (NAV-05). | Confirmed | M (delegated); #172; SPEC-001 §10, FR-010; SPEC-004 T4-302, T4-304; SPEC-007 FR-719 |
 
 ## 8. Visual language
 
@@ -390,6 +390,7 @@ timeline features (Milestones 5 and 6), plus `src/api/generated/` (STR-12). The 
 | 2026-12-30 | 1.6.0 | The Tết 2027 banner on Home (issue #168): VIS-13, the font Charm (FTC-24), the `--color-tet…` tokens and `--font-tet`; SHL-07 names it. |
 | 2026-12-31 | 1.7.0 | Avatars with colored initials (issue #172): VIS-14 and the `--color-avatar-…` tokens. |
 | 2026-12-31 | 1.8.0 | The banner of Home (issue #172): VIS-15 and the `--color-hero-…` tokens; SHL-07 changed. |
+| 2026-12-31 | 1.9.0 | The center "+" of the bottom tab bar (issue #172): NAV-04, NAV-05 and NAV-06. |
 
 ## Appendix A. Recovered technology proposal (source CG)
 

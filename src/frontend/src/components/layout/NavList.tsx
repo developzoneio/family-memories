@@ -1,9 +1,12 @@
+import { PlusIcon } from 'lucide-react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
+import { NEW_POST_STATE } from '@/lib/new-post';
 import { cn } from '@/lib/utils';
 
-import { navItems } from './nav-items';
+import { getNavItems, getTabItems } from './nav-items';
 
 type NavListProps = {
   /** `rows` for the sidebar and the drawer, `tabs` for the bottom tab bar. */
@@ -13,8 +16,8 @@ type NavListProps = {
 };
 
 // Large text on a phone leaves the tab bar less than 16rem. There, a tab is at least as wide as its longest word, and
-// the badge takes more than one line, so that nothing covers the tab next to it. The text stops growing where the five
-// tabs of the Admin would no longer fit on the screen.
+// the badge takes more than one line, so that nothing covers the tab next to it. The text stops growing where the tabs
+// would no longer fit on the screen.
 const LIST_CLASSES = {
   rows: 'space-y-1',
   tabs: 'grid auto-cols-fr grid-flow-col @max-[16rem]:auto-cols-[minmax(min-content,1fr)]',
@@ -38,53 +41,77 @@ const BADGE_CLASSES = {
 
 export function NavList({ layout, isAdmin, onNavigate }: NavListProps) {
   const { t } = useTranslation();
-  const items = navItems.filter(
-    (item) => item.isForAdminOnly === false || isAdmin === true,
-  );
+  const items = layout === 'tabs' ? getTabItems(isAdmin) : getNavItems(isAdmin);
 
   return (
     <ul className={LIST_CLASSES[layout]}>
-      {items.map((item) => (
-        <li key={item.labelKey}>
-          {item.isPlaceholder === true ? (
-            <button
-              type="button"
-              disabled
-              className={cn(ITEM_CLASSES[layout], 'text-muted-foreground')}
-            >
-              <item.icon className="size-5 shrink-0" aria-hidden="true" />
-              <span className={PLACEHOLDER_CLASSES[layout]}>
-                <span>{t(item.labelKey)}</span>{' '}
-                <span
-                  className={cn(
-                    'rounded-control bg-warm font-medium text-foreground',
-                    BADGE_CLASSES[layout],
-                  )}
-                >
-                  {t('nav.comingSoon')}
-                </span>
-              </span>
-            </button>
-          ) : (
-            <NavLink
-              to={item.route}
-              end
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  ITEM_CLASSES[layout],
-                  'font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset',
-                  isActive === true && 'text-primary',
-                  isActive === true && layout === 'rows' && 'bg-accent',
-                )
-              }
-            >
-              <item.icon className="size-5 shrink-0" aria-hidden="true" />
-              <span>{t(item.labelKey)}</span>
-            </NavLink>
+      {items.map((item, index) => (
+        <Fragment key={item.labelKey}>
+          {layout === 'tabs' && index === items.length / 2 && (
+            <li>
+              <NewPostTab />
+            </li>
           )}
-        </li>
+          <li>
+            {item.isPlaceholder === true ? (
+              <button
+                type="button"
+                disabled
+                className={cn(ITEM_CLASSES[layout], 'text-muted-foreground')}
+              >
+                <item.icon className="size-5 shrink-0" aria-hidden="true" />
+                <span className={PLACEHOLDER_CLASSES[layout]}>
+                  <span>{t(item.labelKey)}</span>{' '}
+                  <span
+                    className={cn(
+                      'rounded-control bg-warm font-medium text-foreground',
+                      BADGE_CLASSES[layout],
+                    )}
+                  >
+                    {t('nav.comingSoon')}
+                  </span>
+                </span>
+              </button>
+            ) : (
+              <NavLink
+                to={item.route}
+                end
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    ITEM_CLASSES[layout],
+                    'font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset',
+                    isActive === true && 'text-primary',
+                    isActive === true && layout === 'rows' && 'bg-accent',
+                  )
+                }
+              >
+                <item.icon className="size-5 shrink-0" aria-hidden="true" />
+                <span>{t(item.labelKey)}</span>
+              </NavLink>
+            )}
+          </li>
+        </Fragment>
       ))}
     </ul>
+  );
+}
+
+/** The "+" in the middle of the tab bar: Home, at the composer (NAV-05). */
+function NewPostTab() {
+  const { t } = useTranslation();
+
+  return (
+    <Link
+      to="/"
+      state={NEW_POST_STATE}
+      aria-label={t('nav.newPost')}
+      className="flex h-full items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+    >
+      {/* Large text does not make it wider than its place */}
+      <span className="flex size-[min(3rem,15cqi)] items-center justify-center rounded-[min(1rem,5cqi)] bg-primary text-primary-foreground">
+        <PlusIcon className="size-1/2" aria-hidden="true" />
+      </span>
+    </Link>
   );
 }

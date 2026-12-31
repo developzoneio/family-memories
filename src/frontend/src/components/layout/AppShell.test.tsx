@@ -138,6 +138,49 @@ describe('AppShell', () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    { isAdmin: false, last: 'Ảnh của tôi' },
+    { isAdmin: true, last: 'Thành viên' },
+  ])('has four tabs around "+", the last being $last', ({ isAdmin, last }) => {
+    renderShell({ isAdmin });
+
+    const tabs = within(
+      screen.getByRole('navigation', { name: 'Thanh điều hướng' }),
+    )
+      .getAllByRole('listitem')
+      .map((tab) =>
+        within(tab).getByRole(
+          /Album/.test(tab.textContent) ? 'button' : 'link',
+        ),
+      );
+
+    expect(tabs).toHaveLength(5);
+    for (const [index, name] of [
+      'Trang chủ',
+      /Album/,
+      'Đăng bài mới',
+      'Dòng thời gian',
+      last,
+    ].entries()) {
+      expect(tabs[index]).toHaveAccessibleName(
+        typeof name === 'string' ? name : expect.stringMatching(name),
+      );
+    }
+  });
+
+  it('gives the Admin "Ảnh của tôi" in the drawer', async () => {
+    const user = userEvent.setup();
+    renderShell({ isAdmin: true });
+
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+
+    expect(
+      within(screen.getByRole('dialog')).getByRole('link', {
+        name: 'Ảnh của tôi',
+      }),
+    ).toHaveAttribute('href', '/my-photos');
+  });
+
   it('offers the home, photo and timeline pages without adding unfinished features', () => {
     const { container } = renderShell();
 

@@ -1,7 +1,7 @@
 import { CalendarIcon, ImagePlusIcon, ImagesIcon } from 'lucide-react';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBlocker } from 'react-router';
+import { useBlocker, useLocation, useNavigate } from 'react-router';
 
 import { Avatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -16,6 +16,7 @@ import {
   UploadActivity,
   UploadLeaveDialog,
 } from '@/features/photos';
+import { isNewPostRequest } from '@/lib/new-post';
 
 import { CaptionField } from './CaptionField';
 import { ChooseMyPhotos } from './ChooseMyPhotos';
@@ -42,6 +43,10 @@ export function Composer({ userName, onFinished, onCancel }: ComposerProps) {
   const headingId = useId();
   const dateId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
   const draft = useComposer(onFinished);
   const [isTooMany, setIsTooMany] = useState(false);
   const [oversized, setOversized] = useState<string[]>([]);
@@ -58,6 +63,26 @@ export function Composer({ userName, onFinished, onCancel }: ComposerProps) {
       (hasDraft || isSending) &&
       currentLocation.pathname !== nextLocation.pathname,
   );
+
+  // "+" was pressed, here or on another page; what is already in the composer stays
+  useEffect(() => {
+    if (isNewPostRequest(location.state) === false) {
+      return;
+    }
+
+    // There is no "Thêm ảnh" while a post is being sent
+    const target = addButton.current ?? heading.current;
+    // Always shown, or nothing would seem to happen where the composer is already in view
+    target?.focus({ preventScroll: true, focusVisible: true });
+    // In the middle, where the bars of a small screen do not cover it
+    target?.scrollIntoView({ block: 'center' });
+    // Done once: not again after a reload, on the way back, or when a photo opens over this page
+    void navigate(location.pathname + location.search, {
+      replace: true,
+      state: null,
+      preventScrollReset: true,
+    });
+  }, [location, navigate]);
 
   useEffect(() => {
     if (hasDraft === false && isSending === false) {
@@ -97,7 +122,12 @@ export function Composer({ userName, onFinished, onCancel }: ComposerProps) {
       <div className="flex items-center gap-x-3">
         {/* Hardly higher than the title: "Đăng" stays on the first screen of a phone */}
         <Avatar name={userName} className="-my-1" />
-        <h2 id={headingId} className="min-w-0 text-lg font-semibold">
+        <h2
+          ref={heading}
+          id={headingId}
+          tabIndex={-1}
+          className="min-w-0 text-lg font-semibold outline-none"
+        >
           {t('composer.title')}
         </h2>
       </div>
@@ -118,6 +148,7 @@ export function Composer({ userName, onFinished, onCancel }: ComposerProps) {
       {canChoose && (
         <div className="flex flex-wrap gap-2">
           <Button
+            ref={addButton}
             type="button"
             variant="outline"
             onClick={() => fileInput.current?.click()}

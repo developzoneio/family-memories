@@ -19,7 +19,7 @@ export type NavItem = NavItemBase &
   ({ isPlaceholder: false; route: string } | { isPlaceholder: true });
 
 // The one list behind the sidebar, the bottom tab bar and the drawer (STR-03, NAV-06).
-export const navItems: readonly NavItem[] = [
+const navItems: readonly NavItem[] = [
   {
     labelKey: 'nav.home',
     icon: HouseIcon,
@@ -56,3 +56,19 @@ export const navItems: readonly NavItem[] = [
     route: '/admin',
   },
 ];
+
+/** The entries of the sidebar and the drawer. */
+export function getNavItems(isAdmin: boolean): NavItem[] {
+  return navItems.filter(
+    (item) => item.isForAdminOnly === false || isAdmin === true,
+  );
+}
+
+/** The four tabs around "+": there is no room for a fifth, so the Admin has "Ảnh của tôi" in the drawer (NAV-04). */
+export function getTabItems(isAdmin: boolean): NavItem[] {
+  const last = isAdmin === true ? 'nav.members' : 'nav.myPhotos';
+
+  return (['nav.home', 'nav.albums', 'nav.timeline', last] as const).flatMap(
+    (key) => navItems.filter(({ labelKey }) => labelKey === key),
+  );
+}
