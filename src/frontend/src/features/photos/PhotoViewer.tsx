@@ -1,5 +1,6 @@
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
+import './photo-viewer.css';
 
 import { Trash2Icon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
