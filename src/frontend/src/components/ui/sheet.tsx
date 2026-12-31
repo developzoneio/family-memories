@@ -3,9 +3,24 @@ import { Dialog as SheetPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useCloseRequest } from '@/lib/use-close-request';
 import { cn } from '@/lib/utils';
 
-export const Sheet = SheetPrimitive.Root;
+/** The owner says whether it is open. */
+export function Sheet({
+  open,
+  onOpenChange,
+  ...props
+}: ComponentProps<typeof SheetPrimitive.Root> & {
+  open: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+}) {
+  useCloseRequest(open, () => onOpenChange(false));
+
+  return (
+    <SheetPrimitive.Root open={open} onOpenChange={onOpenChange} {...props} />
+  );
+}
 export const SheetTrigger = SheetPrimitive.Trigger;
 export const SheetTitle = SheetPrimitive.Title;
 

@@ -1,9 +1,28 @@
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 
+import { useCloseRequest } from '@/lib/use-close-request';
 import { cn } from '@/lib/utils';
 
-export const AlertDialog = AlertDialogPrimitive.Root;
+/** The owner says whether it is open. */
+export function AlertDialog({
+  open,
+  onOpenChange,
+  ...props
+}: ComponentProps<typeof AlertDialogPrimitive.Root> & {
+  open: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+}) {
+  useCloseRequest(open, () => onOpenChange(false));
+
+  return (
+    <AlertDialogPrimitive.Root
+      open={open}
+      onOpenChange={onOpenChange}
+      {...props}
+    />
+  );
+}
 export const AlertDialogDescription = AlertDialogPrimitive.Description;
 export const AlertDialogCancel = AlertDialogPrimitive.Cancel;
 

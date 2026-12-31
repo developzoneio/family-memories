@@ -1,9 +1,27 @@
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 
+import { useCloseRequest } from '@/lib/use-close-request';
 import { cn } from '@/lib/utils';
 
-export const DropdownMenu = DropdownMenuPrimitive.Root;
+/** It keeps by itself whether it is open. */
+export function DropdownMenu(
+  props: Omit<
+    ComponentProps<typeof DropdownMenuPrimitive.Root>,
+    'open' | 'onOpenChange'
+  >,
+) {
+  const [isOpen, setIsOpen] = useState(false);
+  useCloseRequest(isOpen, () => setIsOpen(false));
+
+  return (
+    <DropdownMenuPrimitive.Root
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      {...props}
+    />
+  );
+}
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
 export function DropdownMenuContent({
