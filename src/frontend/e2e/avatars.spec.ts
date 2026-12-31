@@ -3,6 +3,7 @@ import { expect, type Locator, test } from '@playwright/test';
 import { ADMIN, fakeComment, fakePost } from '../src/test/fake-api';
 import {
   expectNoHorizontalOverflow,
+  expectOnFirstScreen,
   serveRenditions,
   setTextSize,
   simulateApi,
@@ -77,13 +78,14 @@ test('leaves out the avatars at 320 px and 200 % text, and keeps the names', asy
   await setTextSize(page, 200);
   await page.goto('/');
 
-  const title = page.getByRole('heading', { level: 2 }).first();
-  await expect(title).toBeInViewport({ ratio: 1 });
-  const bar = page.getByRole('navigation', { name: 'Thanh điều hướng' });
-  const box = (await title.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
   const post = page.getByRole('article');
   await expect(post.getByText(NAME)).toBeVisible();
+  // Until then, wider letters of another font can give the title of the page one more line
+  await page.evaluate(() => document.fonts.ready);
+  await expectOnFirstScreen(
+    page,
+    page.getByRole('heading', { level: 2 }).first(),
+  );
   await expect(findAvatar(page.locator('body'))).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
