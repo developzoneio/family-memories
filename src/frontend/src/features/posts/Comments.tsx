@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type Comment, deleteComment } from '@/api/comments';
 import { isPostGone } from '@/api/posts';
+import { Avatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/ui/button';
@@ -135,8 +136,9 @@ function CommentItem({ comment, onDelete }: CommentItemProps) {
   const written = describePostTime(comment.createdAt);
 
   return (
-    <li className="rounded-control bg-muted px-3 py-2">
+    <li className="@container/person rounded-control bg-muted px-3 py-2">
       <div className="flex items-start gap-x-2">
+        <Avatar name={comment.author} size="small" className="my-1.5" />
         <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
           <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">
             <bdi>{comment.author}</bdi>

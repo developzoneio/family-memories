@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { Avatar } from '@/components/Avatar';
+
 import { BottomTabBar } from './BottomTabBar';
 import { Brand } from './Brand';
 import { MobileDrawer } from './MobileDrawer';
@@ -28,15 +30,23 @@ export function AppShell({
           <MobileDrawer isAdmin={isAdmin} account={account} />
           {/*
             A long name gives way to the brand. With large text on a phone, the brand takes two lines without its picture,
-            and at last the name leaves the bar: the menu has it too. The bar keeps its height, which other parts of the
+            and at last the avatar leaves the bar: the menu has the name too. The bar keeps its height, which other parts of the
             page rely on.
           */}
           <div className="shrink-0">
             <Brand narrowsIn="bar" />
           </div>
-          <p className="ml-auto min-w-0 truncate pr-2 pl-3 text-sm font-medium @max-[12rem]:hidden">
-            {userName}
-          </p>
+          {/* On a phone the name would be cut, so only screen readers get it there */}
+          <div className="ml-auto flex min-w-0 items-center gap-2 pr-2 pl-3">
+            <p className="sr-only text-sm font-medium tablet:not-sr-only tablet:min-w-0 tablet:truncate">
+              {userName}
+            </p>
+            <Avatar
+              name={userName}
+              size="small"
+              className="@max-[12rem]:hidden"
+            />
+          </div>
         </header>
         <main className="mx-auto w-full max-w-3xl flex-1 p-4 tablet:p-6">
           {children}

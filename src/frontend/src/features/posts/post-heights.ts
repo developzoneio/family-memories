@@ -5,6 +5,12 @@ type Size = { width: number; height: number };
 // The sizes of the card (PostCard.tsx), in px
 const FRAME = 34;
 const HEADER = 44;
+/** The header when the time is below the name, because both do not fit on one line. */
+const TALL_HEADER = 68;
+const AVATAR = 48;
+const MENU = 52;
+/** "Hôm nay lúc 20:14", with the gap before it. */
+const TIME = 142;
 const GAP = 12;
 /** The buttons for reactions and comments. */
 const ACTIVITY = 44;
@@ -65,7 +71,8 @@ export function heightOf(post: Post) {
   return size?.width === width ? size.height : estimateHeight(post);
 }
 
-function estimateHeight({ caption, photos, reactions }: Post) {
+function estimateHeight(post: Post) {
+  const { caption, photos, reactions } = post;
   const inside = width - FRAME;
   const hasReactions = Object.values(reactions).some((count) => count > 0);
   const rows = ROWS[Math.min(photos.length, MAX_TILES)] ?? [];
@@ -77,7 +84,7 @@ function estimateHeight({ caption, photos, reactions }: Post) {
     Math.max(0, rows.length - 1) * TILE_GAP;
   return Math.round(
     FRAME +
-      HEADER +
+      estimateHeader(post, inside) +
       GAP +
       estimateCaption(caption, inside) +
       photosHeight +
@@ -86,6 +93,11 @@ function estimateHeight({ caption, photos, reactions }: Post) {
       // The numbers of the reactions have a line of their own
       (hasReactions ? GAP + ACTIVITY : 0),
   );
+}
+
+function estimateHeader({ author, canEdit, canDelete }: Post, inside: number) {
+  const room = inside - AVATAR - (canEdit || canDelete ? MENU : 0);
+  return author.length * LETTER + TIME > room ? TALL_HEADER : HEADER;
 }
 
 function estimateCaption(caption: string | null, inside: number) {
