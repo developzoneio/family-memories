@@ -38,19 +38,22 @@ test('shows the brand and a readable navigation without horizontal overflow', as
   await expectNoHorizontalOverflow(page);
 });
 
-test('shows the Admin one entry more, without horizontal overflow', async ({
+test('shows the Admin the members list, without horizontal overflow', async ({
   page,
 }, testInfo) => {
   const api = await simulateApi(page);
   api.session = ADMIN;
   await page.goto('/');
-  const name =
-    testInfo.project.name === 'desktop-1280'
-      ? 'Điều hướng chính'
-      : 'Thanh điều hướng';
+  const isDesktop = testInfo.project.name === 'desktop-1280';
 
-  const navigation = page.getByRole('navigation', { name });
-  for (const item of [...NAV_ITEMS, 'Thành viên']) {
+  const navigation = page.getByRole('navigation', {
+    name: isDesktop ? 'Điều hướng chính' : 'Thanh điều hướng',
+  });
+  // The tab bar has no room for all: "Ảnh của tôi" is in the drawer (NAV-04)
+  const items = isDesktop
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => item !== 'Ảnh của tôi');
+  for (const item of [...items, 'Thành viên']) {
     await expect(navigation.getByText(item, { exact: true })).toBeInViewport();
   }
   await expectNoHorizontalOverflow(page);
