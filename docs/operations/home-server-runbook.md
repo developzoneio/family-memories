@@ -1,11 +1,11 @@
 # Home Server Runbook
 
-> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 approved 2026-12-19** (issue #123); **v1.8.1 approved 2026-12-19** (issue #123, from the review T6-302); **v1.9.0 approved 2026-12-19** (issue #116); **v1.10.0 approved 2026-12-19** (issue #138)  
+> **Status:** **Approved v1.0.0** — project maintainer, 2026-12-10 (stated in session, issue #60); v1.0.1 matches the scripts (issue #65); **v1.1.0 approved 2026-12-11** (issue #77); **v1.2.0 approved 2026-12-13** (issue #66); v1.2.1 approved by merging the pull request of issue #78; v1.3.0 approved by merging pull request #90 (no encryption); v1.4.0 approved by merging pull request #91 (manual backup); v1.4.1 is approved by merging its pull request (issue #67); v1.4.2 approved with SPEC-005, 2026-12-14; v1.5.0 approved 2026-12-15 (issue #102); v1.6.0 approved 2026-12-16 (issue #103); v1.7.0 approved 2026-12-17 (issue #103); v1.7.1 approved with SPEC-006, 2026-12-17; **v1.8.0 approved 2026-12-19** (issue #123); **v1.8.1 approved 2026-12-19** (issue #123, from the review T6-302); **v1.9.0 approved 2026-12-19** (issue #116); **v1.10.0 approved 2026-12-19** (issue #138); v1.10.1 is approved by merging its pull request (issue #124)  
 > **Implements:** [SPEC-003](../specs/003-home-server-deployment/spec.md) FR-301, FR-302, FR-304, FR-305, FR-315 and its
 > [plan](../specs/003-home-server-deployment/plan.md); [SPEC-004](../specs/004-family-access/spec.md) FR-401, NFR-410;
 > [SPEC-006](../specs/006-google-drive-backup/spec.md) FR-610, FR-611, NFR-601 … NFR-604 and its
 > [plan](../specs/006-google-drive-backup/plan.md) §6, §7  
-> **Last updated:** 2026-12-19
+> **Last updated:** 2027-01-01
 
 Sets up the Family Memories server, releases a version, copies the backup to Google Drive, and restores the database and
 photo originals. Its scripts are in
@@ -616,7 +616,7 @@ is lost too, start with *From Google Drive* at the end of this section.
    docker compose exec db pg_restore -U family_memories_admin --exit-on-error -d family_memories_restored /tmp/restore.dump
    ```
 
-2. Open the restored database and check that it lists the migrations, and later the data you expect:
+2. Open the restored database, and check that it lists the migrations and holds the data you expect:
 
    ```powershell
    docker compose exec db psql -U family_memories_admin family_memories_restored
@@ -624,9 +624,16 @@ is lost too, start with *From Google Drive* at the end of this section.
 
    ```sql
    SELECT * FROM "__EFMigrationsHistory";
+   SELECT (SELECT count(*) FROM posts) AS posts, (SELECT count(*) FROM photos) AS photos,
+          (SELECT count(*) FROM comments) AS comments, (SELECT count(*) FROM reactions) AS reactions;
    \dt
    \q
    ```
+
+   Compare the counts with what the site showed when the backup was made. Item 3 checks the photos only: it also
+   succeeds when the posts are missing. If something is missing, delete the restored database as in item 4, and start
+   again with another backup. In a backup from before the posts, the second command fails, because those tables do not
+   exist yet.
 
 3. Restore the original photos. For a drill, use a new temporary photo folder. For real recovery, stop the app with
    `docker compose stop app` before copying into the folder from Step 8. Use the photo backups beside the chosen
@@ -700,8 +707,10 @@ is lost too, start with *From Google Drive* at the end of this section.
    or deleted on the site. Continue without them only if you accept that they are lost. If it says `Cannot read`, close
    the program that uses the file and run it again.
 
-   Originals from later dumps can still be on disk. The restored site only shows photos in its database. On startup
-   the worker rebuilds missing WebPs. Those photos show as **Đang xử lý** until they are ready.
+   There can be more originals on disk than photos in the restored database: those of later dumps, and those of photos
+   deleted on the site, which the backups keep until they are older than the oldest dump. The restored site only shows
+   photos in its database. On startup the worker rebuilds missing WebPs. Those photos show as **Đang xử lý** until they
+   are ready.
 
 4. **If this is a drill,** record the count and clean up the temporary photo folder when you are done. Delete the
    restored database and stop here:
@@ -798,33 +807,38 @@ Drive ([SPEC-006](../specs/006-google-drive-backup/spec.md) FR-610). Nothing fro
 
    This access can read your whole Google Drive, so item 6 removes it.
 3. Find the backup folder and its database backups. The first command lists the folders of **My Drive**; the backup
-   folder is named `Family Memories backup <date> <time>`, unless you renamed it:
+   folder is named `Family Memories backup <date> <time>`, unless you renamed it. When it asks for the name, copy it
+   from that list, without the `/` at the end:
 
    ```powershell
    $rclone = 'C:\FamilyMemories\rclone\rclone.exe'
    $conf = "$env:TEMP\fm-restore.conf"
    & $rclone lsf restore: --dirs-only --config $conf
-   $cloud = 'restore:' + (Read-Host 'Name of the backup folder')
+   $cloud = 'restore:' + (Read-Host 'Name of the backup folder, from the list above, without the /')
    & $rclone lsf $cloud --include 'family-memories-*.dump' --config $conf
    ```
 
 4. Download one database backup and the photos into a new, empty folder on the new backup drive. **Choose a backup
    from before the failure,** as in item 1 above. This gives the folder the layout of the backup drive, and rclone
-   compares each file with Google's checksum on the way. With many photos it takes hours; if it stops, run the last
-   command again and it continues:
+   compares each file with Google's checksum on the way. With many photos it takes hours; if it stops, run these
+   commands again in the same window, with the same two answers, and it continues. It must end with
+   `The download is complete.`:
 
    ```powershell
-   $folder = Read-Host 'Full path of a new, empty folder for the download'
-   $dump = Read-Host 'Name of the database backup'
-   & $rclone copy "$cloud/$dump" $folder --config $conf
-   if ($LASTEXITCODE -ne 0) { throw 'The download of the database backup failed. Run it again.' }
-   & $rclone copy "$cloud/photos" (Join-Path $folder 'photos\originals') --config $conf
-   if ($LASTEXITCODE -ne 0) { throw 'The download of the photos failed. Run it again: it continues.' }
+   & {
+       $folder = Read-Host 'Full path of a new, empty folder for the download'
+       $dump = Read-Host 'Name of the database backup'
+       & $rclone copy "$cloud/$dump" $folder --config $conf
+       if ($LASTEXITCODE -ne 0) { throw 'The download of the database backup failed. Run it again.' }
+       & $rclone copy "$cloud/photos" (Join-Path $folder 'photos\originals') --config $conf
+       if ($LASTEXITCODE -ne 0) { throw 'The download of the photos failed. Run it again: it continues.' }
+       'The download is complete.'
+   }
    ```
 
 5. Continue with items 1 to 9 above, in the same PowerShell window: for **Full path of the backup file**, give
-   `$folder\$dump` with the real folder and name. They restore the database, compare every original with the checksum in
-   the restored database, close all old access and start the site (FR-611).
+   the folder of item 4, then `\` and the name of the database backup. They restore the database, compare every original
+   with the checksum in the restored database, close all old access and start the site (FR-611).
 6. Remove the read-only access: delete its settings file, then in Google Cloud delete the client `restore`
    **[verify]**:
 
@@ -918,3 +932,4 @@ Read 2026-12-17 for Step 14 and the restore from Google Drive:
 | 2026-12-19 | 1.8.1 | From the independent review T6-302 (issue #123), Section 4: a file on the drive that differs from Google Drive is repaired from the good copy by a new command, and the one in Google Drive is never deleted for it; what to do when the copy cannot tell which of two copies is right; a backup with a wrong date is also removed from Google Drive; the message `The answer of rclone could not be read`. Step 14: the sign-in link is shown, and a new client must be in the same project. **Approved** by the project maintainer in session, 2026-12-19. |
 | 2026-12-19 | 1.9.0 | What to do for each message of the Admin page about the photo disk, and how to make room without deleting the database, originals or backups (Section 4); C-18 expects no such message. SPEC-005 plan v1.4.0 DEC-512, R-511, T5-602, issue #116. **Approved** by the project maintainer in session, 2026-12-19. |
 | 2026-12-19 | 1.10.0 | From the independent review of issue #118 (SPEC-005 plan v1.5.0, T5-702, issue #138), Section 4: copying back computes each checksum directly and stops with `Cannot read` instead of calling a photo lost; the backup's new messages about a damaged copy that is still needed and a large deletion, which also needs `-AllPhotosDeleted`. Section 5: the restore sets aside a damaged original without a good copy, so that every backup reports it. **Approved** by the project maintainer in session, 2026-12-19. |
+| 2027-01-01 | 1.10.1 | From the restore test T6-402 (SPEC-006, issue #124), Section 5: a command counts the restored posts, photos, comments and reactions, because the comparison of the photos also succeeds without posts; why there can be more originals than photos in the database. *From Google Drive*: the prompt says where the name of the backup folder comes from, and a failed download stops the commands after it. |
